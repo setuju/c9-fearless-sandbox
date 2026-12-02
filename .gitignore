@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+grid-starter/
+# keep .idea, .junie, .air intentionally
