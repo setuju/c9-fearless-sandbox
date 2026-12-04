@@ -26,7 +26,7 @@ async function main() {
 
   // 3. Locate the .jsonl.zst file
   const feedPath = join(GRID, 'lol', `events_${first.series_id}_grid.jsonl.zst`);
-  console.log('📡 Streaming:', feedPath);
+  console.log('📡 Reading (in-memory):', feedPath);
 
   // 4. Stream first 3 events (decompress line-by-line)
   const buf = await readFile(feedPath);
@@ -42,7 +42,7 @@ async function main() {
     console.log('  types:', (envelope.events ?? []).map((e: any) => e.type ?? e.event_type).slice(0, 5));
   });
 
-  console.log('\n🎉 SMOKE TEST PASSED — data pipeline is operational.');
+  console.log('\n🎉 SMOKE TEST PASSED — read pipeline operational (not bounded-memory; see docs/05-DIRECTION-DECISION.md).');
 }
 
 main().catch(err => {

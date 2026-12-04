@@ -34,6 +34,7 @@ This repository contains the specifications, data pipeline plans, and implementa
 | `docs/02-NARRATIVE-COMPILER.md` | Fallback — causal rule mining from timelines |
 | `docs/03-AR-TACTICAL-OVERLAY.md` | Category 1 stretch — AR telemetry overlay |
 | `docs/04-ALT-PLAYER-STATE-VULNERABILITY.md` | Low-effort fallback module |
+| `docs/05-DIRECTION-DECISION.md` | **Decision and MVP spec** — Coach Stress-Test Sandbox |
 
 ## JetBrains Evidence
 
