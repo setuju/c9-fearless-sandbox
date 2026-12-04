@@ -1,0 +1,60 @@
+import { createSession, restoreSession, submitForecast, toPublicSession } from "./session.mjs";
+
+export function handleApiRequest(method, pathname, body, dataset) {
+  try {
+    if (pathname === "/api/games") {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      return {
+        status: 200,
+        payload: {
+          seriesId: dataset.seriesId,
+          gameCount: dataset.games.length,
+          games: dataset.games.map(({ number, actions }) => ({
+            number,
+            actionCount: actions.length,
+          })),
+        },
+      };
+    }
+
+    if (pathname === "/api/sessions") {
+      if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
+      return {
+        status: 201,
+        payload: toPublicSession(createSession(dataset, body?.gameNumber, body?.coachSide)),
+      };
+    }
+
+    if (pathname === "/api/forecast") {
+      if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
+      const session = restoreSession(dataset, body?.sessionId);
+      return { status: 200, payload: submitForecast(session, body) };
+    }
+
+    return { status: 404, payload: { error: "Not found." } };
+  } catch (error) {
+    return {
+      status: error instanceof ApiRequestError ? error.status : 400,
+      payload: { error: error.message || "Request failed." },
+    };
+  }
+}
+
+export function parseJsonBody(contents) {
+  if (Buffer.byteLength(contents, "utf8") > 4096) {
+    throw new ApiRequestError(413, "Request body is too large.");
+  }
+
+  try {
+    return JSON.parse(contents || "{}");
+  } catch {
+    throw new ApiRequestError(400, "Request body must be valid JSON.");
+  }
+}
+
+export class ApiRequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}

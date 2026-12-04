@@ -1,0 +1,167 @@
+const VALID_TYPES = new Set(["pick", "ban"]);
+
+function normalized(value) {
+  return String(value ?? "").trim().toLocaleLowerCase("en-US");
+}
+
+export function scoreForecast(actual, forecast) {
+  const actionTypeMatch = normalized(actual.type) === normalized(forecast.type);
+  const characterMatch = normalized(actual.character) === normalized(forecast.character);
+  const actionTypePoints = actionTypeMatch ? 50 : 0;
+  const characterPoints = characterMatch ? 50 : 0;
+
+  return {
+    actionTypeMatch,
+    characterMatch,
+    actionTypePoints,
+    characterPoints,
+    total: actionTypePoints + characterPoints,
+  };
+}
+
+export function createSession(dataset, gameNumber, coachSide = 1) {
+  const game = dataset.games.find((candidate) => candidate.number === Number(gameNumber));
+  if (!game) {
+    throw new Error("Choose a game in this snapshot.");
+  }
+  if (![1, 2].includes(Number(coachSide))) {
+    throw new Error("Choose Side A or Side B for your training side.");
+  }
+
+  const session = {
+    gameNumber: game.number,
+    seriesId: dataset.seriesId,
+    coachSide: Number(coachSide),
+    coachTeamId: dataset.teams[Number(coachSide) - 1],
+    actions: game.actions,
+    cursor: 0,
+    events: [],
+    attempts: [],
+    lastReveal: null,
+  };
+
+  advancePastCoachActions(session);
+  return session;
+}
+
+export function restoreSession(dataset, token) {
+  if (typeof token !== "string" || token.length > 4096) {
+    throw new Error("This draft run is invalid. Start a new run.");
+  }
+
+  let state;
+  try {
+    state = JSON.parse(Buffer.from(token, "base64url").toString("utf8"));
+  } catch {
+    throw new Error("This draft run is invalid. Start a new run.");
+  }
+
+  if (state?.version !== 1 || !Array.isArray(state.forecasts)) {
+    throw new Error("This draft run is invalid. Start a new run.");
+  }
+
+  const session = createSession(dataset, state.gameNumber, state.coachSide);
+  const opponentTurns = session.actions.filter(
+    (action) => action.drafterId !== session.coachTeamId,
+  ).length;
+  if (state.forecasts.length > opponentTurns) {
+    throw new Error("This draft run is invalid. Start a new run.");
+  }
+
+  for (const forecast of state.forecasts) {
+    submitForecast(session, forecast);
+  }
+
+  return session;
+}
+
+export function submitForecast(session, forecast) {
+  if (session.cursor >= session.actions.length) {
+    throw new Error("This draft run is already complete.");
+  }
+
+  const type = normalized(forecast?.type);
+  const character = String(forecast?.character ?? "").trim();
+  if (!VALID_TYPES.has(type) || !character) {
+    throw new Error("Enter a pick or ban and a character before submitting.");
+  }
+
+  const actual = session.actions[session.cursor];
+  if (actual.drafterId === session.coachTeamId) {
+    throw new Error("The session state is invalid: the next action belongs to your side.");
+  }
+
+  const cleanForecast = { type, character };
+  const cleanActual = { type: actual.type, character: actual.character };
+  const score = scoreForecast(cleanActual, cleanForecast);
+  const attempt = {
+    slot: actual.slot,
+    forecast: cleanForecast,
+    actual: cleanActual,
+    score,
+  };
+
+  session.attempts.push(attempt);
+  session.events.push({ slot: actual.slot, side: "opponent", ...cleanActual });
+  session.lastReveal = attempt;
+  session.cursor += 1;
+  advancePastCoachActions(session);
+
+  return toPublicSession(session);
+}
+
+export function toPublicSession(session) {
+  const totalOpponentTurns = session.actions.filter(
+    (action) => action.drafterId !== session.coachTeamId,
+  ).length;
+  const completed = session.attempts.length;
+  const scoreTotal = session.attempts.reduce((sum, attempt) => sum + attempt.score.total, 0);
+  const typePoints = session.attempts.reduce((sum, attempt) => sum + attempt.score.actionTypePoints, 0);
+  const characterPoints = session.attempts.reduce(
+    (sum, attempt) => sum + attempt.score.characterPoints,
+    0,
+  );
+  const currentAction = session.actions[session.cursor];
+
+  return {
+    sessionId: Buffer.from(JSON.stringify({
+      version: 1,
+      gameNumber: session.gameNumber,
+      coachSide: session.coachSide,
+      forecasts: session.attempts.map((attempt) => attempt.forecast),
+    })).toString("base64url"),
+    seriesId: session.seriesId,
+    gameNumber: session.gameNumber,
+    opponentTurns: totalOpponentTurns,
+    events: session.events.map((event) => ({ ...event })),
+    attempts: session.attempts.map((attempt) => ({ ...attempt })),
+    lastReveal: session.lastReveal ? { ...session.lastReveal } : null,
+    turn: currentAction && currentAction.drafterId !== session.coachTeamId
+      ? { slot: currentAction.slot }
+      : null,
+    finished: session.cursor >= session.actions.length,
+    score: {
+      value: completed ? Math.round(scoreTotal / completed) : null,
+      completed,
+      actionTypeAverage: completed ? Math.round(typePoints / completed) : null,
+      characterAverage: completed ? Math.round(characterPoints / completed) : null,
+    },
+  };
+}
+
+function advancePastCoachActions(session) {
+  while (session.cursor < session.actions.length) {
+    const action = session.actions[session.cursor];
+    if (action.drafterId !== session.coachTeamId) {
+      break;
+    }
+
+    session.events.push({
+      slot: action.slot,
+      side: "you",
+      type: action.type,
+      character: action.character,
+    });
+    session.cursor += 1;
+  }
+}

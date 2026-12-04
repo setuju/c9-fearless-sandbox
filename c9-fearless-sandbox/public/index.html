@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <title>Coach Stress-Test Sandbox</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Draft Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">DRAFT LAB<span>COACH STRESS-TEST</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot"></span> LOCAL SAMPLE MODE</span>
+      </header>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow">A rehearsal room for the next call</p>
+          <h1>Read the board.<br><span>Call the next move.</span></h1>
+          <p class="intro-copy">Draft against a hidden historical sequence. Commit your call before the recorded action is revealed.</p>
+        </section>
+
+        <aside class="data-notice" role="note">
+          <span class="notice-icon" aria-hidden="true">i</span>
+          <p><strong>Sample data, not a learned profile.</strong> This demo uses one series snapshot with three games. It does not load GRID feeds or infer multi-series tendencies. Scores show agreement with recorded actions only.</p>
+        </aside>
+
+        <section id="setup-view" class="setup-card panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">01 / Choose your scenario</p>
+              <h2>Set up a draft run</h2>
+            </div>
+            <span class="game-count" id="game-count">Loading games…</span>
+          </div>
+          <div class="setup-controls">
+            <label class="field">
+              <span>Recorded game</span>
+              <select id="game-select" disabled></select>
+            </label>
+            <label class="field">
+              <span>Your training side</span>
+              <select id="side-select">
+                <option value="1">Side A</option>
+                <option value="2">Side B</option>
+              </select>
+            </label>
+            <button id="start-button" class="button button-primary" type="button" disabled>Enter the room <span aria-hidden="true">→</span></button>
+          </div>
+          <p class="microcopy">Team identities are anonymized. Your side’s recorded actions appear as public context; forecast the hidden side before each reveal.</p>
+          <p id="setup-error" class="error-message" role="alert" hidden></p>
+        </section>
+
+        <section id="play-view" class="play-view" hidden>
+          <div class="match-header panel">
+            <div>
+              <p class="eyebrow">SERIES <span id="series-id">—</span> <span class="separator">/</span> GAME <span id="game-number">—</span></p>
+              <h2>Historical draft replay</h2>
+            </div>
+            <button id="new-run-button" class="button button-quiet" type="button">New run</button>
+          </div>
+
+          <div class="play-grid">
+            <section class="board-card panel" aria-labelledby="board-title">
+              <div class="section-heading compact-heading">
+                <div>
+                  <p class="eyebrow">Live draft board</p>
+                  <h2 id="board-title">Revealed actions</h2>
+                </div>
+                <span id="progress-label" class="progress-label">0 / 0</span>
+              </div>
+              <div class="progress-track" aria-hidden="true"><span id="progress-bar"></span></div>
+              <ol id="action-list" class="action-list" aria-live="polite"></ol>
+              <p id="empty-board" class="empty-board">The board will fill as the draft unfolds.</p>
+            </section>
+
+            <section class="decision-card panel" aria-labelledby="decision-title">
+              <p class="eyebrow">02 / Make your call</p>
+              <div id="decision-form-wrap">
+                <h2 id="decision-title">Forecast the next action</h2>
+                <p class="decision-context">Slot <strong id="turn-slot">—</strong> · the historical opponent is still hidden.</p>
+                <form id="forecast-form">
+                  <label class="field">
+                    <span>Action</span>
+                    <select id="action-type" required>
+                      <option value="">Choose pick or ban</option>
+                      <option value="pick">Pick</option>
+                      <option value="ban">Ban</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Character</span>
+                    <input id="character-input" type="text" maxlength="60" autocomplete="off" placeholder="Type a character name" required>
+                  </label>
+                  <button id="submit-button" class="button button-primary button-wide" type="submit">Lock in forecast <span aria-hidden="true">↗</span></button>
+                  <p id="forecast-error" class="error-message" role="alert" hidden></p>
+                </form>
+              </div>
+              <div id="finished-message" class="finished-message" hidden>
+                <span class="finish-mark" aria-hidden="true">✓</span>
+                <h2>Run complete</h2>
+                <p>You’ve reached the end of this recorded sequence. Review the action-agreement breakdown below.</p>
+              </div>
+              <div id="reveal-card" class="reveal-card" aria-live="polite" hidden>
+                <p class="eyebrow">Historical action revealed · slot <span id="reveal-slot"></span></p>
+                <p class="reveal-action"><span id="reveal-type"></span><strong id="reveal-character"></strong></p>
+                <div class="reveal-score">
+                  <span id="reveal-summary"></span>
+                  <strong><span id="reveal-points"></span><small> / 100</small></strong>
+                </div>
+                <div class="component-row"><span>Action type</span><span id="type-result"></span></div>
+                <div class="component-row"><span>Character</span><span id="character-result"></span></div>
+              </div>
+            </section>
+          </div>
+
+          <section class="score-card panel" aria-labelledby="score-title">
+            <div class="score-total">
+              <p class="eyebrow">03 / Debrief</p>
+              <h2 id="score-title">Historical action<br>agreement</h2>
+              <div class="score-number"><span id="score-value">—</span><small id="score-unit">%</small></div>
+              <p id="score-progress" class="score-progress">No opponent calls committed yet.</p>
+            </div>
+            <div class="score-details">
+              <div class="score-component">
+                <div><span>Action type match</span><strong id="score-type">—</strong></div>
+                <div class="score-track"><span id="score-type-bar"></span></div>
+                <p>50 points per forecast</p>
+              </div>
+              <div class="score-component">
+                <div><span>Character match</span><strong id="score-character">—</strong></div>
+                <div class="score-track"><span id="score-character-bar"></span></div>
+                <p>50 points per forecast</p>
+              </div>
+              <div class="score-limit"><strong>What this score means</strong><p>Exact agreement with this game’s recorded action. Slot is fixed by the replay; role and archetype are not present in the sample. This is not correctness, draft strength, a match-outcome metric, or a learned tendency.</p></div>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <footer class="footer"><span>COACH STRESS-TEST SANDBOX</span><span>LOCAL FIXTURE · NO GRID FEED CLAIM</span></footer>
+    </div>
+  </body>
+</html>

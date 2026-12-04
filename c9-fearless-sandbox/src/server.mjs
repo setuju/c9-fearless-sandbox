@@ -1,0 +1,62 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { ApiRequestError, handleApiRequest, parseJsonBody } from "./api.mjs";
+
+const projectDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
+const staticFiles = new Map([
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+]);
+
+export function createSandboxServer(dataset) {
+  return createServer(async (request, response) => {
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+
+    try {
+      const url = new URL(request.url, "http://127.0.0.1");
+      if (url.pathname.startsWith("/api/")) {
+        const body = request.method === "GET" ? {} : await readJsonBody(request);
+        const result = handleApiRequest(request.method, url.pathname, body, dataset);
+        sendJson(response, result.status, result.payload);
+        return;
+      }
+
+      if (request.method === "GET" && staticFiles.has(url.pathname)) {
+        const [fileName, contentType] = staticFiles.get(url.pathname);
+        const content = await readFile(join(projectDirectory, "public", fileName));
+        response.writeHead(200, { "Content-Type": contentType, "Cache-Control": "no-store" });
+        response.end(content);
+        return;
+      }
+
+      sendJson(response, 404, { error: "Not found." });
+    } catch (error) {
+      const status = Number.isInteger(error.status) ? error.status : 400;
+      sendJson(response, status, { error: error.message || "Request failed." });
+    }
+  });
+}
+
+async function readJsonBody(request) {
+  let body = "";
+  for await (const chunk of request) {
+    body += chunk;
+    if (body.length > 4096) {
+      throw new ApiRequestError(413, "Request body is too large.");
+    }
+  }
+
+  return parseJsonBody(body);
+}
+
+function sendJson(response, status, body) {
+  response.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify(body));
+}
