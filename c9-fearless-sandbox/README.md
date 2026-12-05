@@ -1,25 +1,40 @@
-# Coach Stress-Test Sandbox — Sample App
+# Coach Stress-Test Sandbox
 
-A single-series prototype of the Coach Stress-Test Sandbox. It replays the three game drafts in the bundled snapshot and reveals each historical opponent action only after a forecast is submitted.
+A multi-series draft-training demo. The profile uses eight earlier Karmine Corp series; a later Karmine Corp vs Team Vitality series is held out as the scenario. The app reveals each hidden historical action only after the coach submits a forecast.
 
-## Run
+## Run and test
 
-Requires Node.js 20 or newer. From this directory:
+Requires Node.js 20 or newer. Install the parent repository's build-time tools from the repository root with `npm install`. From this directory:
 
 ```bash
 npm run dev
 ```
 
-Open <http://127.0.0.1:4173>. Run the test suite with `npm test` and the Vercel-function checks with `npm run test:vercel`.
+Open <http://127.0.0.1:4173>. The app runtime has no third-party dependencies. Run its tests with `npm test` and Vercel-handler tests with `npm run test:vercel`; run builder parser tests from the parent with `npx vitest run tests/multi-series-fixture.test.ts`.
 
-## Data boundary
+## Modes
 
-This prototype uses the checked-in sample snapshot in `src/fixture.json`; it does not read or validate GRID CSV/`.jsonl.zst` feeds. The snapshot contains one series and three games, so there is no multi-series tendency profile or held-out-series analysis. The displayed score measures only agreement with each revealed historical action (action type and character); it is not draft correctness, match outcome, or a learned opponent tendency. Team identities are anonymized as Side A/Side B in the interface.
+1. **Profile view:** `/api/profile` returns Karmine Corp’s role-tagged top three picks and bans, sample counts, distinct-series counts, and average sample unreliability. It returns no scenario draft actions.
+2. **Forecast loop:** choose one of the held-out scenario’s two games and a side; the stateless token carries submitted calls between requests. The next opponent action remains hidden until forecast submission.
+3. **Debrief:** after the final forecast, review every call’s action, role, archetype, replay-position agreement, total, coverage, and missing components.
 
-## Vercel
+The legacy live score remains 50/50 action type and character. Detailed debrief weights are action `0.25`, role `0.25`, archetype `0.35`, and slot `0.15`; unavailable components are omitted and remaining weights renormalized. The slot is visible from replay state, so it is labeled replay-position agreement, not learned predictive signal. **This is a training proxy, not match-outcome correctness.** Average shrinkage is `1 − n/(n+3)` with prior mass three; it is a descriptive sample-confidence proxy, not player-level comfort.
 
-When importing the parent GitHub repository into Vercel, set the project Root Directory to `c9-fearless-sandbox`. Vercel serves the static app from `public/`, exposes the handlers in `api/`, and uses `vercel.json` to bundle the fixture with those functions. No environment variables or external services are required.
+## Data and fixture boundary
 
-To test with Vercel's local routing, link this folder to a Vercel project once with `npx vercel link`, then run `npx vercel dev`. The stateless forecast token carries the selected game, side, and submitted forecasts between function requests; no in-memory session store is required. A GitHub push creates a Vercel preview only if the Vercel project is connected to this repository.
+The profile source is Karmine Corp, GRID team ID `53165`, from series `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724` (January 18–February 2, 2025). The held-out scenario is series `2765819` (February 16, 2025) vs Team Vitality; it never contributes to profile counts. The current derived JSON fixture is 29,407 bytes (below 500 KB), includes 80 profile draft actions and two scenario games, and is copied into `src/` with the curated role map for Vercel bundling.
 
-The bundled snapshot is licensed for hackathon use only. A public deployment is sample data, not a production GRID service, and must remain within that license.
+Build or validate it from this directory after installing parent build tools. `STL_DATA_DIR` defaults to `$HOME/saturumah/grid-starter`:
+
+```bash
+npm run build:fixture -- --report-only
+npm run build:fixture
+```
+
+The report-only mode validates dates, sessions, game joins, sequence numbers, and role coverage; it prints reason-coded diagnostics without writing assets. The normal mode writes the canonical fixture to the parent `data/fixture-multi.json` and app-local runtime assets. It streams compressed event feeds and fails on malformed draft data. Raw GRID `.zst`, `.jsonl`, `.parquet`, `.sqlite`, `.duckdb`, and `grid-starter/` data are not committed. GRID data is licensed for hackathon use only; public deployment remains subject to that license.
+
+## Vercel deployment
+
+When importing the parent repository, set **Root Directory** to `c9-fearless-sandbox`, choose framework preset **Other** (`framework: null` in `vercel.json`), and leave the dashboard Build Command override blank/cleared. The parent repository has a separate TypeScript/Vite `build` script; running it from the wrong root fails because it expects a root `index.html`. This app is static under `public/` with serverless handlers under `api/`; do not add an unrelated root-level Vite entry point or inherit the parent build command. `vercel.json` includes `src/fixture-multi.json` and `src/champion-roles.json` in function bundles.
+
+`vercel build --yes` and `vercel dev --listen 4174` were verified locally with Vercel CLI 66.6.0 from this app root; the build included the static page and profile runtime assets, and the dev server completed a full hidden-action run. No deployment was created and no dashboard setting was changed. The CLI's temporary project-link metadata and downloaded preview environment file were removed after verification; confirm the intended dashboard Root Directory and Build Command before deploying. A GitHub push creates previews only if the Vercel project is connected to the repository.

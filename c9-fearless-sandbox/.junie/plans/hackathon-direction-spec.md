@@ -107,14 +107,14 @@ The Profile Card renders the opponent’s multi-series role profile, and the com
 - Add/update the top Profile Card, profile-mode notice, final detailed debrief table, exact training-proxy disclaimer, and responsive styles in `public/index.html`, `public/app.js`, and `public/styles.css`.
 - Verify the card loads from the endpoint, forecasts still hide upcoming actions, and the debrief lists every completed attempt; commit API/UI assets.
 
-### * Step 4: Add multi-series and deployment regression coverage
+### ✓ Step 4: Add multi-series and deployment regression coverage
 The test suite covers profile isolation, role coverage, detailed attempts, and the Vercel profile route while retaining the existing passing tests.
 
 - Add `tests/profile.test.mjs` and `tests/debrief.test.mjs`, extend Vercel/local route checks, and cover at least four builder/profile/loading contracts including malformed event failure.
 - Add the app `build:fixture` command and extend `vercel.json` to bundle app-local fixture and champion-role assets.
 - Run `npm test`, `npm run test:vercel`, local HTTP smoke checks, and Vercel build/dev checks with the app as Root Directory; commit these test/config changes only after they pass.
 
-###   Step 5: Document and correct Vercel deployment settings
+### * Step 5: Document and correct Vercel deployment settings
 >The READMEs document multi-series operation and Vercel no longer invokes a Vite build from a directory without an HTML entry point.
 
 - Update root/app README files with selected series, fixture build command, the profile/forecast/debrief modes, data/license boundaries, and verification instructions.
