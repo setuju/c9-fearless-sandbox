@@ -130,8 +130,8 @@ The test suite covers profile isolation, role coverage, detailed attempts, and t
 - Before submission writing, remove the coach-side selector and derive the coach team as the non-profile team; reject explicit selection of the profiled opponent, update the stateless token to version 2, and test that the hidden side always matches the profile.
 - Run documentation/path checks and commit the submission documents; push the implementation commits only after approval and verified tests.
 
-### * Step 7: Verify live deployment and refine evidence/UI
-The existing Vercel project and production URL are checked before any deployment; the AI-workflow story and optional UI polish remain bounded by repository evidence.
+### ✓ Step 7: Verify live deployment and refine evidence/UI
+The configured Vercel project has a verified production deployment; the AI-workflow story and optional UI polish remain bounded by repository evidence.
 
 - Confirm the linked Vercel Git repository, project root, framework/build settings, deployment status, and the profile/session/static-page behavior. Do not deploy from a mismatched root or create a different project to work around dashboard configuration.
 - Add the requested interaction/evidence table to `docs/08-AI-WORKFLOW-STORY.md`, but include only verifiable changes. Do not claim Wilson-interval work, Air parallel sessions, or commit session JSON that is not present.
@@ -142,4 +142,6 @@ The existing Vercel project and production URL are checked before any deployment
 
 - The approved profile-opponent correction was recorded in the user follow-up: derive the coach as the other scenario team, remove manual side selection, and persist `coachTeamId` in version-2 stateless tokens. The final implementation commit is `2b4c26a`.
 - The GRID game-ID fallback was user-approved: use the final `includesFullState: true` `seriesState` with single-session, game-count, and unique-sequence gates; reason-code every skip. The report-only build logged 22 diagnostic skips (18 feed-boundary markers, three delta-ID metadata misses resolved via sequence, and one stale action superseded by final state) with no final draft action dropped.
-- This plan's frontmatter session ID (`session-261204-105253-9f0u`) and the related commits record Junie's actual planning, implementation, and test work. Vercel CLI 66.6.0 build/dev was run locally; no deployment was created. No Air, WebStorm, Rider, or IntelliJ use is evidenced or claimed.
+- This plan's frontmatter session ID (`session-261204-105253-9f0u`) and the related commits record Junie's actual planning, implementation, and test work. Vercel CLI 66.6.0 build/dev was run locally. No Air, WebStorm, Rider, or IntelliJ use is evidenced or claimed.
+- Follow-up deployment: Vercel project settings were updated to Root Directory `c9-fearless-sandbox`, framework Other, automatic build/output settings, and install command `npm install`. UI commit `4707b9b` and documentation commit `427db3a` both produced Ready production deployments; the stable alias returned HTTP 200 for the page and client assets, `/api/profile` returned Karmine Corp's eight-series/80-sample summary without scenario actions, and `POST /api/sessions` returned HTTP 201 with `hiddenTeamId: "53165"`.
+- The UI follow-up added role-colored relative sample bars, weighted component bars with missing components muted, a lowest-agreement callout, and a Karmine Corp initials placeholder. `npm test` passed 23 tests and `npm run test:vercel` passed 2 tests after the changes. No real-browser console check was performed; no `.junie/sessions/*.json` files were available to commit, so none were fabricated.
