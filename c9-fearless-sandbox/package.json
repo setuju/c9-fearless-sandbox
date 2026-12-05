@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
+    "build:fixture": "cd .. && npx tsx scripts/build-multi-series-fixture.ts",
     "test": "node --test",
     "test:vercel": "node --test tests/vercel.test.mjs"
   },

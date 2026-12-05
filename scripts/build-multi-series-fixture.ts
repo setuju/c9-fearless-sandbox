@@ -678,7 +678,14 @@ async function buildFixture(): Promise<void> {
   console.log(`Wrote runtime assets ${runtimePath} and ${runtimeRolePath}.`);
 }
 
-export { extractDraftRecord, parseCsv, streamDraftFeed };
+export {
+  extractDraftRecord,
+  parseCsv,
+  streamDraftFeed,
+  validateSeriesSelection,
+  PROFILE_SERIES,
+  SCENARIO_SERIES,
+};
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   buildFixture().catch((error: unknown) => {

@@ -3,7 +3,10 @@
   "framework": null,
   "functions": {
     "api/*.mjs": {
-      "includeFiles": "src/fixture.json"
+      "includeFiles": [
+        "src/fixture-multi.json",
+        "src/champion-roles.json"
+      ]
     }
   },
   "headers": [

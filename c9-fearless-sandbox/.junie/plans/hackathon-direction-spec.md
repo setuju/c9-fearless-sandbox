@@ -100,14 +100,14 @@ After approval, transform the single-series Coach Stress-Test Sandbox into a rep
 - Add `scoreForecastDetailed()` to each attempt without changing `scoreForecast()`’s public shape or the stateless session token contract.
 - Extend `tests/app.test.mjs` for legacy scoring, detailed scoring, missing role data, and renormalization; run the app suite and commit the scoring/data/session slice.
 
-### * Step 3: Add profile and debrief experience
+### ✓ Step 3: Add profile and debrief experience
 The Profile Card renders the opponent’s multi-series role profile, and the completed run reveals a full forecast debrief without exposing scenario actions early.
 
 - Add profile aggregation output and `GET /api/profile` to local API handling and Vercel `api/profile.mjs`; return only profile fields and derived summaries.
 - Add/update the top Profile Card, profile-mode notice, final detailed debrief table, exact training-proxy disclaimer, and responsive styles in `public/index.html`, `public/app.js`, and `public/styles.css`.
 - Verify the card loads from the endpoint, forecasts still hide upcoming actions, and the debrief lists every completed attempt; commit API/UI assets.
 
-###   Step 4: Add multi-series and deployment regression coverage
+### * Step 4: Add multi-series and deployment regression coverage
 The test suite covers profile isolation, role coverage, detailed attempts, and the Vercel profile route while retaining the existing passing tests.
 
 - Add `tests/profile.test.mjs` and `tests/debrief.test.mjs`, extend Vercel/local route checks, and cover at least four builder/profile/loading contracts including malformed event failure.
