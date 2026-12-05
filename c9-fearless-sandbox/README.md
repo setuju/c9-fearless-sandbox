@@ -1,6 +1,6 @@
-# Coach Stress-Test Sandbox
+# C9 Coach Lab: Freeform Draft Simulator + GRID History
 
-A multi-series draft-training demo. The profile uses eight earlier Karmine Corp series; a later Karmine Corp vs Team Vitality series is held out as the scenario. The app reveals each hidden historical action only after the coach submits a forecast.
+A freeform tournament draft simulator with a supporting GRID history training demo. The `/` page runs an independent AI draft; `/history` preserves the Karmine Corp profile and held-out Team Vitality forecast loop. The GRID history profile uses eight earlier series, never the later held-out scenario.
 
 ## Run and test
 
@@ -10,7 +10,13 @@ Requires Node.js 20 or newer. Install the parent repository's build-time tools f
 npm run dev
 ```
 
-Open <http://127.0.0.1:4173>. The app runtime has no third-party dependencies. Run its tests with `npm test` and Vercel-handler tests with `npm run test:vercel`; run builder parser tests from the parent with `npx vitest run tests/multi-series-fixture.test.ts`.
+Open <http://127.0.0.1:4173> for the simulator and <http://127.0.0.1:4173/history> for GRID history. The app runtime has no third-party dependencies. Run its tests with `npm test` and Vercel-handler tests with `npm run test:vercel`; run builder parser tests from the parent with `npx vitest run tests/multi-series-fixture.test.ts`.
+
+## Freeform draft simulator
+
+The home page is not tied to the GRID fixture. It uses a 60-champion role-mapped pool, Data Dragon square icons/loading art/splash art and item icons, and the 20-action tournament sequence (10 alternating bans and 10 picks). Choose Blue or Red; the AI automatically handles the other side. Picks can be reassigned to open roles after locking, and the board shows core, counter, and team-composition item suggestions for both teams. The keyboard-operable champion grid supports search, role filters, and a live counter-fit preview; a completed draft can be copied as Markdown.
+
+Counter fit is an explainable draft heuristic with role-specific lane/threat/synergy/comfort weights. Sparse, qualitative lane-counter notes are hand-curated for the pick pool, not derived from win rates; uncurated matchups use neutral lane scoring plus the visible threat-tag rules. Comfort is fixed at `0.5` because high-elo pick-rate data is unavailable. Item recommendations reuse the Data Dragon catalog and existing item recommender: core builds use Riot recommended items where present and otherwise labeled role/archetype heuristics, counters use item threat tags, and team suggestions use visible composition. Global patch strength, player comfort rates, historical item win rates, and player purchase patterns are unavailable and are not inferred.
 
 ## Modes
 

@@ -181,3 +181,12 @@ Champion details are enriched from cached Data Dragon data and profile-only fixt
 - Add `src/draftState.mjs` for current/prior-game Fearless availability, remaining pick/ban counts, unambiguous role occupancy, and composition indicators; expose only current-game state through the public session payload. Leave flex champions unassigned without lane data. Keep `isAvailable` sparse (explicit `false` entries for known unavailable champions; absent means available) to avoid serializing names from unrevealed actions.
 - Expand the accessible champion drawer and add an icon-backed searchable forecast picker with unavailable champions disabled; preserve keyboard search and graceful catalog/missing-asset behavior.
 - Add focused tests for detail caching/routes, profile isolation and aggregate calculations, draft-state transitions/composition, and local/Vercel session integration; keep existing tests intact and run both suites plus syntax and local smoke checks.
+
+### ✓ Step 13: Add the freeform tournament draft simulator
+The `/` landing page is a fixture-independent draft simulator with Data Dragon visuals, a legal 20-action tournament sequence, an AI counter-pick opponent, and role-based item suggestions; `/history` preserves the GRID training experience.
+
+- Move the existing history assets to `public/history.html` and `public/history.js`; serve them at `/history` while serving new `public/simulator.html` and `public/simulator.js` at `/`. Add navigation on both pages and Vercel rewrites for the two documents.
+- Add `src/draftEngine.mjs`, `src/simulatorSession.mjs`, and `src/counterEngine.mjs`; implement validated picks/bans, suggested-but-editable roles, automatic AI turns, candidate scoring, item recommendations, and markdown export.
+- Reuse cached champion/item catalogs and the existing item recommender. Add curated counter metadata only for the limited pick-grid roster; uncurated champions use neutral lane-counter scoring and source-limited item notes.
+- Add simulator champion/session/action/items APIs and keep local and Vercel behavior aligned. Add focused tests for the draft sequence, counter scoring, session validation/completion, and Vercel routes without removing prior tests.
+- Run app and Vercel suites, syntax and diff checks, and local HTTP/API smoke checks; commit the simulator, page split, tests, configuration, and this plan update only after verification, then push the verified commit.

@@ -11,7 +11,11 @@ export function createVercelFunction(pathname) {
       try {
         const body = request.method === "GET" ? {} : parseJsonBody(await request.text());
         const url = new URL(request.url);
-        const requestPath = pathname === "/api/champions/:name" ? url.pathname : pathname;
+        const requestPath = pathname === "/api/champions/:name"
+          || pathname === "/api/simulator/items/:name"
+          || pathname === "/api/simulator/score/:name"
+          ? url.pathname
+          : pathname;
         const result = await handleApiRequest(
           request.method,
           requestPath,

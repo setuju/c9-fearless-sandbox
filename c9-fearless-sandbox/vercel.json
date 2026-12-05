@@ -1,11 +1,24 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "rewrites": [
+    { "source": "/history", "destination": "/history.html" },
+    { "source": "/", "destination": "/simulator.html" }
+  ],
   "functions": {
     "api/*.mjs": {
       "includeFiles": "src/*.json"
     },
     "api/champions/*.mjs": {
+      "includeFiles": "src/*.json"
+    },
+    "api/simulator/*.mjs": {
+      "includeFiles": "src/*.json"
+    },
+    "api/simulator/items/*.mjs": {
+      "includeFiles": "src/*.json"
+    },
+    "api/simulator/score/*.mjs": {
       "includeFiles": "src/*.json"
     }
   },

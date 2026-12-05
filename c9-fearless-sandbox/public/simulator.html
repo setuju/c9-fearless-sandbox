@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <title>Draft Simulator · C9 Coach Lab</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/simulator.js"></script>
+  </head>
+  <body>
+    <div class="app-shell simulator-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Draft simulator home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">DRAFT LAB<span>FREEFORM TOURNAMENT DRAFT</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot"></span> DATA DRAGON · FREEFORM</span>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link" aria-current="page">Draft Simulator</a>
+        <a href="/history" class="nav-link">GRID History</a>
+      </nav>
+
+      <main class="simulator-main">
+        <section class="intro simulator-intro">
+          <p class="eyebrow">A blank slate for the next draft</p>
+          <h1>Build the board.<br><span>Find your answer.</span></h1>
+          <p class="intro-copy">Play through the tournament pick/ban order against an AI draft partner. Picks, recommendations, and matchup context are independent of the GRID history fixture.</p>
+        </section>
+
+        <section class="simulator-controls panel" aria-label="Draft controls">
+          <div class="simulator-controls-main">
+            <div>
+              <p class="eyebrow">Choose your side</p>
+              <div class="side-selector" role="group" aria-label="Choose your side">
+                <button id="play-blue" class="button side-button is-selected" type="button" aria-pressed="true">Play Blue</button>
+                <button id="play-red" class="button side-button" type="button" aria-pressed="false">Play Red</button>
+              </div>
+            </div>
+            <div class="simulator-control-actions">
+              <button id="start-draft" class="button button-primary" type="button" disabled>New Draft <span aria-hidden="true">→</span></button>
+              <button id="copy-draft" class="button button-quiet" type="button" disabled>Copy draft summary</button>
+            </div>
+          </div>
+          <p id="simulator-load-status" class="microcopy" role="status">Loading champion and item catalogs…</p>
+          <p id="simulator-error" class="error-message" role="alert" hidden></p>
+        </section>
+
+        <section class="simulator-turn panel" aria-live="polite" aria-atomic="true">
+          <div class="turn-marker" aria-hidden="true"><span id="turn-marker-dot"></span></div>
+          <div>
+            <p class="eyebrow" id="draft-phase-label">READY TO DRAFT</p>
+            <h2 id="turn-title">Choose a side and start a draft.</h2>
+            <p id="turn-description" class="microcopy">Tournament sequence: 10 bans, then 10 picks across both teams.</p>
+          </div>
+          <span id="draft-progress" class="draft-progress">0 / 20</span>
+        </section>
+
+        <section class="simulator-board" aria-label="Draft board">
+          <article class="sim-team-card panel" aria-labelledby="blue-team-title">
+            <div class="sim-team-heading blue-heading">
+              <div><p class="eyebrow">BLUE SIDE</p><h2 id="blue-team-title">Blue Team</h2></div>
+              <span id="blue-side-label" class="side-pill">—</span>
+            </div>
+            <div class="ban-section">
+              <h3>Bans <span id="blue-ban-count">0 / 5</span></h3>
+              <div id="blue-bans" class="ban-slots" aria-label="Blue bans"></div>
+            </div>
+            <div class="pick-section">
+              <h3>Champions</h3>
+              <div id="blue-picks" class="role-slots"></div>
+            </div>
+          </article>
+
+          <article class="sim-team-card panel" aria-labelledby="red-team-title">
+            <div class="sim-team-heading red-heading">
+              <div><p class="eyebrow">RED SIDE</p><h2 id="red-team-title">Red Team</h2></div>
+              <span id="red-side-label" class="side-pill">—</span>
+            </div>
+            <div class="ban-section">
+              <h3>Bans <span id="red-ban-count">0 / 5</span></h3>
+              <div id="red-bans" class="ban-slots" aria-label="Red bans"></div>
+            </div>
+            <div class="pick-section">
+              <h3>Champions</h3>
+              <div id="red-picks" class="role-slots"></div>
+            </div>
+          </article>
+        </section>
+
+        <section id="pick-panel" class="pick-panel panel" aria-labelledby="pick-panel-title" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="pick-phase-label">YOUR TURN</p>
+              <h2 id="pick-panel-title">Choose a champion</h2>
+            </div>
+            <span id="suggested-role" class="game-count">Suggested role · —</span>
+          </div>
+          <div class="champion-filter-row">
+            <label class="champion-search">
+              <span class="visually-hidden">Search champions</span>
+              <input id="champion-search" type="search" placeholder="Search champions" autocomplete="off">
+            </label>
+            <div id="role-filters" class="role-filters" role="group" aria-label="Filter champions by role">
+              <button type="button" data-role="ALL" aria-pressed="true">ALL</button>
+              <button type="button" data-role="TOP" aria-pressed="false">TOP</button>
+              <button type="button" data-role="JUNGLE" aria-pressed="false">JUNGLE</button>
+              <button type="button" data-role="MID" aria-pressed="false">MID</button>
+              <button type="button" data-role="BOT" aria-pressed="false">BOT</button>
+              <button type="button" data-role="SUPPORT" aria-pressed="false">SUP</button>
+            </div>
+          </div>
+          <p id="champion-grid-status" class="microcopy" role="status"></p>
+          <div class="simulator-pick-layout">
+            <div id="champion-grid" class="champion-grid" role="grid" aria-label="Available champions"></div>
+            <aside id="champion-preview" class="champion-preview" aria-live="polite" hidden>
+              <img id="preview-splash" class="preview-splash" alt="">
+              <div class="preview-overlay">
+                <h3 id="preview-name"></h3>
+                <p id="preview-meta" class="microcopy"></p>
+                <p id="preview-score" class="preview-score"></p>
+                <p id="preview-reasons" class="preview-reasons"></p>
+                <div id="preview-core-items" class="preview-core-items" aria-label="Suggested core items"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="draft-complete" class="draft-complete panel" aria-labelledby="complete-title" hidden>
+          <p class="eyebrow">DRAFT LOCKED</p>
+          <h2 id="complete-title">Twenty actions. Two teams. Your draft is ready.</h2>
+          <p class="microcopy">Item suggestions reflect the final visible teams. Counter fit uses curated matchup notes and item-tag overlap; comfort is a neutral baseline, not a player-level statistic.</p>
+          <p id="draft-summary-status" class="microcopy" role="status"></p>
+        </section>
+
+        <p class="simulator-limit-note">Counter relationships are curated qualitative notes, not win rates. Global patch strength, player comfort rates, historical item win rates, and player purchase patterns are not available from this draft simulator’s data.</p>
+      </main>
+
+      <div id="item-drawer" class="sim-drawer-backdrop" hidden>
+        <aside class="sim-item-drawer" role="dialog" aria-modal="true" aria-labelledby="item-detail-title" tabindex="-1">
+          <div class="item-drawer-heading">
+            <p class="eyebrow">Item details</p>
+            <button id="item-detail-close" class="button button-quiet item-detail-close" type="button" aria-label="Close item details">×</button>
+          </div>
+          <div class="item-detail-header">
+            <img id="item-detail-icon" class="item-detail-icon" alt="">
+            <div><h2 id="item-detail-title">Item</h2><p id="item-detail-gold" class="item-detail-meta"></p><p id="item-detail-tags" class="item-detail-meta"></p></div>
+          </div>
+          <section class="item-detail-section"><h3>Stats</h3><dl id="item-detail-stats" class="item-stats-grid"></dl></section>
+          <section class="item-detail-section"><h3>Description</h3><p id="item-detail-description" class="item-detail-description"></p></section>
+          <section class="item-detail-section"><h3>Why recommended</h3><p id="item-detail-reason" class="item-detail-description"></p><p id="item-detail-counters" class="item-detail-meta"></p></section>
+          <section class="item-detail-section"><h3>Build path</h3><div id="item-detail-from" class="item-build-list"></div><p class="item-build-arrow" aria-hidden="true">↓</p><div id="item-detail-into" class="item-build-list"></div></section>
+        </aside>
+      </div>
+
+      <footer class="footer"><span>C9 COACH LAB</span><span>FREEFORM TOURNAMENT DRAFT · DATA DRAGON ASSETS</span></footer>
+    </div>
+  </body>
+</html>

@@ -129,8 +129,8 @@ test("Data Dragon assets cache, resolve aliases, and merge profile-only counts",
 
 test("champion profile chips and detail drawer remain accessible and icon-based", async () => {
   const [app, html, css, vercel] = await Promise.all([
-    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../public/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/history.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/history.html", import.meta.url), "utf8"),
     readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
     readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   ]);
@@ -272,8 +272,8 @@ test("champion detail route caches Data Dragon details and derives profile-only 
 
 test("detail drawer, searchable picker, and draft-state panel have accessible hooks", async () => {
   const [app, html, css] = await Promise.all([
-    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../public/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/history.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/history.html", import.meta.url), "utf8"),
     readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
   ]);
   assert.match(app, /function renderChampionPicker\(/);

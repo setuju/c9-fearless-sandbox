@@ -1,0 +1,682 @@
+const roles = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
+const elements = {
+  playBlue: document.querySelector("#play-blue"),
+  playRed: document.querySelector("#play-red"),
+  startDraft: document.querySelector("#start-draft"),
+  copyDraft: document.querySelector("#copy-draft"),
+  loadStatus: document.querySelector("#simulator-load-status"),
+  error: document.querySelector("#simulator-error"),
+  turnMarker: document.querySelector("#turn-marker-dot"),
+  phaseLabel: document.querySelector("#draft-phase-label"),
+  turnTitle: document.querySelector("#turn-title"),
+  turnDescription: document.querySelector("#turn-description"),
+  progress: document.querySelector("#draft-progress"),
+  blueSideLabel: document.querySelector("#blue-side-label"),
+  redSideLabel: document.querySelector("#red-side-label"),
+  blueBanCount: document.querySelector("#blue-ban-count"),
+  redBanCount: document.querySelector("#red-ban-count"),
+  blueBans: document.querySelector("#blue-bans"),
+  redBans: document.querySelector("#red-bans"),
+  bluePicks: document.querySelector("#blue-picks"),
+  redPicks: document.querySelector("#red-picks"),
+  pickPanel: document.querySelector("#pick-panel"),
+  pickPhaseLabel: document.querySelector("#pick-phase-label"),
+  pickPanelTitle: document.querySelector("#pick-panel-title"),
+  suggestedRole: document.querySelector("#suggested-role"),
+  search: document.querySelector("#champion-search"),
+  roleFilters: document.querySelector("#role-filters"),
+  gridStatus: document.querySelector("#champion-grid-status"),
+  grid: document.querySelector("#champion-grid"),
+  preview: document.querySelector("#champion-preview"),
+  previewSplash: document.querySelector("#preview-splash"),
+  previewName: document.querySelector("#preview-name"),
+  previewMeta: document.querySelector("#preview-meta"),
+  previewScore: document.querySelector("#preview-score"),
+  previewReasons: document.querySelector("#preview-reasons"),
+  previewCoreItems: document.querySelector("#preview-core-items"),
+  draftComplete: document.querySelector("#draft-complete"),
+  summaryStatus: document.querySelector("#draft-summary-status"),
+  itemDrawer: document.querySelector("#item-drawer"),
+  itemDetailClose: document.querySelector("#item-detail-close"),
+  itemDetailIcon: document.querySelector("#item-detail-icon"),
+  itemDetailTitle: document.querySelector("#item-detail-title"),
+  itemDetailGold: document.querySelector("#item-detail-gold"),
+  itemDetailTags: document.querySelector("#item-detail-tags"),
+  itemDetailStats: document.querySelector("#item-detail-stats"),
+  itemDetailDescription: document.querySelector("#item-detail-description"),
+  itemDetailReason: document.querySelector("#item-detail-reason"),
+  itemDetailCounters: document.querySelector("#item-detail-counters"),
+  itemDetailFrom: document.querySelector("#item-detail-from"),
+  itemDetailInto: document.querySelector("#item-detail-into"),
+};
+
+let championCatalog = {};
+let itemCatalog = {};
+let session = null;
+let selectedSide = "blue";
+let selectedRole = "ALL";
+let previewName = null;
+let busy = false;
+let drawerReturnFocus = null;
+const previewCache = new Map();
+
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
+  });
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = {};
+  }
+  if (!response.ok) throw new Error(payload.error ?? `Request failed (${response.status}).`);
+  return payload;
+}
+
+function showError(message) {
+  elements.error.textContent = message;
+  elements.error.hidden = false;
+}
+
+function hideError() {
+  elements.error.textContent = "";
+  elements.error.hidden = true;
+}
+
+function iconElement(championName, className = "") {
+  const champion = championCatalog[championName];
+  const image = document.createElement("img");
+  image.className = className;
+  image.alt = "";
+  image.width = 48;
+  image.height = 48;
+  if (champion?.squareIconUrl) {
+    image.src = champion.squareIconUrl;
+    image.addEventListener("error", () => {
+      const fallback = document.createElement("span");
+      fallback.className = "champion-icon-fallback";
+      fallback.textContent = championName.slice(0, 1);
+      image.replaceWith(fallback);
+    }, { once: true });
+  } else {
+    image.remove();
+    const fallback = document.createElement("span");
+    fallback.className = `champion-icon-fallback ${className}`;
+    fallback.textContent = championName.slice(0, 1);
+    return fallback;
+  }
+  return image;
+}
+
+function setSelectedSide(side) {
+  selectedSide = side;
+  elements.playBlue.classList.toggle("is-selected", side === "blue");
+  elements.playRed.classList.toggle("is-selected", side === "red");
+  elements.playBlue.setAttribute("aria-pressed", String(side === "blue"));
+  elements.playRed.setAttribute("aria-pressed", String(side === "red"));
+}
+
+function setBusy(isBusy) {
+  busy = isBusy;
+  elements.startDraft.disabled = isBusy || !Object.keys(championCatalog).length;
+  elements.copyDraft.disabled = isBusy || !session;
+  elements.playBlue.disabled = isBusy || Boolean(session && !session.finished);
+  elements.playRed.disabled = isBusy || Boolean(session && !session.finished);
+  document.querySelectorAll("#champion-grid button, .role-swap-select").forEach((control) => {
+    control.disabled = isBusy;
+  });
+}
+
+async function loadCatalogs() {
+  try {
+    const [championData, itemData] = await Promise.all([
+      request("/api/simulator/champions"),
+      request("/api/items"),
+    ]);
+    championCatalog = championData.champions ?? {};
+    itemCatalog = itemData.items ?? {};
+    elements.loadStatus.textContent = `${Object.keys(championCatalog).length} champions · ${Object.keys(itemCatalog).length} items · Data Dragon ${championData.version ?? itemData.version ?? ""}`;
+    if (!itemData.itemCatalogAvailable) elements.loadStatus.textContent += " · Item data unavailable";
+    elements.startDraft.disabled = false;
+    render();
+  } catch (error) {
+    elements.loadStatus.textContent = "Champion or item catalogs could not be loaded.";
+    showError(error.message);
+  }
+}
+
+async function startDraft() {
+  hideError();
+  setBusy(true);
+  elements.turnTitle.textContent = "Setting up the draft…";
+  elements.turnDescription.textContent = "Loading the tournament sequence and available champion pool.";
+  try {
+    const started = await request("/api/simulator/sessions", {
+      method: "POST",
+      body: JSON.stringify({ userSide: selectedSide }),
+    });
+    if (started.actions?.length) {
+      elements.turnTitle.textContent = "Opponent is thinking…";
+      elements.turnMarker.classList.add("is-thinking");
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      elements.turnMarker.classList.remove("is-thinking");
+    }
+    session = started;
+    render();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    setBusy(false);
+    render();
+  }
+}
+
+async function submitAction(actionType, championName, role = null) {
+  if (!session || busy) return;
+  hideError();
+  const oldActionCount = session.actions.length;
+  const payload = { sessionId: session.sessionId, actionType, championName };
+  if (role) payload.role = role;
+  setBusy(true);
+  if (actionType !== "role") {
+    elements.turnTitle.textContent = "Opponent is thinking…";
+    elements.turnDescription.textContent = "The AI is scoring available options against the visible draft.";
+    elements.turnMarker.classList.add("is-thinking");
+  }
+  try {
+    const updated = await request("/api/simulator/action", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (actionType !== "role" && updated.actions.length > oldActionCount + 1) {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
+    session = updated;
+    render();
+  } catch (error) {
+    showError(error.message);
+    render();
+  } finally {
+    elements.turnMarker.classList.remove("is-thinking");
+    setBusy(false);
+  }
+}
+
+function makeBanSlot(action, side) {
+  const slot = document.createElement("div");
+  slot.className = `ban-slot${action ? " is-banned" : " is-empty"}`;
+  if (!action) {
+    slot.setAttribute("aria-label", "Empty ban slot");
+    slot.textContent = "—";
+    return slot;
+  }
+  const champion = championCatalog[action.champion];
+  slot.setAttribute("aria-label", `${action.champion} banned by ${side}${action.reason ? `: ${action.reason}` : ""}`);
+  slot.title = action.reason || `${action.champion} banned`;
+  slot.append(iconElement(action.champion, "ban-icon"));
+  const name = document.createElement("span");
+  name.textContent = champion?.displayName ?? action.champion;
+  slot.append(name);
+  return slot;
+}
+
+function makeItemButton(recommendation, kind, pick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `sim-item-icon sim-item-${kind}`;
+  button.setAttribute("aria-label", `Details: ${recommendation.name}, ${recommendation.reasonDetails ?? recommendation.reason ?? kind}`);
+  button.title = `${recommendation.name} — ${recommendation.reasonDetails ?? recommendation.reason ?? kind}`;
+  const image = document.createElement("img");
+  image.src = recommendation.iconUrl;
+  image.alt = "";
+  image.width = 32;
+  image.height = 32;
+  image.addEventListener("error", () => {
+    const fallback = document.createElement("span");
+    fallback.className = "item-icon-fallback";
+    fallback.textContent = recommendation.name.slice(0, 1);
+    image.replaceWith(fallback);
+  }, { once: true });
+  button.append(image);
+  button.addEventListener("click", () => openItemDetails(recommendation, pick, button));
+  return button;
+}
+
+function makeItemGroups(pick) {
+  const groups = document.createElement("div");
+  groups.className = "sim-pick-item-groups";
+  for (const [label, entries, kind] of [
+    ["Core", pick.items?.coreItems, "core"],
+    ["Counter", pick.items?.counterItems, "counter"],
+    ["Team", pick.items?.teamSynergyItems, "team"],
+  ]) {
+    const group = document.createElement("div");
+    group.className = "sim-pick-item-group";
+    const title = document.createElement("span");
+    title.className = "sim-item-group-label";
+    title.textContent = label;
+    group.append(title);
+    if (entries?.length) {
+      const icons = document.createElement("div");
+      icons.className = "sim-pick-item-icons";
+      for (const entry of entries) icons.append(makeItemButton(entry, kind, pick));
+      group.append(icons);
+    } else {
+      const empty = document.createElement("span");
+      empty.className = "sim-item-empty";
+      empty.textContent = label === "Core" && !Object.keys(itemCatalog).length ? "Unavailable" : "—";
+      group.append(empty);
+    }
+    groups.append(group);
+  }
+  return groups;
+}
+
+function makeRoleSlot(role, pick, side) {
+  const slot = document.createElement("article");
+  slot.className = `role-slot${pick ? " is-filled" : " is-empty"}`;
+  slot.dataset.role = role.toLocaleLowerCase("en-US");
+  if (!pick) {
+    const roleLabel = document.createElement("span");
+    roleLabel.className = "role-slot-label";
+    roleLabel.textContent = role;
+    const awaiting = document.createElement("span");
+    awaiting.className = "role-slot-awaiting";
+    awaiting.textContent = "Awaiting pick";
+    slot.append(roleLabel, awaiting);
+    return slot;
+  }
+
+  slot.setAttribute("aria-label", `${pick.champion} in ${pick.role} for ${side}`);
+  const art = document.createElement("img");
+  art.className = "role-card-art";
+  art.src = championCatalog[pick.champion]?.loadingUrl ?? "";
+  art.alt = "";
+  art.loading = "lazy";
+  art.addEventListener("error", () => art.classList.add("is-missing"), { once: true });
+  slot.append(art);
+
+  const overlay = document.createElement("div");
+  overlay.className = "role-card-overlay";
+  const head = document.createElement("div");
+  head.className = "role-card-head";
+  head.append(iconElement(pick.champion, "role-card-icon"));
+  const championName = document.createElement("strong");
+  championName.textContent = championCatalog[pick.champion]?.displayName ?? pick.champion;
+  head.append(championName);
+  overlay.append(head);
+
+  const roleRow = document.createElement("div");
+  roleRow.className = "role-card-role-row";
+  const roleBadge = document.createElement("span");
+  roleBadge.className = "role-badge";
+  roleBadge.textContent = pick.role;
+  roleRow.append(roleBadge);
+  if (side === session?.userSide) {
+    const selector = document.createElement("select");
+    selector.className = "role-swap-select";
+    selector.setAttribute("aria-label", `Change ${pick.champion} role`);
+    for (const candidateRole of roles) {
+      const option = document.createElement("option");
+      option.value = candidateRole;
+      option.textContent = candidateRole;
+      option.selected = candidateRole === pick.role;
+      selector.append(option);
+    }
+    selector.addEventListener("change", () => submitAction("role", pick.champion, selector.value));
+    roleRow.append(selector);
+  }
+  overlay.append(roleRow);
+  if (pick.reason) {
+    const reason = document.createElement("p");
+    reason.className = "role-card-reason";
+    reason.textContent = pick.reason;
+    overlay.append(reason);
+  }
+  overlay.append(makeItemGroups(pick));
+  slot.append(overlay);
+  return slot;
+}
+
+function renderTeam(side) {
+  const bans = session?.[`${side}Bans`] ?? [];
+  const picks = session?.[`${side}Picks`] ?? [];
+  const banContainer = elements[`${side}Bans`];
+  const pickContainer = elements[`${side}Picks`];
+  banContainer.replaceChildren(...Array.from({ length: 5 }, (_, index) => makeBanSlot(bans[index], side)));
+  pickContainer.replaceChildren(...roles.map((role) => (
+    makeRoleSlot(role, picks.find((pick) => pick.role === role), side)
+  )));
+  elements[`${side}BanCount`].textContent = `${bans.length} / 5`;
+  elements[`${side}SideLabel`].textContent = session
+    ? side === session.userSide ? "YOU" : "AI"
+    : "—";
+}
+
+function renderTurn() {
+  const turn = session?.turn;
+  elements.progress.textContent = `${session?.cursor ?? 0} / 20`;
+  elements.pickPanel.hidden = !session || session.finished || !turn || !turn.isUserTurn;
+  elements.draftComplete.hidden = !session?.finished;
+  if (!session) {
+    elements.phaseLabel.textContent = "READY TO DRAFT";
+    elements.turnTitle.textContent = "Choose a side and start a draft.";
+    elements.turnDescription.textContent = "Tournament sequence: 10 bans, then 10 picks across both teams.";
+    elements.turnMarker.classList.remove("is-blue", "is-red", "is-thinking");
+    return;
+  }
+  if (session.finished) {
+    elements.phaseLabel.textContent = "DRAFT COMPLETE";
+    elements.turnTitle.textContent = "Both teams are locked in.";
+    elements.turnDescription.textContent = "Review role assignments, item suggestions, and the exported summary.";
+    elements.turnMarker.classList.remove("is-blue", "is-red", "is-thinking");
+    return;
+  }
+  if (!turn) return;
+  const phaseName = turn.phase === "ban1" ? "BAN PHASE 1"
+    : turn.phase === "pick1" ? "PICK PHASE 1"
+      : turn.phase === "ban2" ? "BAN PHASE 2" : "PICK PHASE 2";
+  elements.phaseLabel.textContent = `${phaseName} · ${turn.side.toLocaleUpperCase("en-US")} TO ${turn.action.toLocaleUpperCase("en-US")}`;
+  elements.turnTitle.textContent = `Your ${turn.action}${turn.action === "pick" ? ` · ${turn.role} suggested` : ""}`;
+  elements.turnDescription.textContent = turn.action === "ban"
+    ? "Choose one champion to remove from the shared pool. The AI acts automatically on its turns."
+    : `Choose a champion for ${turn.role}; you can swap your role assignments after drafting.`;
+  elements.turnMarker.classList.toggle("is-blue", turn.side === "blue");
+  elements.turnMarker.classList.toggle("is-red", turn.side === "red");
+  elements.pickPhaseLabel.textContent = `${turn.action.toLocaleUpperCase("en-US")} ${turn.phase.toLocaleUpperCase("en-US")} · YOUR TURN`;
+  elements.pickPanelTitle.textContent = turn.action === "ban" ? "Choose a champion to ban" : "Choose a champion to pick";
+  elements.suggestedRole.textContent = turn.action === "pick" ? `Suggested role · ${turn.role}` : "Ban any available champion";
+}
+
+function filteredChampions() {
+  const query = elements.search.value.trim().toLocaleLowerCase("en-US");
+  const available = new Set(session?.availableChampions ?? []);
+  return Object.entries(championCatalog)
+    .filter(([name, champion]) => available.has(name)
+      && (!query || `${name} ${champion.displayName} ${(champion.roles ?? []).join(" ")}`.toLocaleLowerCase("en-US").includes(query))
+      && (selectedRole === "ALL" || (champion.roles ?? []).includes(selectedRole)))
+    .sort(([left], [right]) => left.localeCompare(right, "en-US"));
+}
+
+function updateRoleFilter(role) {
+  selectedRole = role;
+  elements.roleFilters.querySelectorAll("button").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.role === role));
+  });
+  renderGrid();
+}
+
+function renderGrid() {
+  const champions = filteredChampions();
+  elements.gridStatus.textContent = `${champions.length} available champion${champions.length === 1 ? "" : "s"}. Arrow keys move through the grid; Enter locks a selection.`;
+  elements.grid.replaceChildren(...champions.map(([name, champion], index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "champion-grid-cell";
+    button.setAttribute("role", "gridcell");
+    button.tabIndex = index === 0 ? 0 : -1;
+    button.setAttribute("aria-label", `${champion.displayName}, ${(champion.roles ?? []).join(", ") || "role unspecified"}`);
+    button.title = `${champion.displayName} · ${(champion.roles ?? []).join(", ")}`;
+    button.append(iconElement(name, "champion-grid-icon"));
+    const label = document.createElement("span");
+    label.textContent = champion.displayName;
+    button.append(label);
+    button.addEventListener("pointerenter", () => showPreview(name));
+    button.addEventListener("focus", () => showPreview(name));
+    button.addEventListener("click", () => {
+      const turn = session?.turn;
+      const role = turn?.action === "pick"
+        ? selectedRole === "ALL" ? turn.role : selectedRole
+        : null;
+      submitAction(turn?.action, name, role);
+    });
+    return button;
+  }));
+  if (!champions.length) {
+    const empty = document.createElement("p");
+    empty.className = "sim-grid-empty";
+    empty.textContent = "No available champions match those filters.";
+    elements.grid.append(empty);
+  }
+}
+
+function currentPreviewRole(champion) {
+  if (selectedRole !== "ALL") return selectedRole;
+  return session?.turn?.role ?? champion.roles?.[0] ?? "MID";
+}
+
+function queryForPreview(name, role) {
+  const sidePicks = session?.[`${session.userSide}Picks`] ?? [];
+  const opponentPicks = session?.[`${session.aiSide}Picks`] ?? [];
+  const laneOpponent = opponentPicks.find((pick) => pick.role === role)?.champion;
+  const query = new URLSearchParams({
+    role,
+    allies: sidePicks.map((pick) => pick.champion).join(","),
+    enemies: opponentPicks.map((pick) => pick.champion).join(","),
+  });
+  if (laneOpponent) query.set("laneOpponent", laneOpponent);
+  return { query, laneOpponent };
+}
+
+async function showPreview(name) {
+  const champion = championCatalog[name];
+  if (!champion) return;
+  previewName = name;
+  const role = currentPreviewRole(champion);
+  const { query, laneOpponent } = queryForPreview(name, role);
+  elements.preview.hidden = false;
+  elements.previewName.textContent = champion.displayName;
+  elements.previewMeta.textContent = [
+    (champion.roles ?? []).join(" · ") || "Role not mapped",
+    (champion.archetypes ?? []).join(" · ") || "Archetype not mapped",
+    `Threats: ${(champion.threatTags ?? []).join(" · ") || "none listed"}`,
+  ].join(" · ");
+  elements.previewSplash.src = champion.splashUrl ?? "";
+  elements.previewSplash.alt = `${champion.displayName} splash art`;
+  elements.previewScore.textContent = "Counter fit · calculating…";
+  elements.previewReasons.textContent = laneOpponent ? `Lane context: ${laneOpponent}` : "Lane context: not picked yet";
+  elements.previewCoreItems.replaceChildren();
+
+  const cacheKey = `${name}:${role}:${laneOpponent ?? "none"}:${session?.cursor ?? 0}`;
+  let result = previewCache.get(cacheKey);
+  if (!result) {
+    result = Promise.all([
+      request(`/api/simulator/score/${encodeURIComponent(name)}?${query}`),
+      request(`/api/simulator/items/${encodeURIComponent(name)}?${query}`),
+    ]);
+    previewCache.set(cacheKey, result);
+  }
+  try {
+    const [score, recommendation] = await result;
+    if (previewName !== name) return;
+    const components = score.components;
+    elements.previewScore.textContent = `Counter fit · ${Math.round(score.total)} / 100 · ${role} · Lane ${Math.round(components.laneCounter * 100)} · Threat ${Math.round(components.threatFit * 100)} · Synergy ${Math.round(components.teamSynergy * 100)} · Comfort ${Math.round(components.comfort * 100)}`;
+    elements.previewReasons.textContent = score.reasons.join(" ");
+    for (const item of recommendation.coreItems ?? []) {
+      const button = makeItemButton(item, "core", { champion: name, role });
+      button.classList.add("preview-item-button");
+      elements.previewCoreItems.append(button);
+    }
+  } catch (error) {
+    if (previewName !== name) return;
+    elements.previewScore.textContent = "Counter fit unavailable.";
+    elements.previewReasons.textContent = error.message;
+  }
+}
+
+function render() {
+  renderTurn();
+  renderTeam("blue");
+  renderTeam("red");
+  if (session && !session.finished && session.turn?.isUserTurn) {
+    renderGrid();
+  } else {
+    elements.grid.replaceChildren();
+  }
+  elements.copyDraft.disabled = !session || busy;
+  elements.startDraft.disabled = busy || !Object.keys(championCatalog).length;
+  elements.playBlue.disabled = busy || Boolean(session && !session.finished);
+  elements.playRed.disabled = busy || Boolean(session && !session.finished);
+  if (session?.finished) elements.summaryStatus.textContent = "Copy draft summary is ready.";
+}
+
+function buildDraftSummary() {
+  if (!session) return "No draft has been started.";
+  const teamSummary = (side, label) => {
+    const bans = session[`${side}Bans`].map((ban) => ban.champion).join(", ") || "None";
+    const picks = session[`${side}Picks`]
+      .sort((left, right) => roles.indexOf(left.role) - roles.indexOf(right.role))
+      .map((pick) => `- ${pick.role}: ${pick.champion}${pick.reason ? ` — ${pick.reason}` : ""}`)
+      .join("\n") || "- No picks yet";
+    return `## ${label}\nBans: ${bans}\n${picks}`;
+  };
+  return [
+    "# Freeform tournament draft",
+    `Player side: ${session.userSide.toLocaleUpperCase("en-US")}`,
+    `Progress: ${session.cursor}/20 actions`,
+    teamSummary("blue", "Blue side"),
+    teamSummary("red", "Red side"),
+    "\nCounter fit is a training heuristic. Comfort is neutral; high-elo pick rates and match outcome data are unavailable.",
+  ].join("\n\n");
+}
+
+async function copyDraft() {
+  try {
+    await navigator.clipboard.writeText(buildDraftSummary());
+    elements.summaryStatus.textContent = "Draft summary copied to clipboard.";
+  } catch {
+    elements.summaryStatus.textContent = "Clipboard access is unavailable in this browser.";
+  }
+}
+
+function renderItemStats(stats = {}) {
+  const definitions = [
+    ["FlatPhysicalDamageMod", "Attack damage"], ["FlatMagicDamageMod", "Ability power"],
+    ["FlatArmor", "Armor"], ["FlatSpellBlock", "Magic resistance"], ["FlatHPPoolMod", "Health"],
+    ["PercentAttackSpeedMod", "Attack speed", true], ["AbilityHaste", "Ability haste"],
+    ["FlatCritChanceMod", "Critical strike", true], ["FlatMovementSpeedMod", "Movement speed"],
+  ];
+  elements.itemDetailStats.replaceChildren();
+  for (const [key, label, percentage] of definitions) {
+    const value = Number(stats[key] ?? 0);
+    if (!value) continue;
+    const wrapper = document.createElement("div");
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const detail = document.createElement("dd");
+    detail.textContent = percentage ? `${Math.round(value * 100)}%` : String(value);
+    wrapper.append(term, detail);
+    elements.itemDetailStats.append(wrapper);
+  }
+  if (!elements.itemDetailStats.childElementCount) {
+    const empty = document.createElement("p");
+    empty.textContent = "No combat stats listed.";
+    elements.itemDetailStats.append(empty);
+  }
+}
+
+function safeDescription(description) {
+  const template = document.createElement("template");
+  template.innerHTML = String(description ?? "");
+  const allowed = new Set(["BR", "B", "STRONG", "EM", "I", "UL", "OL", "LI", "P", "SPAN"]);
+  for (const element of [...template.content.querySelectorAll("*")]) {
+    if (!allowed.has(element.tagName)) {
+      element.replaceWith(...element.childNodes);
+      continue;
+    }
+    for (const attribute of [...element.attributes]) element.removeAttribute(attribute.name);
+  }
+  return template.content;
+}
+
+function renderBuildPath(container, ids, context) {
+  container.replaceChildren();
+  if (!ids?.length) {
+    const empty = document.createElement("span");
+    empty.className = "item-detail-meta";
+    empty.textContent = "No build path listed.";
+    container.append(empty);
+    return;
+  }
+  for (const id of ids) {
+    const item = itemCatalog[String(id)];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "item-build-button";
+    button.title = item?.name ?? `Item ${id}`;
+    if (item?.iconUrl) {
+      const image = document.createElement("img");
+      image.src = item.iconUrl;
+      image.alt = "";
+      image.width = 28;
+      image.height = 28;
+      button.append(image);
+    }
+    const label = document.createElement("span");
+    label.textContent = item?.name ?? `Item ${id}`;
+    button.append(label);
+    button.addEventListener("click", () => openItemDetails({ id, name: item?.name ?? `Item ${id}` }, context, button));
+    container.append(button);
+  }
+}
+
+function openItemDetails(recommendation, pick, trigger) {
+  const item = itemCatalog[String(recommendation.id)];
+  if (!item) {
+    showError("Item details are unavailable because the item catalog did not load.");
+    return;
+  }
+  drawerReturnFocus = trigger;
+  elements.itemDetailIcon.src = item.iconUrl;
+  elements.itemDetailTitle.textContent = item.name;
+  elements.itemDetailGold.textContent = `${Number(item.gold?.total ?? 0).toLocaleString("en-US")} gold`;
+  elements.itemDetailTags.textContent = (item.tags ?? []).join(" · ") || "No tags listed";
+  elements.itemDetailStats.replaceChildren();
+  renderItemStats(item.stats);
+  elements.itemDetailDescription.replaceChildren(safeDescription(item.description));
+  elements.itemDetailReason.textContent = recommendation.reasonDetails ?? recommendation.reason ?? "Recommended for this draft context.";
+  elements.itemDetailCounters.textContent = recommendation.counters ? `Context: ${recommendation.counters}` : `${pick?.role ?? "Draft"}${pick?.laneOpponent ? ` · vs ${pick.laneOpponent}` : ""}`;
+  renderBuildPath(elements.itemDetailFrom, item.from, pick);
+  renderBuildPath(elements.itemDetailInto, item.into, pick);
+  elements.itemDrawer.hidden = false;
+  elements.itemDrawer.querySelector("[role='dialog']").focus();
+}
+
+function closeItemDrawer() {
+  if (elements.itemDrawer.hidden) return;
+  elements.itemDrawer.hidden = true;
+  drawerReturnFocus?.focus();
+}
+
+elements.playBlue.addEventListener("click", () => setSelectedSide("blue"));
+elements.playRed.addEventListener("click", () => setSelectedSide("red"));
+elements.startDraft.addEventListener("click", startDraft);
+elements.copyDraft.addEventListener("click", copyDraft);
+elements.search.addEventListener("input", renderGrid);
+elements.roleFilters.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-role]");
+  if (button) updateRoleFilter(button.dataset.role);
+});
+elements.grid.addEventListener("keydown", (event) => {
+  const button = event.target.closest("button.champion-grid-cell");
+  if (!button || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const buttons = [...elements.grid.querySelectorAll("button.champion-grid-cell")];
+  const index = buttons.indexOf(button);
+  const columns = getComputedStyle(elements.grid).gridTemplateColumns.split(" ").length;
+  const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1
+    : event.key === "ArrowUp" ? -columns : columns;
+  buttons[(index + offset + buttons.length) % buttons.length]?.focus();
+});
+elements.itemDetailClose.addEventListener("click", closeItemDrawer);
+elements.itemDrawer.addEventListener("click", (event) => {
+  if (event.target === elements.itemDrawer) closeItemDrawer();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeItemDrawer();
+});
+
+setSelectedSide("blue");
+loadCatalogs();

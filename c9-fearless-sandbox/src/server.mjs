@@ -6,8 +6,10 @@ import { ApiRequestError, handleApiRequest, parseJsonBody } from "./api.mjs";
 
 const projectDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 const staticFiles = new Map([
-  ["/", ["index.html", "text/html; charset=utf-8"]],
-  ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/", ["simulator.html", "text/html; charset=utf-8"]],
+  ["/history", ["history.html", "text/html; charset=utf-8"]],
+  ["/history.js", ["history.js", "text/javascript; charset=utf-8"]],
+  ["/simulator.js", ["simulator.js", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
 ]);
 
@@ -51,7 +53,7 @@ async function readJsonBody(request) {
   let body = "";
   for await (const chunk of request) {
     body += chunk;
-    if (body.length > 4096) {
+    if (body.length > 32768) {
       throw new ApiRequestError(413, "Request body is too large.");
     }
   }

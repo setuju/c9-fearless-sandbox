@@ -30,8 +30,8 @@ test("forecast attempts retain detailed components and the completed debrief cov
   assert.equal(completed.attempts.length, completed.score.completed);
   assert.ok(completed.attempts.every((attempt) => attempt.detailed.coverage >= 0 && attempt.detailed.coverage <= 1));
 
-  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("../public/history.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/history.html", import.meta.url), "utf8");
   assert.match(app, /elements\.debriefRows\.replaceChildren\(\.\.\.attempts\.map/);
   assert.match(app, /elements\.debrief\.hidden = !session\?\.finished/);
   assert.match(app, /function renderComponentStack\(detailed\)/);

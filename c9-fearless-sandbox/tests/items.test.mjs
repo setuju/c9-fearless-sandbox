@@ -109,8 +109,8 @@ test("item metadata is explicit for each curated champion and heuristic-only bui
 });
 
 test("item recommendation panel and drawer expose accessible UI hooks", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  const client = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/history.html", import.meta.url), "utf8");
+  const client = await readFile(new URL("../public/history.js", import.meta.url), "utf8");
   assert.match(html, /id="team-items-title"/);
   assert.match(html, /id="coach-items"/);
   assert.match(html, /id="opponent-items"/);

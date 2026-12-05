@@ -296,6 +296,27 @@ export async function buildChampionCatalog(profile, championRoles = {}) {
   return { version: catalog.version, champions };
 }
 
+export async function buildSimulatorChampionCatalog(championRoles = {}) {
+  const catalog = await getCatalog();
+  const champions = Object.fromEntries(Object.entries(championRoles).flatMap(([name, roleData]) => {
+    const key = ALIAS_MAP[normalizeName(name)] ?? catalog.normalizedToKey.get(normalizeName(name));
+    const asset = key ? catalog.champions[key] : null;
+    if (!asset) return [];
+    return [[name, {
+      ...asset,
+      roles: [...(roleData.roles ?? [])],
+      archetypes: [...(roleData.archetypes ?? [])],
+      damageType: roleData.damageType ?? null,
+      attackStyle: roleData.attackStyle ?? null,
+      threatTags: [...(roleData.threatTags ?? [])],
+      laneOpponentSoftCounters: [...(roleData.laneOpponentSoftCounters ?? [])],
+      laneOpponentHardCounters: [...(roleData.laneOpponentHardCounters ?? [])],
+      recommendedCoreItems: [...(roleData.recommendedCoreItems ?? [])],
+    }]];
+  }));
+  return { version: catalog.version, champions };
+}
+
 async function loadChampionDetails(key, catalog) {
   if (!detailPromises.has(key)) {
     const promise = fetchJson(`${DATA_DRAGON_ROOT}/cdn/${catalog.version}/data/en_US/champion/${key}.json`)

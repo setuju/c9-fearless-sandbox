@@ -1,11 +1,130 @@
 import { createSession, restoreSession, submitForecast, toPublicSession } from "./session.mjs";
 import { buildProfileSummary } from "./profile.mjs";
-import { buildChampionCatalog, buildChampionDetail } from "./champions.mjs";
-import { getItemData, ITEM_DATA_LIMITATIONS } from "./items.mjs";
+import { buildChampionCatalog, buildChampionDetail, buildSimulatorChampionCatalog } from "./champions.mjs";
+import { getChampionRecommendedItemIds, getItemData, ITEM_DATA_LIMITATIONS } from "./items.mjs";
 import { buildTeamItems } from "./teamItems.mjs";
+import { recommendItemsForChampion } from "./itemRecommender.mjs";
+import { scoreCounterCandidate } from "./counterEngine.mjs";
+import { getSimulatorPickProfiles, ROLES } from "./draftEngine.mjs";
+import {
+  applySimulatorAction,
+  createSimulatorSession,
+  resolveAiTurns,
+  restoreSimulatorSession,
+  toPublicSimulatorSession,
+} from "./simulatorSession.mjs";
 
 export async function handleApiRequest(method, pathname, body, dataset, query = {}) {
   try {
+    const simulatorCatalog = getSimulatorPickProfiles(dataset.championRoles);
+    if (pathname === "/api/simulator/champions") {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      return { status: 200, payload: await buildSimulatorChampionCatalog(simulatorCatalog) };
+    }
+
+    if (pathname === "/api/simulator/sessions") {
+      if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
+      const itemData = await getItemData();
+      const session = createSimulatorSession({
+        userSide: body?.userSide,
+        championCatalog: simulatorCatalog,
+        itemCatalog: itemData.items,
+      });
+      return {
+        status: 201,
+        payload: toPublicSimulatorSession(session, simulatorCatalog, itemData.items),
+      };
+    }
+
+    if (pathname === "/api/simulator/action") {
+      if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
+      const itemData = await getItemData();
+      const session = restoreSimulatorSession(body?.sessionId, simulatorCatalog);
+      const updated = applySimulatorAction(session, body, {
+        championCatalog: simulatorCatalog,
+        itemCatalog: itemData.items,
+      });
+      return {
+        status: 200,
+        payload: toPublicSimulatorSession(updated, simulatorCatalog, itemData.items),
+      };
+    }
+
+    if (pathname === "/api/simulator/ai-turn") {
+      if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
+      const itemData = await getItemData();
+      const session = restoreSimulatorSession(body?.sessionId, simulatorCatalog);
+      const updated = resolveAiTurns(session, simulatorCatalog, itemData.items);
+      return {
+        status: 200,
+        payload: toPublicSimulatorSession(updated, simulatorCatalog, itemData.items),
+      };
+    }
+
+    if (pathname.startsWith("/api/simulator/items/")) {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      const encodedName = pathname.slice("/api/simulator/items/".length);
+      if (!encodedName || encodedName.includes("/")) return { status: 404, payload: { error: "Champion not found." } };
+      let championName;
+      try {
+        championName = decodeURIComponent(encodedName);
+      } catch {
+        return { status: 400, payload: { error: "Champion name is invalid." } };
+      }
+      const role = String(query?.role ?? "MID").toLocaleUpperCase("en-US");
+      if (!ROLES.includes(role)) return { status: 400, payload: { error: "Choose a valid role." } };
+      const itemData = await getItemData();
+      const laneOpponentName = typeof query?.laneOpponent === "string" && query.laneOpponent
+        ? query.laneOpponent
+        : null;
+      const allies = String(query?.allies ?? "").split(",").filter(Boolean);
+      const enemies = String(query?.enemies ?? "").split(",").filter(Boolean);
+      const recommendation = recommendItemsForChampion({
+        championName,
+        role,
+        laneOpponentName,
+        allyChampions: allies,
+        enemyChampions: enemies,
+        championCatalog: simulatorCatalog,
+        itemCatalog: itemData.items,
+        riotRecommendedItems: await getChampionRecommendedItemIds(championName),
+      });
+      return {
+        status: 200,
+        payload: {
+          ...recommendation,
+          itemCatalogAvailable: itemData.itemCatalogAvailable,
+          dataLimitations: { ...ITEM_DATA_LIMITATIONS },
+        },
+      };
+    }
+
+    if (pathname.startsWith("/api/simulator/score/")) {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      const encodedName = pathname.slice("/api/simulator/score/".length);
+      if (!encodedName || encodedName.includes("/")) return { status: 404, payload: { error: "Champion not found." } };
+      let candidateName;
+      try {
+        candidateName = decodeURIComponent(encodedName);
+      } catch {
+        return { status: 400, payload: { error: "Champion name is invalid." } };
+      }
+      const role = String(query?.role ?? "MID").toLocaleUpperCase("en-US");
+      if (!ROLES.includes(role)) return { status: 400, payload: { error: "Choose a valid role." } };
+      const itemData = await getItemData();
+      const splitNames = (value) => String(value ?? "").split(",").filter(Boolean);
+      const score = scoreCounterCandidate({
+        candidateName,
+        laneOpponentName: typeof query?.laneOpponent === "string" && query.laneOpponent ? query.laneOpponent : null,
+        role,
+        allyChampions: splitNames(query?.allies),
+        enemyChampions: splitNames(query?.enemies),
+        championCatalog: simulatorCatalog,
+        itemCatalog: itemData.items,
+      });
+      return { status: 200, payload: { champion: candidateName, role, ...score } };
+    }
+
     if (pathname === "/api/items") {
       if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
       const { version, items, itemCatalogAvailable } = await getItemData();
@@ -104,7 +223,7 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
 }
 
 export function parseJsonBody(contents) {
-  if (Buffer.byteLength(contents, "utf8") > 4096) {
+  if (Buffer.byteLength(contents, "utf8") > 32768) {
     throw new ApiRequestError(413, "Request body is too large.");
   }
 
