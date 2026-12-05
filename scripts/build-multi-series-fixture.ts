@@ -572,11 +572,17 @@ async function buildFixture(): Promise<void> {
   const [seriesRows, gameRows, roleContents] = await Promise.all([
     loadCsv('lol/series.csv'),
     loadCsv('meta/games.csv'),
-    readFile(join(ROOT, 'data/champion-roles.json'), 'utf8'),
+    readFile(join(ROOT, 'c9-fearless-sandbox/src/champion-roles.json'), 'utf8'),
   ]);
   const roleFile = JSON.parse(roleContents);
   if (!roleFile?.champions || typeof roleFile.champions !== 'object') {
-    throw new Error('data/champion-roles.json does not contain a champions map.');
+    throw new Error('c9-fearless-sandbox/src/champion-roles.json does not contain a champions map.');
+  }
+  const champions = Object.values(roleFile.champions) as any[];
+  const withThreatTags = champions.filter((champion) => Array.isArray(champion?.threatTags) && champion.threatTags.length > 0).length;
+  const withSoftCounters = champions.filter((champion) => Array.isArray(champion?.laneOpponentSoftCounters) && champion.laneOpponentSoftCounters.length > 0).length;
+  if (withThreatTags < 50 || withSoftCounters < 40) {
+    throw new Error('champion-roles.json lost required fields; refusing to overwrite.');
   }
 
   const seriesById = indexSeriesRows(seriesRows, selectedIds);

@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   extractDraftRecord,
@@ -7,6 +10,7 @@ import {
   validateSeriesSelection,
 } from '../scripts/build-multi-series-fixture.ts';
 
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const seriesId = 'test-series';
 const feedPath = '/fixture/lol/events_test-series_grid.jsonl.zst';
 const draftAction = {
@@ -80,5 +84,19 @@ describe('multi-series fixture builder parser', () => {
     damage(event);
     expect(() => extractDraftRecord(event, seriesId, feedPath, 7, new Set(['team-a', 'team-b'])))
       .toThrow(new RegExp(`${seriesId} .*events_test-series_grid\\.jsonl\\.zst line 7:.*${message.source}`));
+  });
+
+  it('champion-roles.json has required simulator fields', async () => {
+    const [raw, canonical] = await Promise.all([
+      readFile(join(ROOT, 'c9-fearless-sandbox/src/champion-roles.json'), 'utf8'),
+      readFile(join(ROOT, 'data/champion-roles.json'), 'utf8'),
+    ]);
+    expect(canonical).toBe(raw);
+    const data = JSON.parse(raw);
+    const champions = Object.entries(data.champions ?? {});
+    const withThreatTags = champions.filter(([, champion]: any) => Array.isArray(champion.threatTags) && champion.threatTags.length > 0).length;
+    const withSoftCounters = champions.filter(([, champion]: any) => Array.isArray(champion.laneOpponentSoftCounters) && champion.laneOpponentSoftCounters.length > 0).length;
+    expect(withThreatTags, `expected >=50 champions with threatTags, got ${withThreatTags}`).toBeGreaterThanOrEqual(50);
+    expect(withSoftCounters, `expected >=40 champions with laneOpponentSoftCounters, got ${withSoftCounters}`).toBeGreaterThanOrEqual(40);
   });
 });
