@@ -16,6 +16,11 @@ import {
 
 export async function handleApiRequest(method, pathname, body, dataset, query = {}) {
   try {
+    if (pathname === "/api/health") {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      return { status: 200, payload: { status: "ok", timestamp: new Date().toISOString() } };
+    }
+
     const simulatorCatalog = getSimulatorPickProfiles(dataset.championRoles);
     if (pathname === "/api/simulator/champions") {
       if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
@@ -71,7 +76,10 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       } catch {
         return { status: 400, payload: { error: "Champion name is invalid." } };
       }
-      const role = String(query?.role ?? "MID").toLocaleUpperCase("en-US");
+      if (championName.includes("/") || championName.includes("\\")) {
+        return { status: 404, payload: { error: "Champion not found." } };
+      }
+      const role = String(query?.role ?? "MID").trim().toLocaleUpperCase("en-US");
       if (!ROLES.includes(role)) return { status: 400, payload: { error: "Choose a valid role." } };
       const itemData = await getItemData();
       const laneOpponentName = typeof query?.laneOpponent === "string" && query.laneOpponent
@@ -109,7 +117,10 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       } catch {
         return { status: 400, payload: { error: "Champion name is invalid." } };
       }
-      const role = String(query?.role ?? "MID").toLocaleUpperCase("en-US");
+      if (candidateName.includes("/") || candidateName.includes("\\")) {
+        return { status: 404, payload: { error: "Champion not found." } };
+      }
+      const role = String(query?.role ?? "MID").trim().toLocaleUpperCase("en-US");
       if (!ROLES.includes(role)) return { status: 400, payload: { error: "Choose a valid role." } };
       const itemData = await getItemData();
       const splitNames = (value) => String(value ?? "").split(",").filter(Boolean);
@@ -169,6 +180,9 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
         name = decodeURIComponent(encodedName);
       } catch {
         return { status: 400, payload: { error: "Champion name is invalid." } };
+      }
+      if (name.includes("/") || name.includes("\\")) {
+        return { status: 404, payload: { error: "Champion not found." } };
       }
       const payload = await buildChampionDetail(name, dataset.profile, dataset.championRoles);
       return payload

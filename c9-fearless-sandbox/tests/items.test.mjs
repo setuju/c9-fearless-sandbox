@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { handleApiRequest } from "../src/api.mjs";
-import itemsFunction from "../api/items.mjs";
+import apiFunction from "../api/[...route].mjs";
 import { buildItemCatalog, getExclusiveGroup, refreshChampionFull, refreshItems } from "../src/items.mjs";
 
 const championRoles = JSON.parse(await readFile(new URL("../src/champion-roles.json", import.meta.url), "utf8")).champions;
@@ -148,7 +148,7 @@ test("GET /api/items returns a filtered catalog and reports Data Dragon limitati
     assert.equal(result.payload.itemCatalogAvailable, true);
     assert.ok(Object.keys(result.payload.items).length >= 100);
     assert.equal(result.payload.dataLimitations.historicalItemWinRates, "not available from this fixture");
-    const vercelResponse = await itemsFunction.fetch(new Request("https://example.test/api/items"));
+    const vercelResponse = await apiFunction.fetch(new Request("https://example.test/api/items"));
     assert.equal(vercelResponse.status, 200);
     assert.equal(vercelResponse.headers.get("Cache-Control"), "no-store");
     assert.equal(Object.keys((await vercelResponse.json()).items).length, Object.keys(result.payload.items).length);

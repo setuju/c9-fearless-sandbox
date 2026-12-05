@@ -5,20 +5,15 @@ import { handleApiRequest, parseJsonBody } from "./api.mjs";
 const require = createRequire(import.meta.url);
 const dataset = normalizeDataset(require("./fixture-multi.json"));
 
-export function createVercelFunction(pathname) {
+export function createVercelFunction() {
   return {
     async fetch(request) {
       try {
         const body = request.method === "GET" ? {} : parseJsonBody(await request.text());
         const url = new URL(request.url);
-        const requestPath = pathname === "/api/champions/:name"
-          || pathname === "/api/simulator/items/:name"
-          || pathname === "/api/simulator/score/:name"
-          ? url.pathname
-          : pathname;
         const result = await handleApiRequest(
           request.method,
-          requestPath,
+          url.pathname,
           body,
           dataset,
           Object.fromEntries(url.searchParams.entries()),

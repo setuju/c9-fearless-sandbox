@@ -156,6 +156,15 @@ after(async () => {
 });
 
 test("HTTP API keeps the current opponent action server-side until commit", async () => {
+  const healthResponse = await fetch(`${baseUrl}/api/health`);
+  assert.equal(healthResponse.status, 200);
+  assert.equal(healthResponse.headers.get("Content-Type"), "application/json; charset=utf-8");
+  assert.equal(healthResponse.headers.get("Cache-Control"), "no-store");
+  assert.equal(healthResponse.headers.get("X-Content-Type-Options"), "nosniff");
+  const health = await healthResponse.json();
+  assert.equal(health.status, "ok");
+  assert.equal(new Date(health.timestamp).toISOString(), health.timestamp);
+
   const gamesResponse = await fetch(`${baseUrl}/api/games`);
   const games = await gamesResponse.json();
   assert.equal(games.gameCount, 2);

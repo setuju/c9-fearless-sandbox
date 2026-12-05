@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { test } from "node:test";
-import gamesFunction from "../api/games.mjs";
-import sessionsFunction from "../api/sessions.mjs";
-import forecastFunction from "../api/forecast.mjs";
-import profileFunction from "../api/profile.mjs";
-import championsFunction from "../api/champions.mjs";
-import championDetailFunction from "../api/champions/[name].mjs";
-import simulatorChampionsFunction from "../api/simulator/champions.mjs";
-import simulatorSessionsFunction from "../api/simulator/sessions.mjs";
-import simulatorActionFunction from "../api/simulator/action.mjs";
-import simulatorItemFunction from "../api/simulator/items/[championName].mjs";
-import simulatorScoreFunction from "../api/simulator/score/[championName].mjs";
+import apiFunction from "../api/[...route].mjs";
 import { loadDataset } from "../src/data.mjs";
 import { refreshCatalog } from "../src/champions.mjs";
 import { refreshItems } from "../src/items.mjs";
@@ -26,13 +20,129 @@ function post(url, body) {
   });
 }
 
+function assertJsonHeaders(response) {
+  assert.equal(response.headers.get("Content-Type"), "application/json; charset=utf-8");
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+}
+
+async function callApi(request) {
+  const response = await apiFunction.fetch(request);
+  assertJsonHeaders(response);
+  return response;
+}
+
+function apiGet(path) {
+  return new Request(`https://example.test${path}`);
+}
+
+test("catch-all health endpoint returns an ISO timestamp and enforces GET", async () => {
+  const response = await callApi(apiGet("/api/health"));
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.status, "ok");
+  assert.equal(new Date(payload.timestamp).toISOString(), payload.timestamp);
+
+  const methodResponse = await callApi(post("https://example.test/api/health", {}));
+  assert.equal(methodResponse.status, 405);
+  assert.deepEqual(await methodResponse.json(), { error: "Method not allowed." });
+});
+
+test("catch-all enforces methods, JSON parsing and the request body limit", async () => {
+  const writePaths = [
+    "/api/sessions",
+    "/api/forecast",
+    "/api/simulator/sessions",
+    "/api/simulator/action",
+    "/api/simulator/ai-turn",
+  ];
+  for (const pathname of writePaths) {
+    const response = await callApi(apiGet(pathname));
+    assert.equal(response.status, 405, `GET ${pathname}`);
+    assert.deepEqual(await response.json(), { error: "Method not allowed." });
+  }
+
+  const readPaths = [
+    "/api/games",
+    "/api/profile",
+    "/api/champions",
+    "/api/items",
+    "/api/health",
+    "/api/team-items",
+    "/api/simulator/champions",
+    "/api/simulator/items/Ahri",
+    "/api/simulator/score/Ahri",
+  ];
+  for (const pathname of readPaths) {
+    const response = await callApi(post(`https://example.test${pathname}`, {}));
+    assert.equal(response.status, 405, `POST ${pathname}`);
+    assert.deepEqual(await response.json(), { error: "Method not allowed." });
+  }
+
+  const malformed = await callApi(new Request("https://example.test/api/sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{invalid",
+  }));
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { error: "Request body must be valid JSON." });
+
+  const oversized = await callApi(new Request("https://example.test/api/sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value: "x".repeat(32768) }),
+  }));
+  assert.equal(oversized.status, 413);
+  assert.deepEqual(await oversized.json(), { error: "Request body is too large." });
+});
+
+test("catch-all rejects extra and malformed dynamic path segments as JSON", async () => {
+  for (const pathname of ["/api/champions/Ahri/extra", "/api/simulator/items/Ahri/extra"]) {
+    const response = await callApi(apiGet(pathname));
+    assert.equal(response.status, 404, pathname);
+    assert.doesNotMatch(await response.text(), /Error:| at .*\(/);
+  }
+
+  const malformed = await callApi(apiGet("/api/champions/%E0%A4%A"));
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).error, "Champion name is invalid.");
+
+  const encodedSeparator = await callApi(apiGet("/api/simulator/items/Ahri%2F..%2FAhri"));
+  assert.equal(encodedSeparator.status, 404);
+});
+
+test("only the catch-all Vercel function remains", () => {
+  const apiRoot = fileURLToPath(new URL("../api/", import.meta.url));
+  const collectFunctions = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return collectFunctions(path);
+    return entry.isFile() && entry.name.endsWith(".mjs") ? [path] : [];
+  });
+  const functions = collectFunctions(apiRoot);
+  assert.equal(functions.length, 1);
+  assert.equal(functions[0], join(apiRoot, "[...route].mjs"));
+});
+
+test("Vercel config routes nested APIs and preserves static-page rewrites and headers", async () => {
+  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.deepEqual(config.rewrites[0], {
+    source: "/api/(.*)",
+    destination: "/api/[...route]",
+  });
+  assert.ok(config.rewrites.some(({ source, destination }) => source === "/" && destination === "/simulator.html"));
+  assert.ok(config.rewrites.some(({ source, destination }) => source === "/history" && destination === "/history.html"));
+  const headers = config.headers.flatMap((rule) => rule.headers);
+  assert.ok(headers.some(({ key, value }) => key === "X-Content-Type-Options" && value === "nosniff"));
+  assert.ok(headers.some(({ key }) => key === "Content-Security-Policy"));
+});
+
 test("Vercel functions keep each upcoming action hidden across stateless requests", async () => {
-  const gamesResponse = await gamesFunction.fetch(new Request("https://example.test/api/games"));
+  const gamesResponse = await callApi(new Request("https://example.test/api/games"));
   assert.equal(gamesResponse.status, 200);
   const games = await gamesResponse.json();
   assert.equal(games.gameCount, 2);
 
-  const startResponse = await sessionsFunction.fetch(post("https://example.test/api/sessions", {
+  const startResponse = await callApi(post("https://example.test/api/sessions", {
     gameNumber: 1,
   }));
   assert.equal(startResponse.status, 201);
@@ -42,7 +152,7 @@ test("Vercel functions keep each upcoming action hidden across stateless request
   assert.ok(firstAction);
   assert.doesNotMatch(JSON.stringify(start), new RegExp(firstAction.character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
-  const revealResponse = await forecastFunction.fetch(post("https://example.test/api/forecast", {
+  const revealResponse = await callApi(post("https://example.test/api/forecast", {
     sessionId: start.sessionId,
     type: firstAction.type,
     character: firstAction.character,
@@ -56,7 +166,7 @@ test("Vercel functions keep each upcoming action hidden across stateless request
   assert.ok(nextAction);
   assert.doesNotMatch(JSON.stringify(reveal), new RegExp(nextAction.character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
-  const nextResponse = await forecastFunction.fetch(post("https://example.test/api/forecast", {
+  const nextResponse = await callApi(post("https://example.test/api/forecast", {
     sessionId: reveal.sessionId,
     type: nextAction.type,
     character: nextAction.character,
@@ -67,9 +177,8 @@ test("Vercel functions keep each upcoming action hidden across stateless request
 });
 
 test("Vercel profile endpoint returns summaries only and excludes the scenario", async () => {
-  const response = await profileFunction.fetch(new Request("https://example.test/api/profile"));
+  const response = await callApi(apiGet("/api/profile"));
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Cache-Control"), "no-store");
   const profile = await response.json();
   assert.equal(profile.profile.teamId, "53165");
   assert.equal(profile.summary.seriesCount, 8);
@@ -77,6 +186,7 @@ test("Vercel profile endpoint returns summaries only and excludes the scenario",
   assert.equal("scenario" in profile, false);
   assert.equal("draftActions" in profile, false);
   assert.equal("games" in profile.profile, false);
+  assert.equal("seriesId" in profile, false);
   assert.equal(JSON.stringify(profile).includes(dataset.seriesId), false);
 });
 
@@ -113,6 +223,9 @@ test("Vercel champions endpoint returns cached assets and profile-derived counts
     const id = aliases[normalized] ?? name.replace(/[^a-z0-9]/gi, "");
     data[id] = { id, name };
   }
+  data.Kaisa = { id: "Kaisa", name: "Kai'Sa" };
+  data.Nunu = { id: "Nunu", name: "Nunu & Willump" };
+  data.AurelionSol = { id: "AurelionSol", name: "Aurelion Sol" };
   globalThis.fetch = async (input) => {
     if (String(input).endsWith("/api/versions.json")) {
       return new Response(JSON.stringify(["16.23.1"]), { status: 200 });
@@ -122,9 +235,8 @@ test("Vercel champions endpoint returns cached assets and profile-derived counts
 
   try {
     await refreshCatalog();
-    const response = await championsFunction.fetch(new Request("https://example.test/api/champions"));
+    const response = await callApi(apiGet("/api/champions"));
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("Cache-Control"), "no-store");
     const payload = await response.json();
     const action = dataset.profile.draftActions[0];
     const entry = Object.values(payload.champions).find((champion) => champion.displayName === action.character);
@@ -136,13 +248,19 @@ test("Vercel champions endpoint returns cached assets and profile-derived counts
     assert.equal("scenario" in payload, false);
     assert.equal("draftActions" in payload, false);
 
-    const detailResponse = await championDetailFunction.fetch(new Request("https://example.test/api/champions/Ahri"));
+    const detailResponse = await callApi(apiGet("/api/champions/Ahri"));
     assert.equal(detailResponse.status, 200);
     const detail = await detailResponse.json();
     assert.equal(detail.champions.Ahri.displayName, "Ahri");
     assert.equal(typeof detail.champions.Ahri.profile.firstPickRate, "number");
     assert.equal("games" in detail, false);
     assert.equal("scenario" in detail, false);
+    assert.equal("seriesId" in detail, false);
+
+    for (const name of ["Kai%27Sa", "Nunu%20%26%20Willump", "Aurelion%20Sol"]) {
+      const encodedDetail = await callApi(apiGet(`/api/champions/${name}`));
+      assert.equal(encodedDetail.status, 200, name);
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -175,20 +293,20 @@ test("Vercel simulator routes build a freeform draft and reject an already-banne
   try {
     await refreshCatalog();
     await refreshItems();
-    const championResponse = await simulatorChampionsFunction.fetch(new Request("https://example.test/api/simulator/champions"));
+    const championResponse = await callApi(apiGet("/api/simulator/champions"));
     assert.equal(championResponse.status, 200);
     const championPayload = await championResponse.json();
     assert.equal(Object.keys(championPayload.champions).length, SIMULATOR_PICK_POOL.length);
     assert.ok(championPayload.champions.Ahri.squareIconUrl.includes("/img/champion/Ahri.png"));
 
-    const startResponse = await simulatorSessionsFunction.fetch(post("https://example.test/api/simulator/sessions", { userSide: "blue" }));
+    const startResponse = await callApi(post("https://example.test/api/simulator/sessions", { userSide: "blue" }));
     assert.equal(startResponse.status, 201);
     let session = await startResponse.json();
     assert.equal(session.cursor, 0);
     assert.equal(session.turn.action, "ban");
     assert.equal(session.turn.side, "blue");
 
-    const banResponse = await simulatorActionFunction.fetch(post("https://example.test/api/simulator/action", {
+    const banResponse = await callApi(post("https://example.test/api/simulator/action", {
       sessionId: session.sessionId,
       actionType: "ban",
       championName: "Ahri",
@@ -199,7 +317,7 @@ test("Vercel simulator routes build a freeform draft and reject an already-banne
     assert.equal(session.blueBans[0].champion, "Ahri");
     assert.equal(session.redBans.length, 1);
 
-    const duplicateBan = await simulatorActionFunction.fetch(post("https://example.test/api/simulator/action", {
+    const duplicateBan = await callApi(post("https://example.test/api/simulator/action", {
       sessionId: session.sessionId,
       actionType: "ban",
       championName: "Ahri",
@@ -207,14 +325,37 @@ test("Vercel simulator routes build a freeform draft and reject an already-banne
     assert.equal(duplicateBan.status, 400);
     assert.match((await duplicateBan.json()).error, /unavailable/);
 
-    const itemResponse = await simulatorItemFunction.fetch(new Request("https://example.test/api/simulator/items/Ahri?role=MID"));
+    const itemResponse = await callApi(apiGet("/api/simulator/items/Ahri?role=MID"));
     assert.equal(itemResponse.status, 200);
     assert.ok((await itemResponse.json()).coreItems.length > 0);
-    const scoreResponse = await simulatorScoreFunction.fetch(new Request("https://example.test/api/simulator/score/Sylas?role=TOP&laneOpponent=Malphite"));
+    const normalizedRoleResponse = await callApi(apiGet("/api/simulator/items/Ahri?role=%20mid%20"));
+    assert.equal(normalizedRoleResponse.status, 200);
+    assert.equal((await normalizedRoleResponse.json()).role, "MID");
+    const invalidRoleResponse = await callApi(apiGet("/api/simulator/items/Ahri?role=INVALID"));
+    assert.equal(invalidRoleResponse.status, 400);
+    assert.deepEqual(await invalidRoleResponse.json(), { error: "Choose a valid role." });
+
+    const scoreResponse = await callApi(apiGet("/api/simulator/score/Sylas?role=TOP&laneOpponent=Malphite"));
     assert.equal(scoreResponse.status, 200);
     assert.ok((await scoreResponse.json()).components.laneCounter >= 0.8);
 
-    const redStartResponse = await simulatorSessionsFunction.fetch(post("https://example.test/api/simulator/sessions", { userSide: "red" }));
+    const itemsResponse = await callApi(apiGet("/api/items"));
+    assert.equal(itemsResponse.status, 200);
+    assert.ok(Object.keys((await itemsResponse.json()).items).length > 0);
+    const teamWithoutSession = await callApi(apiGet("/api/team-items"));
+    assert.equal(teamWithoutSession.status, 400);
+
+    const historySessionResponse = await callApi(post("https://example.test/api/sessions", { gameNumber: 1 }));
+    const historySession = await historySessionResponse.json();
+    const teamItemsResponse = await callApi(apiGet(`/api/team-items?sessionId=${encodeURIComponent(historySession.sessionId)}`));
+    assert.equal(teamItemsResponse.status, 200);
+    assert.equal((await teamItemsResponse.json()).coach.roles.length, 5);
+
+    const aiTurnResponse = await callApi(post("https://example.test/api/simulator/ai-turn", { sessionId: session.sessionId }));
+    assert.equal(aiTurnResponse.status, 200);
+    assert.equal((await aiTurnResponse.json()).cursor, session.cursor);
+
+    const redStartResponse = await callApi(post("https://example.test/api/simulator/sessions", { userSide: "red" }));
     const redStart = await redStartResponse.json();
     assert.equal(redStart.actions[0].side, "blue");
     assert.equal(redStart.actions[0].type, "ban");

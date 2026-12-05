@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import teamItemsFunction from "../api/team-items.mjs";
-import sessionsFunction from "../api/sessions.mjs";
-import forecastFunction from "../api/forecast.mjs";
+import apiFunction from "../api/[...route].mjs";
 import { loadDataset } from "../src/data.mjs";
 import { refreshCatalog } from "../src/champions.mjs";
 import { refreshItems } from "../src/items.mjs";
@@ -53,9 +51,9 @@ test("team items returns five role rows and only uses already revealed picks", a
 
   try {
     await Promise.all([refreshItems(), refreshCatalog()]);
-    const sessionResponse = await sessionsFunction.fetch(post("https://example.test/api/sessions", { gameNumber: 1 }));
+    const sessionResponse = await apiFunction.fetch(post("https://example.test/api/sessions", { gameNumber: 1 }));
     const session = await sessionResponse.json();
-    const emptyResponse = await teamItemsFunction.fetch(new Request(
+    const emptyResponse = await apiFunction.fetch(new Request(
       `https://example.test/api/team-items?sessionId=${encodeURIComponent(session.sessionId)}`,
     ));
     const emptyPayload = await emptyResponse.json();
@@ -69,7 +67,7 @@ test("team items returns five role rows and only uses already revealed picks", a
     while (visibleOpponentPicks < 2) {
       const current = dataset.games[0].actions.find((action) => action.slot === updated.turn.slot);
       assert.ok(current);
-      const response = await forecastFunction.fetch(post("https://example.test/api/forecast", {
+      const response = await apiFunction.fetch(post("https://example.test/api/forecast", {
         sessionId: updated.sessionId,
         type: current.type,
         character: current.character,
@@ -80,7 +78,7 @@ test("team items returns five role rows and only uses already revealed picks", a
     const unrevealed = dataset.games[0].actions.find((action) => action.slot === updated.turn.slot);
     assert.ok(unrevealed);
 
-    const response = await teamItemsFunction.fetch(new Request(
+    const response = await apiFunction.fetch(new Request(
       `https://example.test/api/team-items?sessionId=${encodeURIComponent(updated.sessionId)}`,
     ));
     assert.equal(response.status, 200);
@@ -106,14 +104,14 @@ test("team items returns five role rows and only uses already revealed picks", a
     while (!updated.finished) {
       const current = dataset.games[0].actions.find((action) => action.slot === updated.turn.slot);
       assert.ok(current);
-      const response = await forecastFunction.fetch(post("https://example.test/api/forecast", {
+      const response = await apiFunction.fetch(post("https://example.test/api/forecast", {
         sessionId: updated.sessionId,
         type: current.type,
         character: current.character,
       }));
       updated = await response.json();
     }
-    const completedResponse = await teamItemsFunction.fetch(new Request(
+    const completedResponse = await apiFunction.fetch(new Request(
       `https://example.test/api/team-items?sessionId=${encodeURIComponent(updated.sessionId)}`,
     ));
     const completedPayload = await completedResponse.json();

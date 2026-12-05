@@ -190,3 +190,26 @@ The `/` landing page is a fixture-independent draft simulator with Data Dragon v
 - Reuse cached champion/item catalogs and the existing item recommender. Add curated counter metadata only for the limited pick-grid roster; uncurated champions use neutral lane-counter scoring and source-limited item notes.
 - Add simulator champion/session/action/items APIs and keep local and Vercel behavior aligned. Add focused tests for the draft sequence, counter scoring, session validation/completion, and Vercel routes without removing prior tests.
 - Run app and Vercel suites, syntax and diff checks, and local HTTP/API smoke checks; commit the simulator, page split, tests, configuration, and this plan update only after verification, then push the verified commit.
+
+### ✓ Step 14: Prevent champion-role data regression
+The fixture builder uses the simulator's runtime champion-role map as its source and refuses to overwrite it if required simulator metadata is missing.
+
+- Sync parent `data/champion-roles.json` byte-for-byte with `c9-fearless-sandbox/src/champion-roles.json`.
+- Update `scripts/build-multi-series-fixture.ts` to read the app-local source and validate at least 50 non-empty `threatTags` arrays and 40 non-empty `laneOpponentSoftCounters` arrays before writing the runtime role map.
+- Add the requested regression test for these schema thresholds and pin the app Node engine to `24.x`.
+- Run focused builder tests, app tests, Vercel tests, JSON/syntax checks, and diff checks; do not commit or push unless explicitly approved.
+
+### ✓ Step 15: Correct deployment packaging and references
+The Vercel ignore list preserves JetBrains evidence, root npm commands delegate to the app/build tools correctly, and the five requested documentation files use the deployed URL.
+
+- Set `.vercelignore` to exclude only tests, the app module file, and the root server shim; retain `.idea/`, `.junie/`, and README files in the deployment artifact.
+- Replace broken root Vite/index-builder scripts with wrappers for the app server/tests and fixture builder, plus the parent fixture test command.
+- Find and update stale deployed URL references in the root/app READMEs and submission documents.
+- Verify paths, script JSON, URL search results, and relevant tests; do not commit or push unless explicitly approved.
+
+### ✓ Step 16: Align submission materials with the two-page product
+The demo, Devpost draft, AI-workflow evidence, and root README describe the freeform simulator at `/` as the primary product and GRID history at `/history` as supporting evidence.
+
+- Rewrite the demo walkthrough for the simulator and history page, preserving claims to implemented behavior and the live deployment URL.
+- Describe both product surfaces in the Devpost draft and add the verified simulator interaction/evidence row to the AI-workflow story.
+- Add the two-page overview after Quick start in the root README; review and validate only these documentation changes without committing unrelated work.
