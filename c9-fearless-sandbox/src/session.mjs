@@ -159,6 +159,12 @@ export function toPublicSession(session) {
     0,
   );
   const currentAction = session.actions[session.cursor];
+  const draftState = calculateDraftState(session);
+  const teamsWithVisiblePicks = new Set(session.actions
+    .slice(0, session.cursor)
+    .filter((action) => action.type === "pick")
+    .map((action) => action.drafterId));
+  draftState.teamItemsReady = session.teams.every((teamId) => teamsWithVisiblePicks.has(teamId));
 
   return {
     sessionId: Buffer.from(JSON.stringify({
@@ -176,7 +182,7 @@ export function toPublicSession(session) {
     events: session.events.map((event) => ({ ...event })),
     attempts: session.attempts.map((attempt) => ({ ...attempt })),
     lastReveal: session.lastReveal ? { ...session.lastReveal } : null,
-    draftState: calculateDraftState(session),
+    draftState,
     turn: currentAction && currentAction.drafterId !== session.coachTeamId
       ? { slot: currentAction.slot }
       : null,

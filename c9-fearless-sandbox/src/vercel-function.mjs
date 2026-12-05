@@ -10,10 +10,15 @@ export function createVercelFunction(pathname) {
     async fetch(request) {
       try {
         const body = request.method === "GET" ? {} : parseJsonBody(await request.text());
-        const requestPath = pathname === "/api/champions/:name"
-          ? new URL(request.url).pathname
-          : pathname;
-        const result = await handleApiRequest(request.method, requestPath, body, dataset);
+        const url = new URL(request.url);
+        const requestPath = pathname === "/api/champions/:name" ? url.pathname : pathname;
+        const result = await handleApiRequest(
+          request.method,
+          requestPath,
+          body,
+          dataset,
+          Object.fromEntries(url.searchParams.entries()),
+        );
         return new Response(JSON.stringify(result.payload), {
           status: result.status,
           headers: {

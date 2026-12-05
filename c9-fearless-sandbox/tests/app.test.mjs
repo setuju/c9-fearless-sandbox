@@ -36,7 +36,9 @@ test("session derives the coach as the team opposite the profiled hidden opponen
     "remainingBans",
     "remainingPicks",
     "roleFilled",
+    "teamItemsReady",
   ]);
+  assert.equal(publicSession.draftState.teamItemsReady, false);
 });
 
 test("session rejects an explicit coach team that is the profiled opponent", () => {

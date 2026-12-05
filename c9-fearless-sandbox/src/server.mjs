@@ -20,7 +20,13 @@ export function createSandboxServer(dataset) {
       const url = new URL(request.url, "http://127.0.0.1");
       if (url.pathname.startsWith("/api/")) {
         const body = request.method === "GET" ? {} : await readJsonBody(request);
-        const result = await handleApiRequest(request.method, url.pathname, body, dataset);
+        const result = await handleApiRequest(
+          request.method,
+          url.pathname,
+          body,
+          dataset,
+          Object.fromEntries(url.searchParams.entries()),
+        );
         sendJson(response, result.status, result.payload);
         return;
       }

@@ -163,6 +163,30 @@
             </section>
           </div>
 
+          <section class="team-items panel" aria-labelledby="team-items-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">05 / Visible draft context</p>
+                <h2 id="team-items-title">Item recommendations</h2>
+              </div>
+              <span id="team-items-version" class="game-count">Data Dragon · —</span>
+            </div>
+            <p class="microcopy">Core fit uses Riot build data when present, otherwise the approved archetype heuristic. Counters use a same-role revealed opponent; team synergy uses visible team composition.</p>
+            <p id="team-items-status" class="team-items-status" role="status">Start a draft run to see item recommendations.</p>
+            <p id="team-items-error" class="error-message" role="alert" hidden></p>
+            <div class="team-items-grid">
+              <section class="team-items-column" aria-labelledby="coach-items-title">
+                <h3 id="coach-items-title">Our team</h3>
+                <div id="coach-items" class="role-rows"></div>
+              </section>
+              <section class="team-items-column" aria-labelledby="opponent-items-title">
+                <h3 id="opponent-items-title">Opponent · revealed picks</h3>
+                <div id="opponent-items" class="role-rows"></div>
+              </section>
+            </div>
+            <p class="item-data-limits">Item win rates and player-level purchase patterns are <strong>not available from this fixture</strong>.</p>
+          </section>
+
           <section class="score-card panel" aria-labelledby="score-title">
             <div class="score-total">
               <p class="eyebrow">03 / Live legacy score</p>
@@ -292,6 +316,43 @@
             <ul id="champion-enemy-tips"></ul>
           </details>
           <a id="champion-data-dragon-link" class="champion-data-dragon-link" target="_blank" rel="noopener noreferrer">View on Data Dragon</a>
+        </aside>
+      </div>
+
+      <div id="item-drawer" class="item-drawer-backdrop" hidden>
+        <aside class="item-drawer" role="dialog" aria-modal="true" aria-labelledby="item-detail-title" tabindex="-1">
+          <div class="item-drawer-heading">
+            <p class="eyebrow">Item details</p>
+            <button id="item-detail-close" class="button button-quiet item-detail-close" type="button" aria-label="Close item details">×</button>
+          </div>
+          <div class="item-detail-header">
+            <img id="item-detail-icon" class="item-detail-icon" alt="">
+            <div>
+              <h2 id="item-detail-title">Item</h2>
+              <p id="item-detail-gold" class="item-detail-meta"></p>
+              <p id="item-detail-tags" class="item-detail-meta"></p>
+            </div>
+          </div>
+          <section class="item-detail-section" aria-labelledby="item-stats-title">
+            <h3 id="item-stats-title">Stats</h3>
+            <dl id="item-detail-stats" class="item-stats-grid"></dl>
+          </section>
+          <section class="item-detail-section" aria-labelledby="item-description-title">
+            <h3 id="item-description-title">Description</h3>
+            <p id="item-detail-description" class="item-detail-description"></p>
+          </section>
+          <section class="item-detail-section" aria-labelledby="item-reason-title">
+            <h3 id="item-reason-title">Why recommended</h3>
+            <p id="item-detail-reason" class="item-detail-description"></p>
+            <p id="item-detail-counters" class="item-detail-meta"></p>
+          </section>
+          <section class="item-detail-section" aria-labelledby="item-build-title">
+            <h3 id="item-build-title">Build path</h3>
+            <div id="item-detail-from" class="item-build-list"></div>
+            <p class="item-build-arrow" aria-hidden="true">↓</p>
+            <div id="item-detail-into" class="item-build-list"></div>
+          </section>
+          <p id="item-detail-exclusion" class="item-exclusion-note" hidden></p>
         </aside>
       </div>
 

@@ -87,6 +87,24 @@ const elements = {
   draftStateStatus: document.querySelector("#draft-state-status"),
   draftStateContent: document.querySelector("#draft-state-content"),
   revealIcon: document.querySelector("#reveal-icon"),
+  teamItemsVersion: document.querySelector("#team-items-version"),
+  teamItemsStatus: document.querySelector("#team-items-status"),
+  teamItemsError: document.querySelector("#team-items-error"),
+  coachItems: document.querySelector("#coach-items"),
+  opponentItems: document.querySelector("#opponent-items"),
+  itemDrawer: document.querySelector("#item-drawer"),
+  itemDetailClose: document.querySelector("#item-detail-close"),
+  itemDetailIcon: document.querySelector("#item-detail-icon"),
+  itemDetailTitle: document.querySelector("#item-detail-title"),
+  itemDetailGold: document.querySelector("#item-detail-gold"),
+  itemDetailTags: document.querySelector("#item-detail-tags"),
+  itemDetailStats: document.querySelector("#item-detail-stats"),
+  itemDetailDescription: document.querySelector("#item-detail-description"),
+  itemDetailReason: document.querySelector("#item-detail-reason"),
+  itemDetailCounters: document.querySelector("#item-detail-counters"),
+  itemDetailFrom: document.querySelector("#item-detail-from"),
+  itemDetailInto: document.querySelector("#item-detail-into"),
+  itemDetailExclusion: document.querySelector("#item-detail-exclusion"),
 };
 
 let games = [];
@@ -94,6 +112,11 @@ let session = null;
 let profileData = null;
 let championCatalog = new Map();
 let drawerReturnFocus = null;
+let itemCatalog = new Map();
+let itemCatalogLoaded = false;
+let itemCatalogPromise = null;
+let itemDrawerReturnFocus = null;
+let teamItemsTimer = null;
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -105,6 +128,31 @@ async function request(path, options = {}) {
     throw new Error(payload.error || "The request could not be completed.");
   }
   return payload;
+}
+
+async function loadItemCatalog() {
+  if (itemCatalogLoaded) return;
+  if (itemCatalogPromise) return itemCatalogPromise;
+
+  itemCatalogPromise = request("/api/items")
+    .then((payload) => {
+      itemCatalog = new Map(Object.entries(payload.items ?? {}));
+      elements.teamItemsVersion.textContent = `Data Dragon · ${payload.version ?? "unavailable"}`;
+      if (!payload.itemCatalogAvailable) {
+        elements.teamItemsStatus.textContent = "Item data unavailable.";
+      }
+    })
+    .catch((error) => {
+      itemCatalog.clear();
+      elements.teamItemsVersion.textContent = "Data Dragon · unavailable";
+      elements.teamItemsStatus.textContent = "Item data unavailable.";
+      showError(elements.teamItemsError, error.message);
+    })
+    .finally(() => {
+      itemCatalogLoaded = true;
+      itemCatalogPromise = null;
+    });
+  return itemCatalogPromise;
 }
 
 async function loadGames() {
@@ -574,6 +622,282 @@ function renderDraftState(state = session?.draftState) {
   }));
 }
 
+function renderTeamItemsRows(container, team) {
+  container.replaceChildren(...team.roles.map((recommendation) => {
+    const row = document.createElement("article");
+    row.className = `team-item-role-row${recommendation.champion ? " is-ready" : " is-awaiting"}`;
+    row.dataset.role = recommendation.role.toLocaleLowerCase("en-US");
+
+    const roleLabel = document.createElement("span");
+    roleLabel.className = "team-item-role-label";
+    roleLabel.textContent = recommendation.role;
+    row.append(roleLabel);
+
+    if (!recommendation.champion) {
+      const awaiting = document.createElement("span");
+      awaiting.className = "awaiting team-item-awaiting";
+      awaiting.textContent = "Awaiting pick";
+      row.append(awaiting);
+      return row;
+    }
+
+    const champion = document.createElement("button");
+    champion.type = "button";
+    champion.className = "team-item-champion";
+    champion.title = `View ${recommendation.champion} champion details`;
+    champion.append(renderChampionIcon(recommendation.champion, "team-item-champion-icon"));
+    const championName = document.createElement("span");
+    championName.textContent = recommendation.champion;
+    champion.append(championName);
+    champion.addEventListener("click", () => openChampionDetails(recommendation.champion, champion));
+    row.append(champion);
+
+    const groups = document.createElement("div");
+    groups.className = "team-item-groups";
+    for (const [label, items, key] of [
+      ["Core", recommendation.coreItems, "core"],
+      ["Counter", recommendation.counterItems, "counter"],
+      ["Team", recommendation.teamSynergyItems, "synergy"],
+    ]) {
+      const group = document.createElement("div");
+      group.className = `team-item-group team-item-group-${key}`;
+      const groupLabel = document.createElement("span");
+      groupLabel.className = "team-item-group-label";
+      groupLabel.textContent = label;
+      group.append(groupLabel);
+
+      if (items?.length) {
+        const icons = document.createElement("div");
+        icons.className = "team-item-icons";
+        for (const item of items) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "item-icon-button";
+          button.setAttribute("aria-label", `View ${item.name}: ${item.reasonDetails}`);
+          button.title = `${item.name} — ${item.reasonDetails}`;
+          const image = document.createElement("img");
+          image.className = "item-icon";
+          image.src = item.iconUrl;
+          image.alt = "";
+          image.width = 32;
+          image.height = 32;
+          image.addEventListener("error", () => {
+            const fallback = document.createElement("span");
+            fallback.className = "item-icon-fallback";
+            fallback.textContent = item.name.slice(0, 1);
+            image.replaceWith(fallback);
+          }, { once: true });
+          button.append(image);
+          button.addEventListener("click", () => openItemDetails(item.id, item, recommendation, button));
+          icons.append(button);
+        }
+        group.append(icons);
+      } else {
+        const empty = document.createElement("span");
+        empty.className = key === "core" && itemCatalogLoaded && !itemCatalog.size
+          ? "team-item-empty is-warning"
+          : "team-item-empty";
+        empty.textContent = key === "core"
+          ? itemCatalog.size
+            ? "No compatible core items; curate this champion in champion-roles.json."
+            : "Item data unavailable."
+          : "None from current visible context.";
+        group.append(empty);
+      }
+      groups.append(group);
+    }
+    row.append(groups);
+
+    if (recommendation.notes?.length) {
+      const notes = document.createElement("details");
+      notes.className = "team-item-notes";
+      const summary = document.createElement("summary");
+      summary.textContent = "Why these suggestions?";
+      const list = document.createElement("ul");
+      for (const note of recommendation.notes) {
+        const item = document.createElement("li");
+        item.textContent = note;
+        list.append(item);
+      }
+      notes.append(summary, list);
+      row.append(notes);
+    }
+    return row;
+  }));
+}
+
+function renderTeamItems(data) {
+  elements.coachItems.previousElementSibling.textContent = `Our team (${data.coach.teamName})`;
+  elements.opponentItems.previousElementSibling.textContent = `Opponent (${data.opponent.teamName} · revealed picks)`;
+  renderTeamItemsRows(elements.coachItems, data.coach);
+  renderTeamItemsRows(elements.opponentItems, data.opponent);
+  if (!data.itemCatalogAvailable) {
+    elements.teamItemsStatus.textContent = "Item data unavailable.";
+  } else if (!data.teamItemsReady) {
+    elements.teamItemsStatus.textContent = "Draft has not started yet.";
+  } else {
+    elements.teamItemsStatus.textContent = "Recommendations use only picks revealed at this point in the draft.";
+  }
+}
+
+async function refreshTeamItems(sessionId) {
+  await loadItemCatalog();
+  if (!session || session.sessionId !== sessionId) return;
+  try {
+    const data = await request(`/api/team-items?sessionId=${encodeURIComponent(sessionId)}`);
+    if (!session || session.sessionId !== sessionId) return;
+    hideError(elements.teamItemsError);
+    renderTeamItems(data);
+  } catch (error) {
+    showError(elements.teamItemsError, error.message);
+    elements.teamItemsStatus.textContent = "Item recommendations could not be loaded.";
+  }
+}
+
+function scheduleTeamItemsRefresh() {
+  if (!session) return;
+  clearTimeout(teamItemsTimer);
+  const sessionId = session.sessionId;
+  elements.teamItemsStatus.textContent = "Updating recommendations from the visible draft…";
+  teamItemsTimer = setTimeout(() => refreshTeamItems(sessionId), 300);
+}
+
+function renderItemStats(stats) {
+  const definitions = [
+    ["FlatPhysicalDamageMod", "Attack damage"],
+    ["FlatMagicDamageMod", "Ability power"],
+    ["FlatArmor", "Armor"],
+    ["FlatSpellBlock", "Magic resistance"],
+    ["FlatHPPoolMod", "Health"],
+    ["PercentAttackSpeedMod", "Attack speed", true],
+    ["AbilityHaste", "Ability haste"],
+    ["FlatCritChanceMod", "Critical strike", true],
+    ["FlatMovementSpeedMod", "Movement speed"],
+  ];
+  elements.itemDetailStats.replaceChildren();
+  for (const [key, label, percentage] of definitions) {
+    const value = Number(stats?.[key] ?? 0);
+    if (!value) continue;
+    const wrapper = document.createElement("div");
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const detail = document.createElement("dd");
+    detail.textContent = percentage ? `${Math.round(value * 100)}%` : String(value);
+    wrapper.append(term, detail);
+    elements.itemDetailStats.append(wrapper);
+  }
+  if (!elements.itemDetailStats.childElementCount) {
+    const empty = document.createElement("p");
+    empty.className = "item-detail-meta";
+    empty.textContent = "No combat stats listed.";
+    elements.itemDetailStats.append(empty);
+  }
+}
+
+function sanitizeItemDescription(description) {
+  const template = document.createElement("template");
+  template.innerHTML = String(description ?? "");
+  const allowed = new Set(["BR", "B", "STRONG", "EM", "I", "UL", "OL", "LI", "P", "SPAN"]);
+  for (const element of [...template.content.querySelectorAll("*")]) {
+    if (!allowed.has(element.tagName)) {
+      element.replaceWith(...element.childNodes);
+      continue;
+    }
+    for (const attribute of [...element.attributes]) element.removeAttribute(attribute.name);
+  }
+  return template.content;
+}
+
+function renderBuildPath(container, ids, recommendationContext) {
+  container.replaceChildren();
+  if (!ids?.length) {
+    const empty = document.createElement("span");
+    empty.className = "item-detail-meta";
+    empty.textContent = "No path listed.";
+    container.append(empty);
+    return;
+  }
+  for (const id of ids) {
+    const item = itemCatalog.get(String(id));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "item-build-button";
+    button.title = item?.name ?? `Item ${id}`;
+    if (item?.iconUrl) {
+      const image = document.createElement("img");
+      image.src = item.iconUrl;
+      image.alt = "";
+      image.width = 28;
+      image.height = 28;
+      button.append(image);
+    }
+    const label = document.createElement("span");
+    label.textContent = item?.name ?? `Item ${id}`;
+    button.append(label);
+    button.addEventListener("click", () => openItemDetails(id, null, recommendationContext, button));
+    container.append(button);
+  }
+}
+
+function openItemDetails(itemId, recommendation, context, trigger) {
+  const item = itemCatalog.get(String(itemId));
+  if (!item) {
+    showError(elements.teamItemsError, "Item details are unavailable because the catalog entry could not be loaded.");
+    return;
+  }
+  itemDrawerReturnFocus = trigger;
+  elements.itemDetailTitle.textContent = item.name;
+  elements.itemDetailIcon.src = item.iconUrl;
+  elements.itemDetailIcon.alt = "";
+  elements.itemDetailGold.textContent = `${item.gold.total.toLocaleString("en-US")} gold · ${item.category}`;
+  elements.itemDetailTags.textContent = item.tags.length ? item.tags.join(" · ") : "No tags listed.";
+  renderItemStats(item.stats);
+  elements.itemDetailDescription.replaceChildren(sanitizeItemDescription(item.description));
+  elements.itemDetailReason.textContent = recommendation?.reasonDetails
+    ?? recommendation?.reason
+    ?? "Build-path item detail.";
+  elements.itemDetailCounters.textContent = recommendation?.counters
+    ? `Threat tags: ${recommendation.counters}`
+    : "";
+  renderBuildPath(elements.itemDetailFrom, item.from, context);
+  renderBuildPath(elements.itemDetailInto, item.into, context);
+  const excludedIds = recommendation ? context?.excludedByGroup ?? [] : [];
+  elements.itemDetailExclusion.hidden = !excludedIds.length;
+  elements.itemDetailExclusion.textContent = excludedIds.length
+    ? `Not shown because this recommendation already includes ${item.name}: ${excludedIds.map((id) => itemCatalog.get(id)?.name ?? id).join(", ")} share an exclusive group.`
+    : "";
+  elements.itemDrawer.hidden = false;
+  elements.itemDetailClose.focus();
+}
+
+function closeItemDetails() {
+  if (elements.itemDrawer.hidden) return;
+  elements.itemDrawer.hidden = true;
+  itemDrawerReturnFocus?.focus();
+}
+
+function handleItemDrawerKeydown(event) {
+  if (elements.itemDrawer.hidden) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeItemDetails();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const focusable = [...elements.itemDrawer.querySelectorAll("button:not(:disabled)")]
+    .filter((element) => !element.hidden);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable.at(-1);
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function closeChampionDetails() {
   if (elements.championDrawer.hidden) return;
   elements.championDrawer.hidden = true;
@@ -668,6 +992,7 @@ function renderSession() {
   if (session.turn) {
     elements.turnSlot.textContent = String(session.turn.slot).padStart(2, "0");
   }
+  scheduleTeamItemsRefresh();
 }
 
 function renderDebrief() {
@@ -827,6 +1152,7 @@ function hideError(element) {
 
 elements.startButton.addEventListener("click", startRun);
 elements.newRunButton.addEventListener("click", () => {
+  clearTimeout(teamItemsTimer);
   session = null;
   elements.character.value = "";
   elements.championSearch.value = "";
@@ -835,6 +1161,10 @@ elements.newRunButton.addEventListener("click", () => {
   elements.startButton.disabled = false;
   hideError(elements.setupError);
   renderDraftState(null);
+  elements.coachItems.replaceChildren();
+  elements.opponentItems.replaceChildren();
+  elements.teamItemsStatus.textContent = "Start a draft run to see item recommendations.";
+  hideError(elements.teamItemsError);
   renderChampionPicker();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -844,8 +1174,16 @@ elements.championDetailClose.addEventListener("click", closeChampionDetails);
 elements.championDrawer.addEventListener("click", (event) => {
   if (event.target === elements.championDrawer) closeChampionDetails();
 });
-document.addEventListener("keydown", handleDrawerKeydown);
+elements.itemDetailClose.addEventListener("click", closeItemDetails);
+elements.itemDrawer.addEventListener("click", (event) => {
+  if (event.target === elements.itemDrawer) closeItemDetails();
+});
+document.addEventListener("keydown", (event) => {
+  handleDrawerKeydown(event);
+  handleItemDrawerKeydown(event);
+});
 
 loadGames();
 loadProfile();
 loadChampions();
+loadItemCatalog();
