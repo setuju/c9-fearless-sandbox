@@ -85,7 +85,7 @@ After approval, transform the single-series Coach Stress-Test Sandbox into a rep
 
 # Delivery Steps
 
-### * Step 1: Build and verify the multi-series fixture
+### ✓ Step 1: Build and verify the multi-series fixture
 `data/fixture-multi.json` and its app-local runtime copy contain eight prior Karmine Corp series plus a disjoint held-out scenario, within the size limit.
 
 - Add `scripts/build-multi-series-fixture.ts` to validate `lol/series.csv`, join games through `meta/games.csv`, stream `fzstd` feeds, extract/map draft actions, aggregate role summaries, and fail loudly on feed/schema errors.
@@ -93,7 +93,7 @@ After approval, transform the single-series Coach Stress-Test Sandbox into a rep
 - Emit the requested JSON contract to parent `data/fixture-multi.json` and Vercel-local runtime copies under `c9-fearless-sandbox/src/`; assert exclusion, chronological ordering, minimum role coverage, and `<500 KB` output.
 - First run a no-write extraction report using `$HOME/saturumah/grid-starter` and show its reason-coded skip/fallback summary; only then write the fixture, print its requested leading output sample, and commit only derived fixtures/builder/plan artifacts (never raw feeds).
 
-###   Step 2: Wire detailed scoring into sessions
+### * Step 2: Wire detailed scoring into sessions
 `submitForecast()` retains legacy scores and includes the normalized four-component result, coverage, and missing-component list on every attempt.
 
 - Load the app-local champion-role map once in `src/data.mjs`, preserve compatibility with the current fixture, and pass the map through `createSession()`/`restoreSession()`.

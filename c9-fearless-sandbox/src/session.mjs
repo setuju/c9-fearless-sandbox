@@ -1,3 +1,5 @@
+import { scoreForecastDetailed } from "./scoring.mjs";
+
 const VALID_TYPES = new Set(["pick", "ban"]);
 
 function normalized(value) {
@@ -33,6 +35,7 @@ export function createSession(dataset, gameNumber, coachSide = 1) {
     seriesId: dataset.seriesId,
     coachSide: Number(coachSide),
     coachTeamId: dataset.teams[Number(coachSide) - 1],
+    championRoles: dataset.championRoles ?? {},
     actions: game.actions,
     cursor: 0,
     events: [],
@@ -94,11 +97,17 @@ export function submitForecast(session, forecast) {
   const cleanForecast = { type, character };
   const cleanActual = { type: actual.type, character: actual.character };
   const score = scoreForecast(cleanActual, cleanForecast);
+  const detailed = scoreForecastDetailed(
+    { ...cleanActual, slot: actual.slot },
+    { ...cleanForecast, slot: actual.slot },
+    session.championRoles,
+  );
   const attempt = {
     slot: actual.slot,
     forecast: cleanForecast,
     actual: cleanActual,
     score,
+    detailed,
   };
 
   session.attempts.push(attempt);

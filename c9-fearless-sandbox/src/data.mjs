@@ -1,33 +1,42 @@
 import { readFile } from "node:fs/promises";
+import { loadChampionRoles } from "./scoring.mjs";
+
+const championRoles = loadChampionRoles(JSON.parse(
+  await readFile(new URL("./champion-roles.json", import.meta.url), "utf8"),
+));
 
 export async function loadDataset(path) {
   const contents = await readFile(path, "utf8");
-  return normalizeDataset(JSON.parse(contents));
+  return normalizeDataset(JSON.parse(contents), championRoles);
 }
 
-export function normalizeDataset(source) {
-  if (!source || !Array.isArray(source.teams) || !Array.isArray(source.games)) {
+export function normalizeDataset(source, roleMap = championRoles) {
+  const scenario = source?.scenario ?? source;
+  if (!scenario || !Array.isArray(scenario.teams) || !Array.isArray(scenario.games)) {
     throw new Error("Snapshot must contain teams and games arrays.");
   }
 
-  const teamIds = source.teams.map((team) => String(team?.id ?? ""));
+  const teamIds = scenario.teams.map((team) => String(
+    typeof team === "string" ? team : team?.id ?? "",
+  ));
   if (teamIds.length !== 2 || teamIds.some((id) => !id) || new Set(teamIds).size !== 2) {
     throw new Error("Snapshot must identify exactly two distinct teams.");
   }
 
-  const games = source.games
+  const games = scenario.games
     .map((game) => {
-      const number = Number(game?.sequenceNumber);
-      if (!Number.isInteger(number) || number < 1 || !Array.isArray(game?.draftActions)) {
-        throw new Error("Each game must have a positive sequence number and draftActions array.");
+      const number = Number(game?.number ?? game?.sequenceNumber);
+      const rawActions = game?.actions ?? game?.draftActions;
+      if (!Number.isInteger(number) || number < 1 || !Array.isArray(rawActions)) {
+        throw new Error("Each game must have a positive sequence number and draft actions array.");
       }
 
-      const actions = game.draftActions
+      const actions = rawActions
         .map((action) => {
-          const slot = Number(action?.sequenceNumber);
+          const slot = Number(action?.slot ?? action?.sequenceNumber);
           const type = String(action?.type ?? "").toLowerCase();
-          const drafterId = String(action?.drafter?.id ?? "");
-          const character = String(action?.draftable?.name ?? "").trim();
+          const drafterId = String(action?.drafterId ?? action?.drafter?.id ?? "");
+          const character = String(action?.character ?? action?.draftable?.name ?? "").trim();
 
           if (!Number.isInteger(slot) || slot < 1 || !["pick", "ban"].includes(type)) {
             throw new Error(`Game ${number} contains an invalid draft action.`);
@@ -57,8 +66,9 @@ export function normalizeDataset(source) {
   }
 
   return {
-    seriesId: String(source.id ?? "unknown"),
+    seriesId: String(scenario.seriesId ?? source?.id ?? "unknown"),
     teams: teamIds,
     games,
+    championRoles: roleMap,
   };
 }

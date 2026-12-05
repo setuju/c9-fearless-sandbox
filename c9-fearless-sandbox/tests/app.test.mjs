@@ -6,12 +6,22 @@ import { createSession, restoreSession, scoreForecast, submitForecast, toPublicS
 
 const fixturePath = new URL("../src/fixture.json", import.meta.url);
 const dataset = await loadDataset(fixturePath);
+const multiFixturePath = new URL("../src/fixture-multi.json", import.meta.url);
+const multiDataset = await loadDataset(multiFixturePath);
 
 test("snapshot normalization retains the three ordered draft sequences", () => {
   assert.equal(dataset.seriesId, "2754338");
   assert.deepEqual(dataset.games.map((game) => game.number), [1, 2, 3]);
   assert.equal(dataset.games[0].actions.length, 20);
   assert.deepEqual(dataset.games[0].actions.slice(0, 2).map((action) => action.slot), [1, 2]);
+});
+
+test("multi-series normalization accepts team IDs and normalized scenario games", () => {
+  assert.equal(multiDataset.seriesId, "2765819");
+  assert.equal(multiDataset.teams.length, 2);
+  assert.deepEqual(multiDataset.games.map((game) => game.number), [1, 2]);
+  assert.equal(multiDataset.games[0].actions.length, 20);
+  assert.equal(Object.keys(multiDataset.championRoles).length > 0, true);
 });
 
 test("invalid team and action data are rejected", () => {
@@ -52,8 +62,43 @@ test("the upcoming opponent action is absent until the forecast is submitted", (
   assert.equal(after.lastReveal.actual.character, "Kalista");
   assert.equal(after.lastReveal.score.total, 100);
   assert.equal(after.turn.slot, 4);
+  assert.equal(after.lastReveal.detailed.total, 100);
+  assert.deepEqual(after.lastReveal.detailed.components, {
+    action: 1,
+    role: 1,
+    archetype: 1,
+    slot: 1,
+  });
+  assert.equal(after.lastReveal.detailed.coverage, 1);
+  assert.deepEqual(after.lastReveal.detailed.missing, []);
   assert.doesNotMatch(JSON.stringify(after), /Rumble/);
-  assert.equal(restoreSession(dataset, after.sessionId).attempts.length, 1);
+  const restoredAfter = restoreSession(dataset, after.sessionId);
+  assert.equal(restoredAfter.attempts.length, 1);
+  assert.deepEqual(restoredAfter.attempts[0].detailed, after.attempts[0].detailed);
+});
+
+test("detailed score renormalizes when champion role data is absent", () => {
+  const session = createSession({ ...dataset, championRoles: {} }, 1, 1);
+  const start = toPublicSession(session);
+  const after = submitForecast(session, { type: "ban", character: "Kalista" });
+
+  assert.deepEqual(after.lastReveal.score, {
+    actionTypeMatch: true,
+    characterMatch: true,
+    actionTypePoints: 50,
+    characterPoints: 50,
+    total: 100,
+  });
+  assert.deepEqual(after.lastReveal.detailed.components, {
+    action: 1,
+    role: null,
+    archetype: null,
+    slot: 1,
+  });
+  assert.equal(after.lastReveal.detailed.coverage, 0.4);
+  assert.equal(after.lastReveal.detailed.total, 100);
+  assert.deepEqual(after.lastReveal.detailed.missing, ["role", "archetype"]);
+  assert.equal(start.turn.slot, 2);
 });
 
 test("a run forecasts only the other side and completes with a bounded average", () => {
