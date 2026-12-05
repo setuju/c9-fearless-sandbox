@@ -34,7 +34,7 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 - From `c9-fearless-sandbox/`: `npm test` and `npm run test:vercel`.
 - From the repository root: `npx vitest run tests/multi-series-fixture.test.ts`.
 - For Vercel, use `c9-fearless-sandbox` as the **Root Directory**, framework preset **Other** (`framework: null` in `vercel.json`), and clear any inherited build-command override such as `npm run build` or the parent Vite command. The app uses `public/index.html` and its `api/` functions; do not add a root-level Vite `index.html` workaround.
-- `vercel build --yes` and `vercel dev` were verified locally with Vercel CLI 66.6.0 from the app root; no deployment was created and no dashboard setting was changed. The CLI's temporary project-link metadata and downloaded preview environment file were removed afterward. Confirm the intended dashboard Root Directory and Build Command before deploying; see the app README for details.
+- `vercel build --yes` and `vercel dev` were verified locally with Vercel CLI 66.6.0 from the app root. On 2026-12-05, the connected Vercel project was updated to Root Directory `c9-fearless-sandbox`, framework preset **Other**, automatic build/output settings (no custom overrides), and install command `npm install`. The initial production UI deployment for commit `4707b9b` became Ready at <https://c9-fearless-sandbox.vercel.app>; HTTP smoke checks verified the page/assets, profile-only response, and session response with hidden team `53165`. This checks served assets and endpoints, not browser-console behavior; see the app README for details.
 
 ## Documentation index
 

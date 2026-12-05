@@ -16,7 +16,7 @@ The slot is exposed by the replay, so slot agreement is labeled replay-position 
 
 ## Data boundary
 
-Profile series: `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724`. Held-out scenario: `2765819` (February 16, 2025). The fixture builder validates dates and joins, streams `.jsonl.zst` feeds, and writes canonical and app-local JSON assets below the 500 KB limit. GRID starter data is licensed for hackathon use only; no raw feed is included. A live public deployment is not claimed.
+Profile series: `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724`. Held-out scenario: `2765819` (February 16, 2025). The fixture builder validates dates and joins, streams `.jsonl.zst` feeds, and writes canonical and app-local JSON assets below the 500 KB limit. GRID starter data is licensed for hackathon use only; no raw feed is included. The production demo is available at <https://c9-fearless-sandbox.vercel.app>.
 
 ## JetBrains tools and AI workflow
 
@@ -25,5 +25,5 @@ Junie was used for planning, implementation, test authoring, and documentation i
 ## Links
 
 - YouTube demo: **[Add demo URL]**
-- Live deployment: **Not created / link unavailable**
-- Source repository: **[Add repository URL]**
+- Live deployment: <https://c9-fearless-sandbox.vercel.app>
+- Source repository: <https://github.com/setuju/c9-fearless-sandbox>
