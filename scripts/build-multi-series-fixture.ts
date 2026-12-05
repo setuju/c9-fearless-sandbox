@@ -31,6 +31,9 @@ type GameMetadata = {
   id: string;
   seriesId: string;
   number: number;
+  startedAt: string;
+  finished: boolean;
+  sessionValid: boolean;
   teams: string[];
   teamNames: Record<string, string>;
   sides: Record<string, string>;
@@ -45,12 +48,23 @@ type CapturedAction = {
   side: string;
   lineNumber: number;
 };
-type FullStateGame = { id: string; sequenceNumber: number; draftActions: DraftAction[] };
+type FullStateGame = { id: string; sequenceNumber: number; draftActions: DraftAction[]; players: any[] };
+type GameTelemetry = {
+  kills: any[];
+  objectives: any[];
+  positionTracks: any[];
+  winnerTeamIds: Set<string>;
+  players: any[];
+  inventoryByPlayer: Map<string, any>;
+};
 type FeedResult = {
   sessionIds: Set<string>;
   finalSnapshot: { id: string; finished: boolean; games: FullStateGame[] } | null;
   actionRecords: CapturedAction[];
   skipLog: Array<Record<string, unknown>>;
+  telemetryBySequence: Map<number, GameTelemetry>;
+  itemNameById: Map<string, string>;
+  gameSequenceById: Map<string, number>;
 };
 
 function parseCsv(contents: string, filePath: string): CsvRow[] {
@@ -137,7 +151,7 @@ function indexSeriesRows(rows: CsvRow[], selectedIds: Set<string>): Map<string, 
 }
 
 function validateSeriesSelection(rows: Map<string, CsvRow>): void {
-  const selectedIds = PROFILE_SERIES.map(([id]) => id);
+  const selectedIds: string[] = PROFILE_SERIES.map(([id]) => id);
   if (selectedIds.includes(SCENARIO_SERIES[0])) {
     throw new Error('The held-out series must not appear in the profile series list.');
   }
@@ -196,6 +210,9 @@ function buildGameMetadata(rows: CsvRow[], selectedIds: Set<string>): {
       id,
       seriesId,
       number,
+      startedAt: String(row.started_at ?? ''),
+      finished: String(row.finished).toLowerCase() === 'true',
+      sessionValid: String(row.session_valid).toLowerCase() === 'true',
       teams: [team1Id, team2Id],
       teamNames: { [team1Id]: team1Name, [team2Id]: team2Name },
       sides: { [team1Id]: team1Side, [team2Id]: team2Side },
@@ -232,6 +249,161 @@ function buildGameMetadata(rows: CsvRow[], selectedIds: Set<string>): {
     throw new Error(`meta/games.csv does not map the expected teams in scenario ${SCENARIO_SERIES[0]}.`);
   }
   return { byId, bySeries };
+}
+
+function normalizedName(value: unknown): string {
+  return String(value ?? '').toLocaleLowerCase('en-US').replace(/[^a-z0-9]/g, '');
+}
+
+function buildRosterIndex(rows: CsvRow[], selectedIds: Set<string>): {
+  byPlayer: Map<string, { playerId: string; teamId: string; side: string; character: string }>;
+  byChampion: Map<string, { playerId: string; teamId: string; side: string; character: string }>;
+} {
+  const byPlayer = new Map<string, { playerId: string; teamId: string; side: string; character: string }>();
+  const byChampion = new Map<string, { playerId: string; teamId: string; side: string; character: string }>();
+  for (const row of rows) {
+    const seriesId = String(row.series_id ?? '');
+    if (!selectedIds.has(seriesId)) continue;
+    const gameId = String(row.game_id ?? '');
+    const playerId = String(row.player_id ?? '');
+    const teamId = String(row.team_id ?? '');
+    const character = String(row.character_name ?? '').trim();
+    if (!gameId || !playerId || !teamId || !character) continue;
+    const item = {
+      playerId,
+      teamId,
+      side: String(row.side ?? '').toLowerCase(),
+      character,
+    };
+    byPlayer.set(`${seriesId}:${gameId}:${playerId}`, item);
+    byChampion.set(`${seriesId}:${gameId}:${normalizedName(character)}`, item);
+  }
+  return { byPlayer, byChampion };
+}
+
+function gameEnrichment(
+  game: GameMetadata,
+  actions: DraftAction[],
+  feed: FeedResult,
+  roster: ReturnType<typeof buildRosterIndex>,
+  championRoles: Record<string, any>,
+): Record<string, unknown> {
+  const telemetry = feed.telemetryBySequence.get(game.number) ?? {
+    kills: [], objectives: [], positionTracks: [], winnerTeamIds: new Set<string>(), players: [], inventoryByPlayer: new Map(),
+  };
+  const teamBySide = Object.fromEntries(game.teams.map((teamId) => [game.sides[teamId], teamId]));
+  const teamFor = (side: unknown, playerId: unknown): string | null => {
+    const id = String(playerId ?? '');
+    return teamBySide[String(side ?? '').toLowerCase()]
+      ?? roster.byPlayer.get(`${game.seriesId}:${game.id}:${id}`)?.teamId
+      ?? null;
+  };
+  const finalState = feed.finalSnapshot?.games.find((snapshot) => snapshot.sequenceNumber === game.number);
+  const rosterPlayers = [...roster.byPlayer.entries()]
+    .filter(([key]) => key.startsWith(`${game.seriesId}:${game.id}:`))
+    .map(([, entry]) => entry);
+  const statePlayers = finalState?.players ?? telemetry.players ?? [];
+  const finalInventory = rosterPlayers.length
+    ? rosterPlayers.map((rosterEntry) => {
+      const stateEntry = statePlayers.find((candidate: any) => String(stateOf(candidate).id ?? candidate?.id ?? '') === rosterEntry.playerId);
+      const player = stateOf(stateEntry);
+      const stateItems = player?.game?.inventory?.items ?? player?.inventory?.items ?? [];
+      const trackedItems = telemetry.inventoryByPlayer.get(rosterEntry.playerId)?.items;
+      const items = stateItems.length
+        ? stateItems
+        : [...(trackedItems?.values?.() ?? [])];
+      const usableItems = items.filter((item: any) => String(item?.id ?? ''));
+      const itemIds = usableItems.map((item: any) => String(item.id));
+      const itemNames = usableItems.map((item: any) => {
+        const id = String(item?.id ?? '');
+        const name = String(item?.name ?? feed.itemNameById.get(id) ?? '').trim();
+        return name || null;
+      });
+      const timeSec = clockSeconds(player?.game?.clock ?? player?.clock);
+      return {
+        playerId: rosterEntry.playerId,
+        teamId: rosterEntry.teamId,
+        itemIds,
+        itemNames,
+        ...(timeSec === null ? {} : { timeSec }),
+      };
+    })
+    : statePlayers.map((entry: any) => {
+      const player = stateOf(entry);
+      const playerId = String(player?.id ?? entry?.id ?? '');
+      const items = player?.game?.inventory?.items ?? player?.inventory?.items ?? [];
+      return {
+        playerId: playerId || null,
+        teamId: String(player?.team?.id ?? player?.teamId ?? '') || null,
+        itemIds: items.map((item: any) => String(item?.id ?? '')).filter(Boolean),
+        itemNames: items.map((item: any) => String(item?.name ?? '').trim() || null),
+      };
+    }).filter((entry: any) => entry.playerId);
+  const winners = [...telemetry.winnerTeamIds];
+  if (winners.some((teamId) => teamId !== game.winnerTeamId)) {
+    throw new Error(`GRID winner event disagrees with meta/games.csv for ${game.seriesId}/${game.id}: ${winners.join(', ')} vs ${game.winnerTeamId}.`);
+  }
+  const seenKills = new Set<string>();
+  const kills = telemetry.kills.filter((kill) => {
+    const key = `${kill.killerId}:${kill.victimId}:${Math.floor(kill.timeSec)}`;
+    if (seenKills.has(key)) return false;
+    seenKills.add(key);
+    return true;
+  });
+
+  return {
+    seriesId: game.seriesId,
+    gameNumber: game.number,
+    teams: game.teams,
+    sides: game.sides,
+    winnerTeamId: game.winnerTeamId,
+    patch: game.patch,
+    finished: game.finished,
+    sessionValid: game.sessionValid,
+    picks: actions.filter((action) => action.type === 'pick').map((action) => {
+      const rosterEntry = roster.byChampion.get(`${game.seriesId}:${game.id}:${normalizedName(action.character)}`);
+      const roles = championRoles[action.character]?.roles ?? [];
+      return {
+        teamId: action.drafterId,
+        side: game.sides[action.drafterId],
+        character: action.character,
+        slot: action.slot,
+        playerId: rosterEntry?.playerId ?? null,
+        role: roles.length === 1 ? roles[0] : null,
+      };
+    }),
+    kills: kills.map((kill) => ({
+      timeSec: kill.timeSec,
+      killerId: kill.killerId,
+      killerTeamId: teamFor(kill.killerSide, kill.killerId),
+      killerPos: kill.killerPos,
+      victimId: kill.victimId,
+      victimTeamId: teamFor(kill.victimSide, kill.victimId),
+      victimPos: kill.victimPos,
+      distanceUnits: kill.distanceUnits,
+    })),
+    finalInventory: finalInventory.map((entry: any) => ({
+      ...entry,
+      teamId: entry.teamId || null,
+      itemNames: entry.itemNames.map((name: string | null, index: number) => (
+        name ?? feed.itemNameById.get(entry.itemIds[index]) ?? null
+      )),
+    })),
+    objectives: telemetry.objectives.map((objective) => ({
+      type: objective.type,
+      timeSec: objective.timeSec,
+      playerId: objective.playerId,
+      teamId: teamFor(objective.side, objective.playerId),
+      pos: objective.pos,
+    })),
+    positionTracks: telemetry.positionTracks.map((track) => ({
+      timeSec: track.timeSec,
+      playerId: track.playerId,
+      teamId: teamFor(track.side, track.playerId),
+      x: track.x,
+      y: track.y,
+    })),
+  };
 }
 
 function extractDraftRecord(
@@ -312,9 +484,170 @@ function extractDraftRecord(
   return { deltaGameId, gameNumber, action, side: actorSide };
 }
 
+function stateOf(entity: any): any {
+  return entity?.state && typeof entity.state === 'object' ? entity.state : {};
+}
+
+function positionOf(value: any): { x: number; y: number } | null {
+  const position = value?.position ?? value?.game?.position;
+  const x = Number(position?.x);
+  const y = Number(position?.y);
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
+function clockSeconds(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const parts = value.match(/^(\d{1,3}):(\d{2})(?::(\d{2}))?$/);
+  if (!parts) return null;
+  return parts[3] === undefined
+    ? Number(parts[1]) * 60 + Number(parts[2])
+    : Number(parts[1]) * 3600 + Number(parts[2]) * 60 + Number(parts[3]);
+}
+
+function eventGameNumber(event: any, result: FeedResult): number | null {
+  const actor = stateOf(event?.actor);
+  const target = stateOf(event?.target);
+  const candidates = [actor.game, target.game, ...(event?.seriesState?.games ?? []), ...(event?.seriesStateDelta?.games ?? [])];
+  for (const game of candidates) {
+    const sequence = Number(game?.sequenceNumber);
+    if (Number.isInteger(sequence) && sequence > 0) {
+      const id = String(game?.id ?? '');
+      if (id) result.gameSequenceById.set(id, sequence);
+      return sequence;
+    }
+    const id = String(game?.id ?? '');
+    if (id && result.gameSequenceById.has(id)) return result.gameSequenceById.get(id)!;
+  }
+  return null;
+}
+
+function telemetryFor(result: FeedResult, sequenceNumber: number): GameTelemetry {
+  let telemetry = result.telemetryBySequence.get(sequenceNumber);
+  if (!telemetry) {
+    telemetry = {
+      kills: [], objectives: [], positionTracks: [], winnerTeamIds: new Set(), players: [], inventoryByPlayer: new Map(),
+    };
+    result.telemetryBySequence.set(sequenceNumber, telemetry);
+  }
+  return telemetry;
+}
+
+function captureTelemetry(
+  event: any,
+  envelope: any,
+  result: FeedResult,
+  startedAtBySequence: Map<number, string>,
+): void {
+  const sequenceNumber = eventGameNumber(event, result);
+  const type = String(event?.type ?? '');
+  const actor = stateOf(event?.actor);
+  const target = stateOf(event?.target);
+  const actorGame = actor.game ?? {};
+  const targetGame = target.game ?? {};
+  const telemetry = sequenceNumber ? telemetryFor(result, sequenceNumber) : null;
+  const actorId = String(actor.id ?? event?.actor?.id ?? '');
+  const targetId = String(target.id ?? event?.target?.id ?? '');
+  const side = String(actor.side ?? '').toLowerCase();
+  const gameStartedAt = actorGame.startedAt ?? startedAtBySequence.get(sequenceNumber ?? -1);
+  const startTime = Number.isFinite(Date.parse(String(gameStartedAt ?? '')))
+    ? Date.parse(String(gameStartedAt))
+    : null;
+  const occurredAt = Number.isFinite(Date.parse(String(envelope?.occurredAt ?? '')))
+    ? Date.parse(String(envelope.occurredAt))
+    : null;
+  const timeSec = clockSeconds(actorGame.clock ?? targetGame.clock)
+    ?? (startTime !== null && occurredAt !== null ? Math.max(0, Math.round((occurredAt - startTime) / 1000)) : null);
+
+  const itemId = String(target.id ?? target.item?.id ?? '');
+  const itemName = String(target.name ?? target.item?.name ?? '').trim();
+  if (itemId && itemName && /item/i.test(type)) result.itemNameById.set(itemId, itemName);
+  for (const item of actorGame.inventory?.items ?? []) {
+    const id = String(item?.id ?? '');
+    const name = String(item?.name ?? '').trim();
+    if (id && name) result.itemNameById.set(id, name);
+  }
+  for (const item of targetGame.inventory?.items ?? []) {
+    const id = String(item?.id ?? '');
+    const name = String(item?.name ?? '').trim();
+    if (id && name) result.itemNameById.set(id, name);
+  }
+
+  if (telemetry && actorId && /item/i.test(type)) {
+    const previous = telemetry.inventoryByPlayer.get(actorId) ?? {
+      playerId: actorId,
+      teamId: String(actor.teamId ?? actor.team?.id ?? '') || null,
+      side: String(actor.side ?? '').toLowerCase() || null,
+      items: new Map(),
+    };
+    const targetItemId = String(target.id ?? '');
+    const targetItemName = String(target.name ?? result.itemNameById.get(targetItemId) ?? '').trim() || null;
+    const quantity = Number(target.quantity);
+    if (targetItemId && /purchased|acquired|pickedup/i.test(type)) {
+      previous.items.set(targetItemId, {
+        id: targetItemId,
+        name: targetItemName ?? previous.items.get(targetItemId)?.name ?? null,
+        quantity: Number.isFinite(quantity) && quantity > 0
+          ? quantity
+          : (previous.items.get(targetItemId)?.quantity ?? 0) + 1,
+      });
+    } else if (targetItemId && /sold|lost/i.test(type)) {
+      const priorItem = previous.items.get(targetItemId);
+      if (priorItem) {
+        if (Number.isFinite(quantity) && quantity > 0) priorItem.quantity = quantity;
+        else if (priorItem.quantity > 1) priorItem.quantity -= 1;
+        else previous.items.delete(targetItemId);
+      }
+    }
+    if (targetItemId) telemetry.inventoryByPlayer.set(actorId, previous);
+  }
+
+  if (!telemetry || timeSec === null) return;
+  if (/^player-(killed|multikilled)-player$/i.test(type)) {
+    const killerPos = positionOf(actor);
+    const victimPos = positionOf(target);
+    const distanceUnits = killerPos && victimPos
+      ? Math.hypot(killerPos.x - victimPos.x, killerPos.y - victimPos.y)
+      : null;
+    telemetry.kills.push({
+      timeSec,
+      killerId: actorId || null,
+      killerSide: side || null,
+      killerPos,
+      victimId: targetId || null,
+      victimSide: String(target.side ?? '').toLowerCase() || null,
+      victimPos,
+      distanceUnits,
+    });
+  }
+  if (/^player-completed-slay/i.test(type)) {
+    telemetry.objectives.push({
+      type,
+      timeSec,
+      playerId: actorId || null,
+      side: side || null,
+      pos: positionOf(actor),
+      targetName: String(target.name ?? '').trim() || null,
+    });
+  }
+  if (/^player-completed-increaseLevel$/i.test(type) && actorId) {
+    const pos = positionOf(actor);
+    if (pos) {
+      const bucket = Math.floor(timeSec / 30);
+      if (!telemetry.positionTracks.some((track) => track.playerId === actorId && Math.floor(track.timeSec / 30) === bucket)) {
+        telemetry.positionTracks.push({ timeSec, playerId: actorId, side: side || null, x: pos.x, y: pos.y });
+      }
+    }
+  }
+  if (/^team-won-game$/i.test(type)) {
+    const teamId = String(actor.id ?? event?.actor?.id ?? '');
+    if (teamId) telemetry.winnerTeamIds.add(teamId);
+  }
+}
+
 async function streamDraftFeed(
   seriesId: string,
   teamIds: Set<string>,
+  games: GameMetadata[] = [],
 ): Promise<FeedResult> {
   const feedPath = join(GRID, 'lol', `events_${seriesId}_grid.jsonl.zst`);
   let lineNumber = 0;
@@ -325,7 +658,11 @@ async function streamDraftFeed(
     finalSnapshot: null,
     actionRecords: [],
     skipLog: [],
+    telemetryBySequence: new Map(),
+    itemNameById: new Map(),
+    gameSequenceById: new Map(),
   };
+  const startedAtBySequence = new Map(games.map((game) => [game.number, game.startedAt]));
   const fail = (error: unknown): Error => new Error(
     `${seriesId} ${feedPath}${lineNumber ? ` line ${lineNumber}` : ''}: ${error instanceof Error ? error.message : String(error)}`,
   );
@@ -381,7 +718,16 @@ async function streamDraftFeed(
                 }
                 return { slot, type, drafterId, character };
               });
-              return { id, sequenceNumber, draftActions };
+              result.gameSequenceById.set(id, sequenceNumber);
+              const telemetry = telemetryFor(result, sequenceNumber);
+              telemetry.players = Array.isArray(game.players) ? game.players : [];
+              telemetry.winnerTeamIds = new Set(
+                (Array.isArray(game.teams) ? game.teams : [])
+                  .filter((team: any) => team?.won === true)
+                  .map((team: any) => String(team?.id ?? ''))
+                  .filter(Boolean),
+              );
+              return { id, sequenceNumber, draftActions, players: telemetry.players };
             });
             result.finalSnapshot = {
               id: stateId,
@@ -391,6 +737,15 @@ async function streamDraftFeed(
           }
         }
       }
+
+      for (const game of event?.seriesStateDelta?.games ?? []) {
+        const id = String(game?.id ?? '');
+        const sequenceNumber = Number(game?.sequenceNumber);
+        if (id && Number.isInteger(sequenceNumber) && sequenceNumber > 0) {
+          result.gameSequenceById.set(id, sequenceNumber);
+        }
+      }
+      captureTelemetry(event, envelope, result, startedAtBySequence);
 
       const record = extractDraftRecord(event, seriesId, feedPath, lineNumber, teamIds);
       if (!record) continue;
@@ -568,10 +923,11 @@ function assertRoleCoverage(profileActions: any[], championRoles: any): void {
 }
 
 async function buildFixture(): Promise<void> {
-  const selectedIds = new Set([...PROFILE_SERIES.map(([id]) => id), SCENARIO_SERIES[0]]);
-  const [seriesRows, gameRows, roleContents] = await Promise.all([
+  const selectedIds: Set<string> = new Set([...PROFILE_SERIES.map(([id]) => id), SCENARIO_SERIES[0]]);
+  const [seriesRows, gameRows, rosterRows, roleContents] = await Promise.all([
     loadCsv('lol/series.csv'),
     loadCsv('meta/games.csv'),
+    loadCsv('meta/rosters.csv'),
     readFile(join(ROOT, 'c9-fearless-sandbox/src/champion-roles.json'), 'utf8'),
   ]);
   const roleFile = JSON.parse(roleContents);
@@ -588,15 +944,18 @@ async function buildFixture(): Promise<void> {
   const seriesById = indexSeriesRows(seriesRows, selectedIds);
   validateSeriesSelection(seriesById);
   const gameMetadata = buildGameMetadata(gameRows, selectedIds);
+  const rosterIndex = buildRosterIndex(rosterRows, selectedIds);
   const actionsByGame = new Map<string, DraftAction[]>();
+  const feedsBySeries = new Map<string, FeedResult>();
   const skipLog: Array<Record<string, unknown>> = [];
   const allSeriesIds = [...PROFILE_SERIES.map(([id]) => id), SCENARIO_SERIES[0]];
 
   for (const seriesId of allSeriesIds) {
     const metadataGames = gameMetadata.bySeries.get(seriesId)!;
     const teamIds = new Set(metadataGames[0].teams);
-    const feed = await streamDraftFeed(seriesId, teamIds);
+    const feed = await streamDraftFeed(seriesId, teamIds, metadataGames);
     const resolved = resolveSeriesActions(seriesId, metadataGames, feed);
+    feedsBySeries.set(seriesId, feed);
     for (const [gameId, actions] of resolved.actionsByGame) actionsByGame.set(gameId, actions);
     skipLog.push(...resolved.skipLog);
   }
@@ -618,19 +977,17 @@ async function buildFixture(): Promise<void> {
   for (const [seriesId] of PROFILE_SERIES) {
     for (const game of gameMetadata.bySeries.get(seriesId)!) {
       const actions = actionsByGame.get(game.id)!;
+      const feed = feedsBySeries.get(seriesId)!;
+      const enriched = gameEnrichment(game, actions, feed, rosterIndex, roleFile.champions);
       profileGames.push({
         seriesId,
+        gameId: game.id,
         gameNumber: game.number,
         teams: game.teams,
         sides: game.sides,
         winnerTeamId: game.winnerTeamId,
         patch: game.patch,
-        picks: actions.filter((action) => action.type === 'pick').map((action) => ({
-          teamId: action.drafterId,
-          side: game.sides[action.drafterId],
-          character: action.character,
-          slot: action.slot,
-        })),
+        ...enriched,
       });
       for (const action of actions) {
         if (action.drafterId !== PROFILE_TEAM_ID) continue;
@@ -682,7 +1039,7 @@ async function buildFixture(): Promise<void> {
       scenarioExcluded: true,
     },
   };
-  if (fixture.profile.seriesIds.includes(fixture.scenario.seriesId)) {
+  if (fixture.profile.seriesIds.some((seriesId: string) => seriesId === fixture.scenario.seriesId)) {
     throw new Error('Held-out scenario series leaked into profile.seriesIds.');
   }
 
@@ -691,7 +1048,7 @@ async function buildFixture(): Promise<void> {
     return;
   }
 
-  const contents = `${JSON.stringify(fixture, null, 2)}\n`;
+  const contents = `${JSON.stringify(fixture)}\n`;
   if (Buffer.byteLength(contents, 'utf8') >= 500 * 1024) {
     throw new Error(`Derived fixture is ${Buffer.byteLength(contents, 'utf8')} bytes; maximum is below 500 KB.`);
   }
