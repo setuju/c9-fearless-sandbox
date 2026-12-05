@@ -11,6 +11,6 @@
     "test:vercel": "node --test tests/vercel.test.mjs tests/items.test.mjs tests/teamItems.test.mjs tests/draftEngine.test.mjs tests/counterEngine.test.mjs tests/simulatorSession.test.mjs tests/simulatorUI.test.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   }
 }

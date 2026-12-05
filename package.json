@@ -5,11 +5,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "sandbox-index": "tsx scripts/build-sandbox-index.ts"
+    "dev": "cd c9-fearless-sandbox && node server.mjs",
+    "start": "cd c9-fearless-sandbox && node server.mjs",
+    "test": "cd c9-fearless-sandbox && npm test",
+    "test:vercel": "cd c9-fearless-sandbox && npm run test:vercel",
+    "test:fixture": "vitest run tests/multi-series-fixture.test.ts",
+    "build:fixture": "cd c9-fearless-sandbox && npm run build:fixture"
   },
   "dependencies": {},
   "devDependencies": {
