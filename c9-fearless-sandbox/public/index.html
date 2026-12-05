@@ -73,18 +73,16 @@
               <span>Recorded game</span>
               <select id="game-select" disabled></select>
             </label>
-            <label class="field">
-              <span>Your training side</span>
-              <select id="side-select">
-                <option value="1">Side A</option>
-                <option value="2">Side B</option>
-              </select>
-            </label>
             <button id="start-button" class="button button-primary" type="button" disabled>Enter the room <span aria-hidden="true">→</span></button>
           </div>
           <p class="microcopy">Team identities are anonymized. Your side’s recorded actions appear as public context; forecast the hidden side before each reveal.</p>
           <p id="setup-error" class="error-message" role="alert" hidden></p>
         </section>
+
+        <p class="microcopy matchup-line" id="matchup-line">
+          <strong>You:</strong> <span id="coach-team">—</span> ·
+          <strong>Preparing against:</strong> <span id="hidden-team">—</span>
+        </p>
 
         <section id="play-view" class="play-view" hidden>
           <div class="match-header panel">

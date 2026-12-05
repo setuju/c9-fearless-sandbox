@@ -2,7 +2,8 @@ const elements = {
   setup: document.querySelector("#setup-view"),
   play: document.querySelector("#play-view"),
   gameSelect: document.querySelector("#game-select"),
-  sideSelect: document.querySelector("#side-select"),
+  coachTeam: document.querySelector("#coach-team"),
+  hiddenTeam: document.querySelector("#hidden-team"),
   gameCount: document.querySelector("#game-count"),
   startButton: document.querySelector("#start-button"),
   newRunButton: document.querySelector("#new-run-button"),
@@ -54,6 +55,7 @@ const elements = {
 
 let games = [];
 let session = null;
+let profileData = null;
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -98,6 +100,7 @@ async function loadProfile() {
 }
 
 function renderProfile(data) {
+  profileData = data;
   const { profile, summary } = data;
   elements.profileTitle.textContent = profile.teamName;
   elements.profileState.textContent = `${summary.seriesCount} prior series`;
@@ -109,8 +112,17 @@ function renderProfile(data) {
     : `${Math.round(summary.averageComfortShrinkage * 100)}%`;
   renderRoleSummary(elements.profilePicks, summary.picksByRole, "picks");
   renderRoleSummary(elements.profileBans, summary.bansByRole, "bans");
+  renderMatchup();
   elements.profileContent.hidden = false;
   elements.profileError.hidden = true;
+}
+
+function renderMatchup(currentSession = session) {
+  const coachTeamIndex = currentSession?.teams?.indexOf(currentSession.coachTeamId) ?? -1;
+  elements.coachTeam.textContent = coachTeamIndex >= 0
+    ? `Side ${String.fromCharCode(65 + coachTeamIndex)}`
+    : "—";
+  elements.hiddenTeam.textContent = profileData?.profile?.teamName ?? "—";
 }
 
 function renderRoleSummary(container, byRole, actionName) {
@@ -153,9 +165,9 @@ async function startRun() {
       method: "POST",
       body: JSON.stringify({
         gameNumber: Number(elements.gameSelect.value),
-        coachSide: Number(elements.sideSelect.value),
       }),
     });
+    renderMatchup(session);
     elements.setup.hidden = true;
     elements.play.hidden = false;
     elements.seriesId.textContent = session.seriesId;

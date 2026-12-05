@@ -7,7 +7,7 @@ import { createSession, submitForecast, toPublicSession } from "../src/session.m
 const dataset = await loadDataset(new URL("../src/fixture-multi.json", import.meta.url));
 
 test("forecast attempts retain detailed components and the completed debrief covers every call", async () => {
-  const session = createSession(dataset, 1, 1);
+  const session = createSession(dataset, 1);
   const initial = toPublicSession(session);
   const missingNames = new Set(["role", "archetype", "slot"]);
 

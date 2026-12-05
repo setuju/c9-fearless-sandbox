@@ -30,7 +30,7 @@ export function handleApiRequest(method, pathname, body, dataset) {
       if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
       return {
         status: 201,
-        payload: toPublicSession(createSession(dataset, body?.gameNumber, body?.coachSide)),
+        payload: toPublicSession(createSession(dataset, body?.gameNumber)),
       };
     }
 

@@ -56,7 +56,7 @@ After approval, transform the single-series Coach Stress-Test Sandbox into a rep
 - Write canonical output to parent `data/fixture-multi.json`; also generate/copy the checked-in runtime fixture and role map under `c9-fearless-sandbox/src/` so Vercel functions do not import files outside their root. Update Vercel `includeFiles` for those runtime JSON assets. The fixture builder must assert that the holdout is absent from `profile.seriesIds`, every profile date precedes the holdout, both series sets are valid, and output remains below 500 KB. If any feed fails to decompress or parse, stop with the exact series ID/path and error; never skip it.
 
 ### Scoring, profile aggregation, and UI/API flow
-- Load the app-local champion-role map once when `src/data.mjs` loads the multi-series dataset; pass it to session scoring. In `src/session.mjs`, retain and return the existing `scoreForecast()` record and add `attempt.detailed = scoreForecastDetailed(actual, forecast, championRoles)`. Keep the stateless token reconstruction path in `restoreSession()` compatible so earlier forecasts are re-scored consistently.
+- Load the app-local champion-role map once when `src/data.mjs` loads the multi-series dataset; pass it to session scoring. In `src/session.mjs`, retain and return the existing `scoreForecast()` record and add `attempt.detailed = scoreForecastDetailed(actual, forecast, championRoles)`. Keep stateless token reconstruction compatible so earlier forecasts are re-scored consistently; the profile team must remain the hidden opponent and token version 2 stores `coachTeamId` rather than a user-selected side.
 - Preserve `src/scoring.mjs` weights and missing-data renormalization. The debrief exposes component values (`action`, `role`, `archetype`, `slot`), detailed total, coverage, and missing names. The current replay exposes its slot; label it as replay-position agreement rather than learned predictive signal, and keep the sample/missing-data limitations visible.
 - Aggregate profile picks and bans by role from the eight profile series using `data/champion-roles.json`; order ties deterministically. Define the user-selected average comfort shrinkage as average sample unreliability across observed champion-role profile counts: `1 − n/(n+3)` (three-observation prior mass); show it as a descriptive profile confidence proxy, not a scoring component or player-level comfort claim.
 - Add a profile-only `GET /api/profile` response. Implement it for both local `src/api.mjs`/`src/server.mjs` and Vercel `api/profile.mjs`/`src/vercel-function.mjs`; return the profile and derived summaries only, never scenario actions. Keep API handling patterns and response headers consistent with existing routes.
@@ -114,17 +114,18 @@ The test suite covers profile isolation, role coverage, detailed attempts, and t
 - Add the app `build:fixture` command and extend `vercel.json` to bundle app-local fixture and champion-role assets.
 - Run `npm test`, `npm run test:vercel`, local HTTP smoke checks, and Vercel build/dev checks with the app as Root Directory; commit these test/config changes only after they pass.
 
-### * Step 5: Document and correct Vercel deployment settings
+### ✓ Step 5: Document and correct Vercel deployment settings
 >The READMEs document multi-series operation and Vercel no longer invokes a Vite build from a directory without an HTML entry point.
 
 - Update root/app README files with selected series, fixture build command, the profile/forecast/debrief modes, data/license boundaries, and verification instructions.
 - Record Vercel Root Directory `c9-fearless-sandbox`, `framework: null`/Other, and the need to clear an inherited `tsc && vite build` command; preserve the app’s existing public assets and serverless functions.
 - Commit only relevant documentation/configuration and the approved plan artifact; retain unrelated user changes and restricted datasets outside commits.
 
-###   Step 6: Prepare truthful hackathon submission materials
+### * Step 6: Prepare truthful hackathon submission materials
 >The demo script, Devpost draft, and AI-workflow story describe the implemented app and verifiable work without inventing tool usage or outcomes.
 
 - Write `docs/06-DEMO-SCRIPT.md` as a 2:50 five-segment walkthrough: hidden scenario, three forecasts, detailed score, held-out exclusion, and JetBrains evidence.
 - Write `docs/07-DEVPOST-SUBMISSION.md` with the project description, methodology/coverage explanation, actual JetBrains tools used, and a YouTube-link placeholder.
 - Write `docs/08-AI-WORKFLOW-STORY.md` with at least three accepted concrete diffs, rejected ideas and reasons, and a reference to the multi-series plan/session evidence; claim Air/WebStorm/IntelliJ only if actually used.
+- Before submission writing, remove the coach-side selector and derive the coach team as the non-profile team; reject explicit selection of the profiled opponent, update the stateless token to version 2, and test that the hidden side always matches the profile.
 - Run documentation/path checks and commit the submission documents; push the implementation commits only after approval and verified tests.

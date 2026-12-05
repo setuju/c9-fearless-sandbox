@@ -21,20 +21,46 @@ export function scoreForecast(actual, forecast) {
   };
 }
 
-export function createSession(dataset, gameNumber, coachSide = 1) {
+export function createSession(dataset, gameNumber, options = {}) {
   const game = dataset.games.find((candidate) => candidate.number === Number(gameNumber));
   if (!game) {
     throw new Error("Choose a game in this snapshot.");
   }
-  if (![1, 2].includes(Number(coachSide))) {
-    throw new Error("Choose Side A or Side B for your training side.");
+
+  const profiledTeamId = dataset.profile?.teamId ?? null;
+  let coachTeamId;
+  if (profiledTeamId && !dataset.teams.includes(profiledTeamId)) {
+    throw new Error("Profiled opponent is not in the scenario teams.");
+  }
+
+  if (options?.coachTeamId) {
+    coachTeamId = String(options.coachTeamId);
+    if (!dataset.teams.includes(coachTeamId)) {
+      throw new Error("Coach team is not present in this fixture.");
+    }
+    if (profiledTeamId && coachTeamId === profiledTeamId) {
+      throw new Error("Coach team cannot be the profiled opponent.");
+    }
+  } else if (profiledTeamId) {
+    coachTeamId = dataset.teams.find((teamId) => teamId !== profiledTeamId);
+    if (!coachTeamId) {
+      throw new Error("Profiled opponent is not in the scenario teams.");
+    }
+  } else {
+    throw new Error("Dataset has no profiled opponent; cannot derive the coach team.");
+  }
+
+  const hiddenTeamId = dataset.teams.find((teamId) => teamId !== coachTeamId);
+  if (!hiddenTeamId || (profiledTeamId && hiddenTeamId !== profiledTeamId)) {
+    throw new Error("The hidden opponent must match the profile team.");
   }
 
   const session = {
     gameNumber: game.number,
     seriesId: dataset.seriesId,
-    coachSide: Number(coachSide),
-    coachTeamId: dataset.teams[Number(coachSide) - 1],
+    teams: [...dataset.teams],
+    coachTeamId,
+    hiddenTeamId,
     championRoles: dataset.championRoles ?? {},
     actions: game.actions,
     cursor: 0,
@@ -59,11 +85,11 @@ export function restoreSession(dataset, token) {
     throw new Error("This draft run is invalid. Start a new run.");
   }
 
-  if (state?.version !== 1 || !Array.isArray(state.forecasts)) {
+  if (state?.version !== 2 || typeof state.coachTeamId !== "string" || !Array.isArray(state.forecasts)) {
     throw new Error("This draft run is invalid. Start a new run.");
   }
 
-  const session = createSession(dataset, state.gameNumber, state.coachSide);
+  const session = createSession(dataset, state.gameNumber, { coachTeamId: state.coachTeamId });
   const opponentTurns = session.actions.filter(
     (action) => action.drafterId !== session.coachTeamId,
   ).length;
@@ -134,13 +160,16 @@ export function toPublicSession(session) {
 
   return {
     sessionId: Buffer.from(JSON.stringify({
-      version: 1,
+      version: 2,
       gameNumber: session.gameNumber,
-      coachSide: session.coachSide,
+      coachTeamId: session.coachTeamId,
       forecasts: session.attempts.map((attempt) => attempt.forecast),
     })).toString("base64url"),
     seriesId: session.seriesId,
     gameNumber: session.gameNumber,
+    teams: [...session.teams],
+    coachTeamId: session.coachTeamId,
+    hiddenTeamId: session.hiddenTeamId,
     opponentTurns: totalOpponentTurns,
     events: session.events.map((event) => ({ ...event })),
     attempts: session.attempts.map((attempt) => ({ ...attempt })),

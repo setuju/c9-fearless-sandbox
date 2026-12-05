@@ -24,10 +24,10 @@ test("Vercel functions keep each upcoming action hidden across stateless request
 
   const startResponse = await sessionsFunction.fetch(post("https://example.test/api/sessions", {
     gameNumber: 1,
-    coachSide: 1,
   }));
   assert.equal(startResponse.status, 201);
   const start = await startResponse.json();
+  assert.equal(start.hiddenTeamId, dataset.profile.teamId);
   const firstAction = dataset.games[0].actions.find((action) => action.slot === start.turn.slot);
   assert.ok(firstAction);
   assert.doesNotMatch(JSON.stringify(start), new RegExp(firstAction.character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

@@ -24,6 +24,20 @@ test("multi-series normalization accepts team IDs and normalized scenario games"
   assert.equal(Object.keys(multiDataset.championRoles).length > 0, true);
 });
 
+test("session derives the coach as the team opposite the profiled hidden opponent", () => {
+  const session = createSession(multiDataset, 1);
+  assert.equal(session.hiddenTeamId, multiDataset.profile.teamId);
+  assert.notEqual(session.coachTeamId, multiDataset.profile.teamId);
+  assert.equal(toPublicSession(session).hiddenTeamId, multiDataset.profile.teamId);
+});
+
+test("session rejects an explicit coach team that is the profiled opponent", () => {
+  assert.throws(
+    () => createSession(multiDataset, 1, { coachTeamId: multiDataset.profile.teamId }),
+    /cannot be the profiled opponent/,
+  );
+});
+
 test("invalid team and action data are rejected", () => {
   assert.throws(() => normalizeDataset({ teams: [], games: [] }), /exactly two distinct teams/);
   assert.throws(() => normalizeDataset({
@@ -50,10 +64,14 @@ test("forecast scoring is deterministic, case-insensitive, and component-auditab
 });
 
 test("the upcoming opponent action is absent until the forecast is submitted", () => {
-  const session = createSession(dataset, 1, 1);
+  const session = createSession(dataset, 1, { coachTeamId: dataset.teams[0] });
   const before = toPublicSession(session);
 
   assert.equal(before.turn.slot, 2);
+  const tokenState = JSON.parse(Buffer.from(before.sessionId, "base64url").toString("utf8"));
+  assert.equal(tokenState.version, 2);
+  assert.equal(tokenState.coachTeamId, session.coachTeamId);
+  assert.equal("coachSide" in tokenState, false);
   assert.equal(before.events[0].character, "Ashe");
   assert.doesNotMatch(JSON.stringify(before), /Kalista/);
 
@@ -78,7 +96,7 @@ test("the upcoming opponent action is absent until the forecast is submitted", (
 });
 
 test("detailed score renormalizes when champion role data is absent", () => {
-  const session = createSession({ ...dataset, championRoles: {} }, 1, 1);
+  const session = createSession({ ...dataset, championRoles: {} }, 1, { coachTeamId: dataset.teams[0] });
   const start = toPublicSession(session);
   const after = submitForecast(session, { type: "ban", character: "Kalista" });
 
@@ -102,7 +120,7 @@ test("detailed score renormalizes when champion role data is absent", () => {
 });
 
 test("a run forecasts only the other side and completes with a bounded average", () => {
-  const session = createSession(dataset, 1, 1, "completion-test");
+  const session = createSession(dataset, 1, { coachTeamId: dataset.teams[0] });
   let state = toPublicSession(session);
   while (!state.finished) {
     state = submitForecast(session, { type: "ban", character: "not the recorded character" });
@@ -118,7 +136,7 @@ let server;
 let baseUrl;
 
 before(async () => {
-  server = createSandboxServer(dataset);
+  server = createSandboxServer(multiDataset);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -130,24 +148,26 @@ after(async () => {
 test("HTTP API keeps the current opponent action server-side until commit", async () => {
   const gamesResponse = await fetch(`${baseUrl}/api/games`);
   const games = await gamesResponse.json();
-  assert.equal(games.gameCount, 3);
-  assert.equal(JSON.stringify(games).includes("Kalista"), false);
+  assert.equal(games.gameCount, 2);
+  assert.equal("actions" in games, false);
 
   const startResponse = await fetch(`${baseUrl}/api/sessions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ gameNumber: 1, coachSide: 1 }),
+    body: JSON.stringify({ gameNumber: 1 }),
   });
   const start = await startResponse.json();
-  assert.equal(start.turn.slot, 2);
-  assert.equal(JSON.stringify(start).includes("Kalista"), false);
+  assert.equal(start.hiddenTeamId, multiDataset.profile.teamId);
+  const actual = multiDataset.games[0].actions.find((action) => action.slot === start.turn.slot);
+  assert.ok(actual);
+  assert.equal(JSON.stringify(start).includes(actual.character), false);
 
   const forecastResponse = await fetch(`${baseUrl}/api/forecast`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sessionId: start.sessionId, type: "ban", character: "Kalista" }),
+    body: JSON.stringify({ sessionId: start.sessionId, type: actual.type, character: actual.character }),
   });
   const reveal = await forecastResponse.json();
-  assert.equal(reveal.lastReveal.actual.character, "Kalista");
+  assert.equal(reveal.lastReveal.actual.character, actual.character);
   assert.equal(reveal.lastReveal.score.total, 100);
 });
