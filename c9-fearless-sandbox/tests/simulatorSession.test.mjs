@@ -4,8 +4,10 @@ import {
   applySimulatorAction,
   createSimulatorSession,
   restoreSimulatorSession,
+  toPublicSimulatorSession,
 } from "../src/simulatorSession.mjs";
 import { DRAFT_SEQUENCE } from "../src/draftEngine.mjs";
+import { buildPostDraftAnalysis } from "../src/draftAnalytics.mjs";
 
 const championCatalog = Object.fromEntries([
   ["Aatrox", ["TOP"]], ["Ahri", ["MID"]], ["Alistar", ["SUPPORT"]], ["Aphelios", ["BOT"]],
@@ -37,7 +39,7 @@ function nextAction(session, championName) {
   };
 }
 
-test("user action advances the draft and automatically resolves the AI response", () => {
+test("user action advances the draft and automatically resolves the GameMaster response", () => {
   const session = createSimulatorSession({ userSide: "blue", championCatalog });
   assert.equal(session.cursor, 0);
   const updated = applySimulatorAction(session, nextAction(session, "Ahri"), { championCatalog });
@@ -47,7 +49,7 @@ test("user action advances the draft and automatically resolves the AI response"
   assert.equal(updated.actions[1].type, "ban");
 });
 
-test("AI responses follow the prescribed sequence during the opening six user actions", () => {
+test("GameMaster responses follow the prescribed sequence during the opening six user actions", () => {
   let session = createSimulatorSession({ userSide: "blue", championCatalog });
   for (let userActions = 0; userActions < 6; userActions += 1) {
     const candidate = Object.keys(championCatalog).find((name) => (
@@ -111,4 +113,114 @@ test("a complete draft finishes after exactly twenty sequence actions and surviv
   const restored = restoreSimulatorSession(session.sessionId, championCatalog);
   assert.equal(restored.finished, true);
   assert.equal(restored.actions.length, 20);
+});
+
+test("GameMaster mode resolves its scheduled turns and labels the partner explicitly", () => {
+  const session = createSimulatorSession({ userSide: "red", mode: "gamemaster", championCatalog });
+  assert.equal(session.mode, "gamemaster");
+  assert.equal(session.gameMasterSide, "blue");
+  assert.equal(session.cursor, 1);
+  assert.equal(session.actions[0].side, "blue");
+  assert.equal(toPublicSimulatorSession(session, championCatalog).modeLabel, "GameMaster");
+  const restored = restoreSimulatorSession(session.sessionId, championCatalog);
+  assert.equal(restored.mode, "gamemaster");
+  assert.equal(restored.gameMasterSide, "blue");
+});
+
+test("Manual Draftpick mode records one exact scheduled action without automatic turns", () => {
+  let session = createSimulatorSession({ userSide: "blue", mode: "manual", championCatalog });
+  assert.equal(session.cursor, 0);
+  assert.equal(toPublicSimulatorSession(session, championCatalog).modeLabel, "Manual Draftpick");
+  assert.throws(
+    () => applySimulatorAction(session, { actionType: "ban", championName: "Ahri", side: "red" }, { championCatalog }),
+    /out of turn|Blue.*turn/i,
+  );
+  session = applySimulatorAction(session, { actionType: "ban", championName: "Ahri", side: "blue" }, { championCatalog });
+  assert.equal(session.cursor, 1);
+  assert.equal(session.actions.length, 1);
+  assert.equal(session.turn.side, "red");
+  session = applySimulatorAction(session, { actionType: "ban", championName: "Aatrox", side: "red" }, { championCatalog });
+  assert.equal(session.cursor, 2);
+  assert.deepEqual(session.actions.map(({ side }) => side), ["blue", "red"]);
+  const restored = restoreSimulatorSession(session.sessionId, championCatalog);
+  assert.equal(restored.mode, "manual");
+  assert.equal(restored.cursor, 2);
+});
+
+test("Manual Draftpick mode rejects duplicate champions and duplicate role assignment", () => {
+  let session = createSimulatorSession({ userSide: "blue", mode: "manual", championCatalog });
+  for (const [index, champion] of ["Ahri", "Aatrox", "Alistar", "Aphelios", "Ashe", "Azir"].entries()) {
+    const step = session.turn;
+    session = applySimulatorAction(session, {
+      actionType: step.action,
+      championName: champion,
+      side: step.side,
+      ...(step.role ? { role: step.role } : {}),
+    }, { championCatalog });
+    assert.equal(session.actions[index].step, index);
+  }
+  session = applySimulatorAction(session, { actionType: "pick", championName: "Bard", side: "blue", role: "TOP" }, { championCatalog });
+  assert.throws(
+    () => applySimulatorAction(session, { actionType: "pick", championName: "Braum", side: "blue", role: "JUNGLE" }, { championCatalog }),
+    /out of turn/i,
+  );
+  session = applySimulatorAction(session, { actionType: "pick", championName: "Braum", side: "red", role: "JUNGLE" }, { championCatalog });
+  session = applySimulatorAction(session, { actionType: "pick", championName: "Caitlyn", side: "red", role: "MID" }, { championCatalog });
+  assert.throws(
+    () => applySimulatorAction(session, { actionType: "pick", championName: "Camille", side: "blue", role: "TOP" }, { championCatalog }),
+    /already filled/,
+  );
+  assert.throws(
+    () => applySimulatorAction(session, { actionType: "pick", championName: "Ahri", side: "blue", role: "BOT" }, { championCatalog }),
+    /unavailable/,
+  );
+});
+
+test("post-draft analysis is absent until completion and deterministic when complete", () => {
+  let session = createSimulatorSession({ userSide: "blue", mode: "manual", championCatalog });
+  assert.deepEqual(buildPostDraftAnalysis(session, championCatalog, {}), { finished: false });
+  while (!session.finished) {
+    const step = session.turn;
+    const champion = Object.keys(championCatalog).find((name) => !session.actions.some((action) => action.champion === name));
+    session = applySimulatorAction(session, {
+      actionType: step.action,
+      championName: champion,
+      side: step.side,
+      ...(step.role ? { role: step.role } : {}),
+    }, { championCatalog });
+  }
+  const first = buildPostDraftAnalysis(session, championCatalog, {});
+  const second = buildPostDraftAnalysis(session, championCatalog, {});
+  assert.deepEqual(first, second);
+  assert.equal(first.finished, true);
+  for (const metric of ["draftWinPct", "fullItemWinPct", "gankingWinPct"]) {
+    assert.equal(Number.isFinite(first[metric]), true);
+    assert.ok(first[metric] >= 0 && first[metric] <= 100);
+  }
+  assert.ok(first.tipsAndTricks.length > 0);
+  assert.ok(first.gameAnalysis.length > 0);
+  assert.ok(first.coachesCorner.draftMessages.length > 0);
+  assert.ok(first.coachesCorner.itemAdvice.length > 0);
+  assert.ok(first.coachesCorner.gankingGuide.length > 0);
+  assert.ok(first.coachesCorner.enemyDraftCounterplay.length > 0);
+  assert.ok(first.coachesCorner.minionMonsterGuide.minions.length > 0);
+  assert.ok(first.coachesCorner.minionMonsterGuide.monsters.length > 0);
+  assert.ok(first.coachesCorner.gameplayEscort.alternative.length > 0);
+  assert.ok(first.coachesCorner.gameplayEscort.itemContext.includes("actual purchases and timing are unavailable"));
+  assert.ok(first.coachesCorner.gameplayEscort.stateBoundary.length > 0);
+  assert.ok(first.methodology.length > 0);
+  assert.ok(first.limitations.length > 0);
+  assert.match(first.methodology, /threat.*team-synergy/i);
+  for (const factor of ["roleCoverage", "frontlineCoverage", "engageSetup", "damageBalance", "laneCounter", "threatFit", "archetypeSynergy", "roleWeightedCounterFit"]) {
+    assert.ok(first.projectionsBySide.blue.draftFactors[factor] >= 0);
+    assert.ok(first.projectionsBySide.blue.draftFactors[factor] <= 1);
+  }
+  for (const factor of ["coreCoverage", "scalingFit", "enemyThreatCoverage", "teamSynergyCoverage", "buildCoherence"]) {
+    assert.ok(first.projectionsBySide.blue.itemFactors[factor] >= 0);
+    assert.ok(first.projectionsBySide.blue.itemFactors[factor] <= 1);
+  }
+  const fallback = buildPostDraftAnalysis(session, {}, {}, { itemCatalogAvailable: false });
+  assert.equal(fallback.dataLimitations.itemCatalogAvailable, false);
+  assert.ok(fallback.limitations.some((limitation) => /Uncurated champion metadata/.test(limitation)));
+  assert.ok(Number.isFinite(fallback.draftWinPct));
 });

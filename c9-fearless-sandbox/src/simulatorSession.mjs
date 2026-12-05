@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { recommendItemsForChampion } from "./itemRecommender.mjs";
 import { scoreCounterCandidate } from "./counterEngine.mjs";
+import { buildPostDraftAnalysis } from "./draftAnalytics.mjs";
 import {
   DRAFT_SEQUENCE,
   ROLES,
@@ -12,7 +13,15 @@ import {
 
 const require = createRequire(import.meta.url);
 const defaultChampionCatalog = getSimulatorPickProfiles(require("./champion-roles.json").champions);
-const SESSION_VERSION = 1;
+const defaultEnrichedFixture = require("./fixture-multi.json");
+const SESSION_VERSION = 2;
+
+function normalizedMode(mode) {
+  const value = String(mode ?? "gamemaster").toLocaleLowerCase("en-US").replace(/[^a-z]/g, "");
+  if (["manual", "manualdraftpick"].includes(value)) return "manual";
+  if (["gamemaster", "ai", "automatic"].includes(value)) return "gamemaster";
+  throw sessionError("Choose GameMaster or Manual Draftpick mode.");
+}
 
 function sessionError(message, status = 400) {
   const error = new Error(message);
@@ -34,6 +43,7 @@ function tokenFor(session) {
     version: SESSION_VERSION,
     id: session.id,
     userSide: session.userSide,
+    mode: session.mode,
     actions: session.actions,
   };
   return Buffer.from(JSON.stringify(state)).toString("base64url");
@@ -41,7 +51,10 @@ function tokenFor(session) {
 
 function tokenState(session) {
   session.finished = session.cursor >= DRAFT_SEQUENCE.length;
-  session.aiSide = session.userSide === "blue" ? "red" : "blue";
+  session.gameMasterSide = session.mode === "gamemaster"
+    ? session.userSide === "blue" ? "red" : "blue"
+    : null;
+  session.aiSide = session.gameMasterSide;
   session.turn = DRAFT_SEQUENCE[session.cursor] ?? null;
   session.blueBans = session.actions.filter((action) => action.type === "ban" && action.side === "blue");
   session.redBans = session.actions.filter((action) => action.type === "ban" && action.side === "red");
@@ -52,7 +65,7 @@ function tokenState(session) {
 }
 
 function validateTokenState(state, championCatalog) {
-  if (state?.version !== SESSION_VERSION || typeof state.id !== "string"
+  if (![1, SESSION_VERSION].includes(state?.version) || typeof state.id !== "string"
     || !["blue", "red"].includes(state.userSide) || !Array.isArray(state.actions)
     || state.actions.length > DRAFT_SEQUENCE.length) {
     throw sessionError("Draft session is invalid or expired.");
@@ -83,7 +96,7 @@ function validateTokenState(state, championCatalog) {
   return tokenState({
     id: state.id,
     userSide: state.userSide,
-    aiSide: state.userSide === "blue" ? "red" : "blue",
+    mode: state.version === 1 ? "gamemaster" : normalizedMode(state.mode),
     actions: state.actions,
     cursor: state.actions.length,
   });
@@ -96,7 +109,9 @@ export function restoreSimulatorSession(sessionId, championCatalog = defaultCham
   try {
     const state = JSON.parse(Buffer.from(sessionId, "base64url").toString("utf8"));
     const session = validateTokenState(state, championCatalog);
-    if (session.sessionId !== sessionId) throw sessionError("Draft session token is malformed.");
+    if (state.version === SESSION_VERSION && session.sessionId !== sessionId) {
+      throw sessionError("Draft session token is malformed.");
+    }
     return session;
   } catch (error) {
     if (Number.isInteger(error.status)) throw error;
@@ -139,10 +154,10 @@ function scoreCandidates({ session, side, role, championCatalog, itemCatalog }) 
   }));
 }
 
-function chooseAiAction(session, championCatalog, itemCatalog) {
+function chooseGameMasterAction(session, championCatalog, itemCatalog) {
   const step = DRAFT_SEQUENCE[session.cursor];
   const candidates = getAvailableChampions(session, championCatalog);
-  if (!candidates.length) throw sessionError("No available champions remain for the AI action.");
+  if (!candidates.length) throw sessionError("No available champions remain for the GameMaster action.");
 
   if (step.action === "pick") {
     const choice = chooseBest(scoreCandidates({
@@ -196,44 +211,51 @@ function recordAction(session, step, champion, role, reason = null) {
     champion,
     role,
     reason,
+    controller: session.mode === "manual"
+      ? "Manual Draftpick"
+      : step.side === session.gameMasterSide ? "GameMaster" : "Coach",
   });
   session.cursor += 1;
   tokenState(session);
 }
 
-export function resolveAiTurns(session, championCatalog = defaultChampionCatalog, itemCatalog = {}) {
+export function resolveGameMasterTurns(session, championCatalog = defaultChampionCatalog, itemCatalog = {}) {
   tokenState(session);
-  while (session.turn && session.turn.side === session.aiSide) {
+  while (session.mode === "gamemaster" && session.turn && session.turn.side === session.gameMasterSide) {
     const step = session.turn;
-    const choice = chooseAiAction(session, championCatalog, itemCatalog);
+    const choice = chooseGameMasterAction(session, championCatalog, itemCatalog);
     recordAction(session, step, choice.champion, choice.role, choice.reason);
   }
   return tokenState(session);
 }
 
+export const resolveAiTurns = resolveGameMasterTurns;
+
 export function createSimulatorSession(options = {}) {
   const userSide = options.userSide ?? "blue";
   if (!["blue", "red"].includes(userSide)) throw sessionError("Choose blue or red as your side.");
+  const mode = normalizedMode(options.mode);
   const championCatalog = options.championCatalog ?? defaultChampionCatalog;
   const session = tokenState({
     id: randomUUID(),
     userSide,
-    aiSide: userSide === "blue" ? "red" : "blue",
+    mode,
     actions: [],
     cursor: 0,
   });
-  return resolveAiTurns(session, championCatalog, options.itemCatalog ?? {});
+  return resolveGameMasterTurns(session, championCatalog, options.itemCatalog ?? {});
 }
 
 function applyRoleChange(session, action, championCatalog) {
   const champion = canonicalChampionName(championCatalog, action.championName);
   const role = String(action.role ?? "").toLocaleUpperCase("en-US");
   if (!champion || !ROLES.includes(role)) throw sessionError("Choose a known champion and valid role.");
+  const side = session.mode === "manual" ? action.side ?? session.turn?.side ?? session.userSide : session.userSide;
   const pick = session.actions.find((entry) => entry.type === "pick"
-    && entry.side === session.userSide && entry.champion === champion);
+    && entry.side === side && entry.champion === champion);
   if (!pick) throw sessionError("Only your own locked picks can be reassigned.");
   const occupied = session.actions.find((entry) => entry !== pick && entry.type === "pick"
-    && entry.side === session.userSide && entry.role === role);
+    && entry.side === side && entry.role === role);
   if (occupied) occupied.role = pick.role;
   pick.role = role;
 }
@@ -243,12 +265,17 @@ export function applySimulatorAction(session, action = {}, options = {}) {
   const itemCatalog = options.itemCatalog ?? {};
   if (action.actionType === "role") {
     applyRoleChange(session, action, championCatalog);
-    return resolveAiTurns(session, championCatalog, itemCatalog);
+    return resolveGameMasterTurns(session, championCatalog, itemCatalog);
   }
 
   const step = DRAFT_SEQUENCE[session.cursor];
   if (!step) throw sessionError("This draft is already complete.");
-  if (step.side !== session.userSide) throw sessionError("Wait for the AI to complete its turn.");
+  if (session.mode === "gamemaster" && step.side !== session.userSide) {
+    throw sessionError("Wait for GameMaster to complete its turn.");
+  }
+  if (action.side && action.side !== step.side) {
+    throw sessionError(`This action is out of turn; ${step.side} acts next.`);
+  }
   if (action.actionType !== step.action) throw sessionError(`This turn requires a ${step.action}.`);
 
   const champion = canonicalChampionName(championCatalog, action.championName);
@@ -267,7 +294,7 @@ export function applySimulatorAction(session, action = {}, options = {}) {
   }
 
   recordAction(session, step, champion, role);
-  return resolveAiTurns(session, championCatalog, itemCatalog);
+  return resolveGameMasterTurns(session, championCatalog, itemCatalog);
 }
 
 function recommendationsForPick(session, pick, championCatalog, itemCatalog) {
@@ -295,15 +322,29 @@ export function toPublicSimulatorSession(session, championCatalog = defaultChamp
     cursor: current.cursor,
     sequence: DRAFT_SEQUENCE,
     userSide: current.userSide,
-    aiSide: current.aiSide,
+    mode: current.mode,
+    modeLabel: current.mode === "manual" ? "Manual Draftpick" : "GameMaster",
+    partnerLabel: current.mode === "manual" ? "Manual Draftpick" : "GameMaster",
+    gameMasterSide: current.gameMasterSide,
     blueBans: current.blueBans.map((action) => ({ ...action })),
     redBans: current.redBans.map((action) => ({ ...action })),
     bluePicks: current.bluePicks.map((pick) => recommendationsForPick(current, pick, championCatalog, itemCatalog)),
     redPicks: current.redPicks.map((pick) => recommendationsForPick(current, pick, championCatalog, itemCatalog)),
     actions: current.actions.map((action) => ({ ...action })),
-    turn: current.turn ? { ...current.turn, isUserTurn: current.turn.side === current.userSide } : null,
+    turn: current.turn ? {
+      ...current.turn,
+      isUserTurn: current.mode === "manual" || current.turn.side === current.userSide,
+      actorLabel: current.mode === "manual"
+        ? "Manual Draftpick"
+        : current.turn.side === current.gameMasterSide ? "GameMaster" : "Coach",
+    } : null,
     lastAction: current.actions.length ? { ...current.actions.at(-1) } : null,
     finished: current.finished,
+    postDraftAnalysis: buildPostDraftAnalysis(current, championCatalog, itemCatalog, {
+      itemCatalogAvailable: Object.keys(itemCatalog ?? {}).length > 0,
+      enrichedFixture: defaultEnrichedFixture,
+      opponentTeamId: defaultEnrichedFixture.profile?.teamId ?? null,
+    }),
     availableChampions: getAvailableChampions(current, championCatalog),
     limits: {
       comfort: "0.5 neutral baseline; player-level/high-elo pick-rate data is unavailable.",
