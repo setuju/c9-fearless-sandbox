@@ -58,6 +58,18 @@
           <span id="draft-progress" class="draft-progress">0 / 20</span>
         </section>
 
+        <div class="matchup-bar" id="matchup-bar" aria-live="polite">
+          <div class="matchup-side matchup-blue">
+            <span class="matchup-label">BLUE</span>
+            <div class="matchup-picks" id="matchup-blue-picks"></div>
+          </div>
+          <span class="matchup-vs" aria-hidden="true">VS</span>
+          <div class="matchup-side matchup-red">
+            <span class="matchup-label">RED</span>
+            <div class="matchup-picks" id="matchup-red-picks"></div>
+          </div>
+        </div>
+
         <section class="simulator-board" aria-label="Draft board">
           <article class="sim-team-card panel" aria-labelledby="blue-team-title">
             <div class="sim-team-heading blue-heading">

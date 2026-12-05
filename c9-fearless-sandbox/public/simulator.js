@@ -419,6 +419,10 @@ function renderGrid() {
     button.tabIndex = index === 0 ? 0 : -1;
     button.setAttribute("aria-label", `${champion.displayName}, ${(champion.roles ?? []).join(", ") || "role unspecified"}`);
     button.title = `${champion.displayName} · ${(champion.roles ?? []).join(", ")}`;
+    if (session?.turn?.action === "pick" && (champion.roles ?? []).includes(session.turn.role)) {
+      button.classList.add("is-suggested-role");
+      button.title += " · suggested role";
+    }
     button.append(iconElement(name, "champion-grid-icon"));
     const label = document.createElement("span");
     label.textContent = champion.displayName;
@@ -506,6 +510,25 @@ async function showPreview(name) {
   }
 }
 
+function renderMatchupBar() {
+  const blue = document.querySelector("#matchup-blue-picks");
+  const red = document.querySelector("#matchup-red-picks");
+  if (!blue || !red) return;
+  const fill = (container, side) => {
+    container.replaceChildren();
+    const picks = session?.[`${side}Picks`] ?? [];
+    for (const pick of picks) {
+      const img = document.createElement("img");
+      img.src = championCatalog[pick.champion]?.squareIconUrl ?? "";
+      img.alt = pick.champion;
+      img.title = `${pick.champion} · ${pick.role}`;
+      container.append(img);
+    }
+  };
+  fill(blue, "blue");
+  fill(red, "red");
+}
+
 function render() {
   renderTurn();
   renderTeam("blue");
@@ -520,6 +543,7 @@ function render() {
   elements.playBlue.disabled = busy || Boolean(session && !session.finished);
   elements.playRed.disabled = busy || Boolean(session && !session.finished);
   if (session?.finished) elements.summaryStatus.textContent = "Copy draft summary is ready.";
+  renderMatchupBar();
 }
 
 function buildDraftSummary() {
