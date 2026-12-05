@@ -5,111 +5,126 @@ sessionId: session-261204-105253-9f0u
 # Requirements
 
 ### Goal
-Recommend the highest-potential direction for the Cloud9 × JetBrains Hackathon 2026, Category 2, prepare the technical spec, then reconnoiter the workspace and available GRID data and build the Coach Stress-Test Sandbox application.
+After approval, transform the single-series Coach Stress-Test Sandbox into a reproducible multi-series training demo with an opponent profile built only from prior series, one held-out scenario, the existing four-component scorer in the live forecast flow, an end-of-run debrief, Vercel compatibility, and truthful submission materials. This is a plan only; do not edit application code or fetch/build the fixture before approval.
 
-### Rationale and scope
-- It addresses the Category 2 coaching/scouting audience with a distinct decision-training interaction, not another Fearless draft organizer. It offers a concrete, judge-visible product flow and a stronger originality story than another aggregate report.
-- The official rules weight technological implementation, design, potential impact, and idea quality equally; the Category 2 description permits coaching and analytics innovations. The Narrative Compiler is a viable fallback but its causal claims need stronger data validation; the AR Overlay is a Category 1 direction.
-- The spec will cover exact MVP data inputs, the interaction/scoring loop, JetBrains workflow, a sub-three-minute demo, and differentiation from Fearless Draft Room, C9 DraftForge, and DraftLab.
-- The approved spec is the basis for feature work. Reconcile the configured project root with the substantive parent repository before writing files; do not clone GRID or install dependencies without first checking current availability and state.
-
-### Acceptance criteria
-- A Markdown spec recommends one direction with a concise comparison grounded in the official judging criteria.
-- It identifies the MVP's local GRID files and event types, explains its scoring limits, and distinguishes confirmed repository facts from items requiring Phase 0 validation.
-- It describes a coherent demo and makes no unsupported claim that the system identifies the objectively optimal draft action.
-- The sample application is deployable and testable on Vercel from the configured project folder, with all runtime files/data available within the deployment boundary.
-- The requested GitHub delivery is limited to intended application/deployment files, authenticated as `setuju`, and pushed only after verification.
+### Dataset selection and acceptance criteria
+- Profile opponent: Karmine Corp, GRID team ID `53165`.
+- Use these eight chronological profile series from `lol/series.csv`: `2759614` (2025-01-18), `2759883` (2025-01-19), `2760297` (2025-01-20), `2748706` (2025-01-25), `2748710` (2025-01-26), `2748715` (2025-01-27), `2748721` (2025-02-01), and `2748724` (2025-02-02).
+- Hold out series `2765819` (2025-02-16, Karmine Corp vs Team Vitality). It contains the same team, is later than every profile series, and must not contribute to any profile aggregate.
+- The derived fixture must be under 500 KB; no `.zst`, `.jsonl`, `.parquet`, `.sqlite`, `.duckdb`, or `grid-starter/` data is committed. Profile card lists top three role-tagged Karmine Corp picks and bans per role, series/sample counts, and average sample-reliability shrinkage. The eight selected series have been checked against the curated role map and yield at least three distinct role-tagged champions per pick/ban role.
+- Preserve the current two-component `scoreForecast()` API and add the detailed score to each attempt. Show detailed total, components, coverage, and missing-component names, with the exact disclaimer: “This is a training proxy, not match-outcome correctness.”
+- Retain the current hidden-action contract across stateless Vercel requests; profile responses must not expose scenario draft actions before a forecast.
+- Keep all claims about GRID, AI/JetBrains tools, and deployment bounded to what was actually inspected, tested, and used. Keep unrelated/pre-existing Git changes out of commits; push only after explicit approval and successful verification.
+- Resolve the supplied Vercel build failure: the log invokes a TypeScript/Vite `npm run build` in a root with no root `index.html`, while this app’s page is `c9-fearless-sandbox/public/index.html`. Target the existing documented Vercel Root Directory `c9-fearless-sandbox`, framework preset `Other`/`null`, and no inherited Vite build-command override; do not fabricate an unrelated root `index.html`.
 
 # Technical Design
 
 ### Current implementation and references
-- `docs/00-MASTER-PLAN.md` names the Coach Stress-Test Sandbox as the Category 2 recommendation and lists the local GRID data rules and WebStorm toolchain.
-- `docs/01-STRESS-TEST-SANDBOX.md` describes the hidden-opponent training loop, picks/bans, scoring, and demo. Its scoring example needs tighter contracts: the score should be presented as historical-pattern consistency, not outcome correctness or an “optimal historical line.”
-- `docs/02-NARRATIVE-COMPILER.md` is the fallback; `docs/03-AR-TACTICAL-OVERLAY.md` is a Category 1 stretch.
-- The documented MVP inputs are `STL_DATA_DIR/lol/series.csv` and `STL_DATA_DIR/lol/events_{series_id}_grid.jsonl.zst`; draft actions are `team-banned-character` and `team-picked-character`. `scripts/inspect-events.ts` confirms the expected envelope/event shape in its inspected feed. No Series State GraphQL endpoint URL or schema is documented, so the MVP should not depend on it.
-- `package.json` already lists `fzstd`, `tsx`, `typescript`, and `vitest`; `tsconfig.json` targets ES2022 with `moduleResolution: "bundler"`. `scripts/smoke-test.ts`, `scripts/inspect-events.ts`, and `scripts/inspect-deep.ts` currently read and decompress entire feeds, rather than demonstrating streaming. `README.md` references `scripts/build-sandbox-index.ts`, which is not present in the supplied tree; no engine implementation is present there either.
-- The configured project root contains only `.idea` metadata and the `.iml` file; the substantive repository shown in the supplied tree is its parent. Keep this workspace-path discrepancy explicit before any later file-writing task.
+- The app is the Node/Vercel project `c9-fearless-sandbox/`: `src/data.mjs` normalizes a fixture, `src/session.mjs` runs stateless forecasts and currently computes the legacy 50/50 action-type/character score, `src/scoring.mjs` implements weighted action/role/archetype/slot scoring with coverage renormalization, and `src/api.mjs` routes local API requests.
+- Vercel entry points `api/games.mjs`, `api/sessions.mjs`, and `api/forecast.mjs` share `src/vercel-function.mjs`; `vercel.json` currently bundles `src/fixture.json`. Keep local and serverless behavior aligned when adding the profile endpoint and runtime data.
+- The current `src/data.mjs` expects two team objects with IDs; the requested multi-fixture contract uses `scenario.teams` as two team-ID strings. Extend normalization compatibly so the existing `src/fixture.json` and tests remain valid.
+- `public/index.html` contains the data notice, setup/game selection, play board, reveal card, and legacy score card; `public/app.js` owns fetch/render/forecast flow, and `public/styles.css` owns layout. `tests/app.test.mjs`, `tests/scoring.test.mjs`, and `tests/vercel.test.mjs` use Node’s built-in test runner. Existing tests must be extended, not deleted or rewritten to remove passing coverage.
+- The parent repository has GRID tools/dependencies in `package.json` (`fzstd`, `tsx`, TypeScript, Vitest), the curated `data/champion-roles.json`, and the requested `scripts/` location. Its `README.md` is separate from the app’s README. Keep generated deployment runtime assets inside the app root because Vercel cannot rely on files outside its configured Root Directory.
+- The current app README already specifies `c9-fearless-sandbox` as Vercel Root Directory. The reported Vite `index.html` error is a root/command mismatch, not a missing entry point in the app’s `public/` layout.
 
-### Proposed specification
-Create `docs/05-DIRECTION-DECISION.md` as the decision/spec artifact and add it to the documentation index in `README.md`. Keep the document to roughly two pages and include:
-- Selection rationale against the four equally weighted official criteria, plus brief comparisons of the two alternatives.
-- The exact local CSV and event-feed paths, required pick/ban fields, and a clear statement that GraphQL is excluded from the MVP unless its endpoint/schema is verified.
-- A deterministic coach-vs-hidden-opponent loop. Derive the visible tendency profile from prior series that exclude the held-out scenario series; reveal the historical action only after the coach acts.
-- An auditable consistency score based on action/role/archetype/slot similarity, described only as consistency with observed patterns—not “correctness” or optimality. State that the score is a training proxy, not a measure of match outcome.
-- WebStorm 2026.3 for the TypeScript workflow, with JetBrains Air/Junie Lite shown only for work actually performed; Rider is not needed for this Category 2 choice.
-- A working end-to-end demo shown in less than three minutes, and a direct differentiation statement against the three named draft organizers.
-- A Phase 0 readiness gate: check Node/npm, GRID clone and `STL_DATA_DIR`, truly streaming feed decode, existing scaffold/ignore rules, WebStorm Air/Junie access, and a smoke test covering five series IDs plus three events. Note that `scripts/smoke-test.ts` does not currently satisfy the streaming requirement.
+### Fixture contract and extraction
+- Add `scripts/build-multi-series-fixture.ts` at the parent repository root. Read `STL_DATA_DIR/lol/series.csv` to validate the selected team, IDs, and dates; use `STL_DATA_DIR/meta/games.csv` to map `series_id`, `game_id`, `game_number`, both team IDs/names, and each team’s blue/red side.
+- Stream each `lol/events_{seriesId}_grid.jsonl.zst` with `fzstd`’s incremental decompressor and a UTF-8/JSONL line buffer. Do not read/decompress the complete event feed into memory for the builder. Parse each envelope’s `events`; only accept `team-picked-character` and `team-banned-character`. Map actor `actor.state.id`/`actor.state.side`, action type from the event type, and champion from `target.state.name`; take the authoritative slot/type/drafter/target from matching `seriesStateDelta.games[].draftActions[]` (`sequenceNumber`, `type`, `drafter.id`, `draftable.name`) and join its game ID to `meta/games.csv`. If GRID IDs do not match, resolve only through the final `includesFullState: true` `seriesState`, requiring one session, matching game counts, and unique sequence numbers before mapping to `game_number`; record reason-coded fallback/skip diagnostics. Reject incomplete/mismatched draft records rather than silently dropping a series.
+- Profile actions contain only actions by team `53165`, with `seriesId`, `gameNumber`, `slot`, `side`, `type`, `character`, and mapped role/archetype when known. Scenario games contain every team’s ordered draft actions in the shape already consumed by sessions (`number`, `id`, and `actions` with `slot`, `type`, `drafterId`, `character`). Preserve the requested top-level contract:
 
-### Validation
-Check the final Markdown against the requested sections, validate every path/tool claim against the supplied repository and official rules, and label unresolved dataset availability and IDE account access as unverified. No code/test execution or environment changes are part of this document-only task.
+```json
+{
+  "profile": {
+    "teamId": "53165",
+    "teamName": "Karmine Corp",
+    "seriesIds": ["2759614", "2759883", "2760297", "2748706", "2748710", "2748715", "2748721", "2748724"],
+    "draftActions": []
+  },
+  "scenario": {
+    "seriesId": "2765819",
+    "teams": ["53165", "<Team Vitality ID>"],
+    "games": []
+  },
+  "metadata": {
+    "builtAt": "<ISO timestamp>",
+    "profileSeriesCount": 8,
+    "scenarioExcluded": true
+  }
+}
+```
+
+- Write canonical output to parent `data/fixture-multi.json`; also generate/copy the checked-in runtime fixture and role map under `c9-fearless-sandbox/src/` so Vercel functions do not import files outside their root. Update Vercel `includeFiles` for those runtime JSON assets. The fixture builder must assert that the holdout is absent from `profile.seriesIds`, every profile date precedes the holdout, both series sets are valid, and output remains below 500 KB. If any feed fails to decompress or parse, stop with the exact series ID/path and error; never skip it.
+
+### Scoring, profile aggregation, and UI/API flow
+- Load the app-local champion-role map once when `src/data.mjs` loads the multi-series dataset; pass it to session scoring. In `src/session.mjs`, retain and return the existing `scoreForecast()` record and add `attempt.detailed = scoreForecastDetailed(actual, forecast, championRoles)`. Keep the stateless token reconstruction path in `restoreSession()` compatible so earlier forecasts are re-scored consistently.
+- Preserve `src/scoring.mjs` weights and missing-data renormalization. The debrief exposes component values (`action`, `role`, `archetype`, `slot`), detailed total, coverage, and missing names. The current replay exposes its slot; label it as replay-position agreement rather than learned predictive signal, and keep the sample/missing-data limitations visible.
+- Aggregate profile picks and bans by role from the eight profile series using `data/champion-roles.json`; order ties deterministically. Define the user-selected average comfort shrinkage as average sample unreliability across observed champion-role profile counts: `1 − n/(n+3)` (three-observation prior mass); show it as a descriptive profile confidence proxy, not a scoring component or player-level comfort claim.
+- Add a profile-only `GET /api/profile` response. Implement it for both local `src/api.mjs`/`src/server.mjs` and Vercel `api/profile.mjs`/`src/vercel-function.mjs`; return the profile and derived summaries only, never scenario actions. Keep API handling patterns and response headers consistent with existing routes.
+- Add the Profile Card near the top of `public/index.html`, update the existing sample-mode notice, and add an initially hidden final Debrief Panel with a forecast-by-forecast table and disclaimer. In `public/app.js`, fetch and render the profile on load, update the panel after each response, and reveal the complete debrief only when the scenario finishes. Extend `public/styles.css` for responsive table/card layouts and empty/error/loading states.
+
+### Build and delivery boundaries
+- Keep the app’s runtime zero-dependency and its existing Node serverless structure. Add a `build:fixture` script in `c9-fearless-sandbox/package.json` that invokes the parent TypeScript builder from the documented checkout; keep `fzstd`/`tsx` as build-time parent dependencies, not runtime dependencies.
+- Keep the Vercel Root Directory at `c9-fearless-sandbox`, clear a dashboard build override that launches the parent Vite command, retain `framework: null`, and ensure the Vercel function bundle includes app-local fixture and role JSON. Document the required dashboard setting and local verification; no unrelated Vite files or root-level HTML workaround.
+- Update both root and app README as applicable with multi-series limits, fixture build command, profile/forecast/debrief modes, selected/held-out series, output size/license boundary, Vercel root/build settings, and honest AI/JetBrains evidence. After implementation, write `docs/06-DEMO-SCRIPT.md`, `docs/07-DEVPOST-SUBMISSION.md`, and `docs/08-AI-WORKFLOW-STORY.md`; attribute only actual accepted AI-assisted changes, rejected ideas, and JetBrains tools that were genuinely used. Record the prompt/approval or session evidence in the plan/session log without claiming Air/WebStorm use unless confirmed.
+
+### Risks and mitigations
+- GRID event feeds are sizable and schema irregularities can invalidate IDs or action ordering: stream files, validate required fields/game joins, fail fast with exact errors, and never fall through to a partial profile.
+- Role mapping may be absent for some champions: retain component-level `null`, report coverage/missing, and verify profile role summaries meet the minimum data test.
+- Vercel’s configured root may still differ from the checked-in README: validate the deployment settings and local `vercel dev`; do not resolve a Vite root mismatch by moving files or broadening runtime dependencies without evidence.
+- The existing slot is visible from replay state, so slot agreement is not an independent opponent-tendency measure; label it explicitly and do not claim the composite score predicts match results.
 
 # Testing
 
-### Document checks
-- Confirm the spec recommends exactly one primary direction and justifies it against the official criteria and Category 2 scope.
-- Confirm it names the local GRID file patterns and event types without inventing a GraphQL endpoint.
-- Confirm the algorithm, JetBrains workflow, under-three-minute demo, differentiation, limitations, and post-approval Phase 0 gate are all covered.
-- Cross-check references against `docs/00-MASTER-PLAN.md`, `docs/01-STRESS-TEST-SANDBOX.md`, `package.json`, `tsconfig.json`, and the three existing scripts. Do not run project tests or perform setup as part of this spec task.
+### Validation approach and key scenarios
+- Keep all existing tests passing and add at least four focused multi-series/profile tests. Test the fixture’s exact profile IDs and team, all dates preceding the holdout, holdout exclusion, scenario team/game/action ordering, profile top-three pick/ban coverage for each role, and deterministic top-three tie-breaking.
+- Add parser-level coverage for an event with `actor.state.side`, `target.state.name`, `seriesStateDelta` game/action sequence, and matching `meta/games.csv` row. Include malformed/missing actor, target, or game ID cases; builder reports the series/path and fails rather than skipping.
+- Extend `tests/app.test.mjs` to preserve the legacy two-component score, check the attempt’s detailed components/coverage/missing, exercise absent champion-role data and renormalization, and verify multi-series data normalization does not break the existing single-series fixture.
+- Add/extend `tests/profile.test.mjs`, `tests/debrief.test.mjs`, and `tests/vercel.test.mjs`: profile response contains no scenario actions and is excluded from holdout; run at least three forecasts and assert detailed coverage is in `[0,1]`, missing names are a subset of `role`, `archetype`, `slot`, and final debrief reflects every attempt. Verify `/api/profile` works through local and Vercel handlers.
+- Run the fixture builder against `$HOME/saturumah/grid-starter`, inspect the first 400 output characters, verify output is under 500 KB and the holdout is absent from profile IDs. Then run `npm test` and `npm run test:vercel` from the app root, start `npm run dev`, and smoke-check profile card, hidden forecast/reveal, completed debrief, and browser console.
+- Validate `vercel build`/`vercel dev` using the app Root Directory and no parent Vite build override; confirm the static page and API assets bundle. Check final staged paths and file extensions before each requested commit; do not include raw GRID feeds, credentials, or unrelated existing changes.
 
 # Delivery Steps
 
-### ✓ Step 1: Lock the recommendation and evidence boundary
-The Coach Stress-Test Sandbox is selected with a verified scope for the technical spec.
+### * Step 1: Build and verify the multi-series fixture
+`data/fixture-multi.json` and its app-local runtime copy contain eight prior Karmine Corp series plus a disjoint held-out scenario, within the size limit.
 
-- Compare the Sandbox, Narrative Compiler, and AR Overlay against the official judging criteria and Category 2 description.
-- Use the existing master plan and concept docs to establish why the Sandbox is the best balance of category fit, originality, impact, and demonstrable UX.
-- Bound the MVP to documented local GRID files; exclude undocumented GraphQL dependencies and flag dataset, streaming, and tool-access validation as pending.
+- Add `scripts/build-multi-series-fixture.ts` to validate `lol/series.csv`, join games through `meta/games.csv`, stream `fzstd` feeds, extract/map draft actions, aggregate role summaries, and fail loudly on feed/schema errors.
+- Use profile IDs `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, `2748724`; hold out later series `2765819`.
+- Emit the requested JSON contract to parent `data/fixture-multi.json` and Vercel-local runtime copies under `c9-fearless-sandbox/src/`; assert exclusion, chronological ordering, minimum role coverage, and `<500 KB` output.
+- First run a no-write extraction report using `$HOME/saturumah/grid-starter` and show its reason-coded skip/fallback summary; only then write the fixture, print its requested leading output sample, and commit only derived fixtures/builder/plan artifacts (never raw feeds).
 
-### ✓ Step 2: Write and validate the two-page Markdown spec
-`docs/05-DIRECTION-DECISION.md` presents the recommendation and a complete, reviewable technical spec without implementing the product.
+###   Step 2: Wire detailed scoring into sessions
+`submitForecast()` retains legacy scores and includes the normalized four-component result, coverage, and missing-component list on every attempt.
 
-- Specify `lol/series.csv`, `events_{series_id}_grid.jsonl.zst`, draft event types, the hidden-opponent loop, held-out tendency data, and an honest consistency-score interpretation.
-- Describe WebStorm/Air/Junie usage, a sub-three-minute demo, and differentiation from Fearless Draft Room, C9 DraftForge, and DraftLab.
-- Add the spec to the README documentation index and include Phase 0 as a post-approval prerequisite, explicitly calling out that current scripts buffer complete feeds and the referenced index-builder script is absent.
-- Verify the Markdown against the requested content and repo evidence; do not clone data, install packages, access accounts, or write feature code.
+- Load the app-local champion-role map once in `src/data.mjs`, preserve compatibility with the current fixture, and pass the map through `createSession()`/`restoreSession()`.
+- Add `scoreForecastDetailed()` to each attempt without changing `scoreForecast()`’s public shape or the stateless session token contract.
+- Extend `tests/app.test.mjs` for legacy scoring, detailed scoring, missing role data, and renormalization; run the app suite and commit the scoring/data/session slice.
 
-### ✓ Step 3: Recon the configured workspace
-Inventory every file under the configured project root, check repository status and neighboring project contents without assuming the parent is the write target, and determine whether `../grid-starter` exists relative to the configured root.
+###   Step 3: Add profile and debrief experience
+The Profile Card renders the opponent’s multi-series role profile, and the completed run reveals a full forecast debrief without exposing scenario actions early.
 
-- Record the project-root/parent-repository relationship and any pre-existing user changes.
-- Do not edit application files until the correct write location is clear.
+- Add profile aggregation output and `GET /api/profile` to local API handling and Vercel `api/profile.mjs`; return only profile fields and derived summaries.
+- Add/update the top Profile Card, profile-mode notice, final detailed debrief table, exact training-proxy disclaimer, and responsive styles in `public/index.html`, `public/app.js`, and `public/styles.css`.
+- Verify the card loads from the endpoint, forecasts still hide upcoming actions, and the debrief lists every completed attempt; commit API/UI assets.
 
-### ✓ Step 4: Inspect GRID availability and data contracts
-Inspect the existing starter checkout (if present), CSV metadata, event-feed layout, and representative draft events. Verify environment/runtime and streaming support without altering or downloading the dataset.
+###   Step 4: Add multi-series and deployment regression coverage
+The test suite covers profile isolation, role coverage, detailed attempts, and the Vercel profile route while retaining the existing passing tests.
 
-- Distinguish observed data facts from absent, inaccessible, or unverified inputs.
-- If GRID is unavailable, identify what can be safely implemented with an explicit sample-data boundary.
+- Add `tests/profile.test.mjs` and `tests/debrief.test.mjs`, extend Vercel/local route checks, and cover at least four builder/profile/loading contracts including malformed event failure.
+- Add the app `build:fixture` command and extend `vercel.json` to bundle app-local fixture and champion-role assets.
+- Run `npm test`, `npm run test:vercel`, local HTTP smoke checks, and Vercel build/dev checks with the app as Root Directory; commit these test/config changes only after they pass.
 
-### ✓ Step 5: Build the Coach Stress-Test Sandbox
-Implement the smallest end-to-end sample application in the configured IDE folder, using the user-selected `../data/inspect-final-state.json` fixture. Do not clone GRID or claim GRID feed support, multi-series tendencies, or held-out profile validation.
+###   Step 5: Document and correct Vercel deployment settings
+>The READMEs document multi-series operation and Vercel no longer invokes a Vite build from a directory without an HTML entry point.
 
-- Keep the parent repository and its pre-existing changes untouched; read the fixture without modifying it.
-- Provide usable game selection, hidden historical draft-action forecasts/reveals, an auditable action-type/character score (slot is fixed and not scored), and clear single-series data limitations.
+- Update root/app README files with selected series, fixture build command, the profile/forecast/debrief modes, data/license boundaries, and verification instructions.
+- Record Vercel Root Directory `c9-fearless-sandbox`, `framework: null`/Other, and the need to clear an inherited `tsc && vite build` command; preserve the app’s existing public assets and serverless functions.
+- Commit only relevant documentation/configuration and the approved plan artifact; retain unrelated user changes and restricted datasets outside commits.
 
-### ✓ Step 6: Verify the application
-Run focused tests and a local end-to-end check appropriate to the implemented application; verify data handling, deterministic scoring, hidden-action behavior, and the explicit single-series boundary. Do not claim held-out-series validation because the selected fixture contains only one series.
+###   Step 6: Prepare truthful hackathon submission materials
+>The demo script, Devpost draft, and AI-workflow story describe the implemented app and verifiable work without inventing tool usage or outcomes.
 
-- Report checks actually run and any remaining dependency on unavailable GRID data or tooling.
-
-### ✓ Step 7: Audit Vercel compatibility and delivery boundaries
-Recheck every file in the configured app folder, inspect the Vercel execution model needed for this app, review current Git changes/branch/remote, and confirm GitHub CLI authentication for `setuju`.
-
-- Keep pre-existing parent-repository changes and data/spec artifacts out of the application commit unless explicitly required for the Vercel project.
-- Identify any fixture or state-management assumptions that will fail when requests execute in separate Vercel function invocations.
-
-### ✓ Step 8: Add Vercel deployment support
-Add the minimum Vercel configuration, API entrypoint, and project-local fixture/assets needed to deploy from the configured folder.
-
-- Preserve the hidden-action-before-forecast behavior without relying on process memory shared across serverless invocations.
-- Document local/Vercel setup and any required dashboard environment configuration; retain the single-series data limitations.
-
-### ✓ Step 9: Verify Vercel and app behavior
-Run the app tests and a Vercel-compatible local/build validation, then inspect the final scoped diff and Git status.
-
-- Verify routes, static assets, game selection, deterministic scoring, and hidden-action reveal after forecast.
-- Confirm no secrets, unrelated parent changes, or unsupported GRID claims enter the deployment commit.
-
-### ✓ Step 10: Commit and push the verified app
-Stage only the configured app’s intended application, test, documentation, and Vercel files; commit and push to the authenticated `setuju/c9-fearless-sandbox` remote on the intended branch.
-
-- Do not stage or alter unrelated parent repository changes; report exact commit and push outcome.
+- Write `docs/06-DEMO-SCRIPT.md` as a 2:50 five-segment walkthrough: hidden scenario, three forecasts, detailed score, held-out exclusion, and JetBrains evidence.
+- Write `docs/07-DEVPOST-SUBMISSION.md` with the project description, methodology/coverage explanation, actual JetBrains tools used, and a YouTube-link placeholder.
+- Write `docs/08-AI-WORKFLOW-STORY.md` with at least three accepted concrete diffs, rejected ideas and reasons, and a reference to the multi-series plan/session evidence; claim Air/WebStorm/IntelliJ only if actually used.
+- Run documentation/path checks and commit the submission documents; push the implementation commits only after approval and verified tests.

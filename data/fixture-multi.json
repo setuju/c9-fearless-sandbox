@@ -1,0 +1,1453 @@
+{
+  "profile": {
+    "teamId": "53165",
+    "teamName": "Karmine Corp",
+    "seriesIds": [
+      "2759614",
+      "2759883",
+      "2760297",
+      "2748706",
+      "2748710",
+      "2748715",
+      "2748721",
+      "2748724"
+    ],
+    "draftActions": [
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 1,
+        "side": "blue",
+        "type": "ban",
+        "character": "Azir",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 3,
+        "side": "blue",
+        "type": "ban",
+        "character": "Maokai",
+        "roles": [
+          "JUNGLE",
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 5,
+        "side": "blue",
+        "type": "ban",
+        "character": "Kalista",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "LANE_BULLY",
+          "EARLY_GAME"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 7,
+        "side": "blue",
+        "type": "pick",
+        "character": "Viktor",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 10,
+        "side": "blue",
+        "type": "pick",
+        "character": "Ezreal",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "POKE",
+          "FLEX"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 11,
+        "side": "blue",
+        "type": "pick",
+        "character": "Sejuani",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 14,
+        "side": "blue",
+        "type": "ban",
+        "character": "Ambessa",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 16,
+        "side": "blue",
+        "type": "ban",
+        "character": "Gnar",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "SPLITPUSH"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 18,
+        "side": "blue",
+        "type": "pick",
+        "character": "Alistar",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "slot": 19,
+        "side": "blue",
+        "type": "pick",
+        "character": "Jayce",
+        "roles": [
+          "TOP",
+          "MID"
+        ],
+        "archetypes": [
+          "POKE",
+          "FLEX"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 2,
+        "side": "red",
+        "type": "ban",
+        "character": "Azir",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 4,
+        "side": "red",
+        "type": "ban",
+        "character": "Skarner",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 6,
+        "side": "red",
+        "type": "ban",
+        "character": "Viktor",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 8,
+        "side": "red",
+        "type": "pick",
+        "character": "Corki",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 9,
+        "side": "red",
+        "type": "pick",
+        "character": "Maokai",
+        "roles": [
+          "JUNGLE",
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 12,
+        "side": "red",
+        "type": "pick",
+        "character": "Varus",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "POKE",
+          "TEAMFIGHT"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 13,
+        "side": "red",
+        "type": "ban",
+        "character": "Orianna",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "TEAMFIGHT"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 15,
+        "side": "red",
+        "type": "ban",
+        "character": "Sylas",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "FLEX",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 17,
+        "side": "red",
+        "type": "pick",
+        "character": "Rumble",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "TEAMFIGHT",
+          "BRUISER"
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "slot": 20,
+        "side": "red",
+        "type": "pick",
+        "character": "Rell",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 2,
+        "side": "red",
+        "type": "ban",
+        "character": "Skarner",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 4,
+        "side": "red",
+        "type": "ban",
+        "character": "Viktor",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 6,
+        "side": "red",
+        "type": "ban",
+        "character": "Jax",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "SPLITPUSH",
+          "BRUISER"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 8,
+        "side": "red",
+        "type": "pick",
+        "character": "Varus",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "POKE",
+          "TEAMFIGHT"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 9,
+        "side": "red",
+        "type": "pick",
+        "character": "Vi",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "DIVER",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 12,
+        "side": "red",
+        "type": "pick",
+        "character": "Ambessa",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 13,
+        "side": "red",
+        "type": "ban",
+        "character": "Ziggs",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 15,
+        "side": "red",
+        "type": "ban",
+        "character": "Sylas",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "FLEX",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 17,
+        "side": "red",
+        "type": "pick",
+        "character": "Taliyah",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "ROAM"
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "slot": 20,
+        "side": "red",
+        "type": "pick",
+        "character": "Renata Glasc",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENCHANTER",
+          "TEAMFIGHT"
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 1,
+        "side": "blue",
+        "type": "ban",
+        "character": "Varus",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "POKE",
+          "TEAMFIGHT"
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 3,
+        "side": "blue",
+        "type": "ban",
+        "character": "K'Sante",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "TANK",
+          "FRONTLINE"
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 5,
+        "side": "blue",
+        "type": "ban",
+        "character": "Vi",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "DIVER",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 7,
+        "side": "blue",
+        "type": "pick",
+        "character": "Corki",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 10,
+        "side": "blue",
+        "type": "pick",
+        "character": "Zyra",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 11,
+        "side": "blue",
+        "type": "pick",
+        "character": "Draven",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 14,
+        "side": "blue",
+        "type": "ban",
+        "character": "Smolder",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "SCALING",
+          "HYPERCARRY"
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 16,
+        "side": "blue",
+        "type": "ban",
+        "character": "Ambessa",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 18,
+        "side": "blue",
+        "type": "pick",
+        "character": "Rell",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "slot": 19,
+        "side": "blue",
+        "type": "pick",
+        "character": "Gragas",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 1,
+        "side": "blue",
+        "type": "ban",
+        "character": "Azir",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 3,
+        "side": "blue",
+        "type": "ban",
+        "character": "K'Sante",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "TANK",
+          "FRONTLINE"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 5,
+        "side": "blue",
+        "type": "ban",
+        "character": "Vi",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "DIVER",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 7,
+        "side": "blue",
+        "type": "pick",
+        "character": "Viktor",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 10,
+        "side": "blue",
+        "type": "pick",
+        "character": "Xin Zhao",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "EARLY_GAME",
+          "BRUISER"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 11,
+        "side": "blue",
+        "type": "pick",
+        "character": "Draven",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 14,
+        "side": "blue",
+        "type": "ban",
+        "character": "Ambessa",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 16,
+        "side": "blue",
+        "type": "ban",
+        "character": "Akali",
+        "roles": [
+          "MID",
+          "TOP"
+        ],
+        "archetypes": [
+          "ASSASSIN",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 18,
+        "side": "blue",
+        "type": "pick",
+        "character": "Leona",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "slot": 19,
+        "side": "blue",
+        "type": "pick",
+        "character": "Jayce",
+        "roles": [
+          "TOP",
+          "MID"
+        ],
+        "archetypes": [
+          "POKE",
+          "FLEX"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 1,
+        "side": "blue",
+        "type": "ban",
+        "character": "K'Sante",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "TANK",
+          "FRONTLINE"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 3,
+        "side": "blue",
+        "type": "ban",
+        "character": "Vi",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "DIVER",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 5,
+        "side": "blue",
+        "type": "ban",
+        "character": "Smolder",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "SCALING",
+          "HYPERCARRY"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 7,
+        "side": "blue",
+        "type": "pick",
+        "character": "Viktor",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 10,
+        "side": "blue",
+        "type": "pick",
+        "character": "Xin Zhao",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "EARLY_GAME",
+          "BRUISER"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 11,
+        "side": "blue",
+        "type": "pick",
+        "character": "Ezreal",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "POKE",
+          "FLEX"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 14,
+        "side": "blue",
+        "type": "ban",
+        "character": "Ambessa",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 16,
+        "side": "blue",
+        "type": "ban",
+        "character": "Rell",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 18,
+        "side": "blue",
+        "type": "pick",
+        "character": "Leona",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "slot": 19,
+        "side": "blue",
+        "type": "pick",
+        "character": "Gnar",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "SPLITPUSH"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 2,
+        "side": "red",
+        "type": "ban",
+        "character": "Skarner",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 4,
+        "side": "red",
+        "type": "ban",
+        "character": "K'Sante",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "TANK",
+          "FRONTLINE"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 6,
+        "side": "red",
+        "type": "ban",
+        "character": "Maokai",
+        "roles": [
+          "JUNGLE",
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 8,
+        "side": "red",
+        "type": "pick",
+        "character": "Corki",
+        "roles": [],
+        "archetypes": []
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 9,
+        "side": "red",
+        "type": "pick",
+        "character": "Kalista",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "LANE_BULLY",
+          "EARLY_GAME"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 12,
+        "side": "red",
+        "type": "pick",
+        "character": "Sejuani",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 13,
+        "side": "red",
+        "type": "ban",
+        "character": "Poppy",
+        "roles": [
+          "TOP",
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 15,
+        "side": "red",
+        "type": "ban",
+        "character": "Alistar",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 17,
+        "side": "red",
+        "type": "pick",
+        "character": "Rell",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "slot": 20,
+        "side": "red",
+        "type": "pick",
+        "character": "Ambessa",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "BRUISER",
+          "DIVER"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 2,
+        "side": "red",
+        "type": "ban",
+        "character": "Skarner",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 4,
+        "side": "red",
+        "type": "ban",
+        "character": "K'Sante",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "TANK",
+          "FRONTLINE"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 6,
+        "side": "red",
+        "type": "ban",
+        "character": "Maokai",
+        "roles": [
+          "JUNGLE",
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 8,
+        "side": "red",
+        "type": "pick",
+        "character": "Ezreal",
+        "roles": [
+          "BOT"
+        ],
+        "archetypes": [
+          "POKE",
+          "FLEX"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 9,
+        "side": "red",
+        "type": "pick",
+        "character": "Xin Zhao",
+        "roles": [
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "EARLY_GAME",
+          "BRUISER"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 12,
+        "side": "red",
+        "type": "pick",
+        "character": "Azir",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "SCALING"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 13,
+        "side": "red",
+        "type": "ban",
+        "character": "Rumble",
+        "roles": [
+          "TOP"
+        ],
+        "archetypes": [
+          "TEAMFIGHT",
+          "BRUISER"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 15,
+        "side": "red",
+        "type": "ban",
+        "character": "Taliyah",
+        "roles": [
+          "MID"
+        ],
+        "archetypes": [
+          "CONTROL_MAGE",
+          "ROAM"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 17,
+        "side": "red",
+        "type": "pick",
+        "character": "Leona",
+        "roles": [
+          "SUPPORT"
+        ],
+        "archetypes": [
+          "ENGAGE",
+          "TANK"
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "slot": 20,
+        "side": "red",
+        "type": "pick",
+        "character": "Poppy",
+        "roles": [
+          "TOP",
+          "JUNGLE"
+        ],
+        "archetypes": [
+          "TANK",
+          "ENGAGE"
+        ]
+      }
+    ]
+  },
+  "scenario": {
+    "seriesId": "2765819",
+    "teams": [
+      "53165",
+      "47370"
+    ],
+    "games": [
+      {
+        "number": 1,
+        "id": "99043e34-6d1b-4b98-b5a0-312a4dd7260e",
+        "actions": [
+          {
+            "slot": 1,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Ivern"
+          },
+          {
+            "slot": 2,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Skarner"
+          },
+          {
+            "slot": 3,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Zyra"
+          },
+          {
+            "slot": 4,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Maokai"
+          },
+          {
+            "slot": 5,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Mel"
+          },
+          {
+            "slot": 6,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Ezreal"
+          },
+          {
+            "slot": 7,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Ambessa"
+          },
+          {
+            "slot": 8,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "K'Sante"
+          },
+          {
+            "slot": 9,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Wukong"
+          },
+          {
+            "slot": 10,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Azir"
+          },
+          {
+            "slot": 11,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Kalista"
+          },
+          {
+            "slot": 12,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Rell"
+          },
+          {
+            "slot": 13,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Poppy"
+          },
+          {
+            "slot": 14,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Taliyah"
+          },
+          {
+            "slot": 15,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Renata Glasc"
+          },
+          {
+            "slot": 16,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Varus"
+          },
+          {
+            "slot": 17,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Corki"
+          },
+          {
+            "slot": 18,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Vi"
+          },
+          {
+            "slot": 19,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Braum"
+          },
+          {
+            "slot": 20,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Hwei"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "id": "0904fb7e-cb13-4065-94ab-6fb08b6264bb",
+        "actions": [
+          {
+            "slot": 1,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Jayce"
+          },
+          {
+            "slot": 2,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Mel"
+          },
+          {
+            "slot": 3,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Rumble"
+          },
+          {
+            "slot": 4,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Skarner"
+          },
+          {
+            "slot": 5,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Ezreal"
+          },
+          {
+            "slot": 6,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Maokai"
+          },
+          {
+            "slot": 7,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Viktor"
+          },
+          {
+            "slot": 8,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Varus"
+          },
+          {
+            "slot": 9,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Zyra"
+          },
+          {
+            "slot": 10,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Sejuani"
+          },
+          {
+            "slot": 11,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Rakan"
+          },
+          {
+            "slot": 12,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Nautilus"
+          },
+          {
+            "slot": 13,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Miss Fortune"
+          },
+          {
+            "slot": 14,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Yone"
+          },
+          {
+            "slot": 15,
+            "type": "ban",
+            "drafterId": "53165",
+            "character": "Jhin"
+          },
+          {
+            "slot": 16,
+            "type": "ban",
+            "drafterId": "47370",
+            "character": "Tristana"
+          },
+          {
+            "slot": 17,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Galio"
+          },
+          {
+            "slot": 18,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Sivir"
+          },
+          {
+            "slot": 19,
+            "type": "pick",
+            "drafterId": "47370",
+            "character": "Jax"
+          },
+          {
+            "slot": 20,
+            "type": "pick",
+            "drafterId": "53165",
+            "character": "Gnar"
+          }
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "builtAt": "2026-12-05T05:55:54.845Z",
+    "profileSeriesCount": 8,
+    "scenarioExcluded": true
+  }
+}
