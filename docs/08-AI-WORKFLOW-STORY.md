@@ -1,27 +1,29 @@
-# AI Workflow Story — Evidence-Bounded Draft
+# AI Workflow Story — Evidence-Bounded
 
 ## Agent and evidence
 
-Junie was the AI coding agent used during this work. The plan and session reference are in `.junie/plans/hackathon-direction-spec.md` (`session-261204-105253-9f0u`); user approvals for the data-extraction fallback and profile-opponent invariant are recorded there. The work used Junie plus Node’s test runner, Vitest, and Vercel CLI 66.6.0 for local checks. Air, WebStorm, Rider, and IntelliJ use is not claimed.
+Junie was the AI coding agent used during implementation. The plan and session reference are in `.junie/plans/hackathon-direction-spec.md` (`session-261204-105253-9f0u`); the plan records user approval for the data-extraction fallback and profile-opponent invariant. The work was checked with Node’s test runner, Vitest, and Vercel CLI 66.6.0. No `.junie/sessions/*.json` records are present in this checkout, so no session JSON can truthfully be committed as evidence. Air, WebStorm, Rider, and IntelliJ use is not claimed.
 
-## Accepted AI-assisted changes
+## Agent interaction evidence
 
-1. **Streaming fixture builder and validated fallback** — `scripts/build-multi-series-fixture.ts` incrementally decodes GRID feeds, validates the selected dates and game sequences, and keeps the held-out series out of profile actions. When delta game IDs did not match metadata, the user-approved fallback used the final full series state with single-session, game-count, and unique-sequence checks. Its report logged every relevant skip with a reason code; no final draft action was dropped.
-2. **Profile-only endpoint and complete debrief** — `src/profile.mjs`, `/api/profile`, and the UI aggregate only the eight prior series, return no scenario draft actions in the profile response, and reveal every detailed attempt only after the run is complete.
-3. **Deployment and regression corrections** — the Vercel `includeFiles` setting was changed to a string glob after the CLI rejected an array; tests now cover the app-local runtime assets and hidden action flow.
-4. **Coach/profile invariant and resumable sessions** — `src/session.mjs` derives the coach as the non-profile team, rejects the profiled team as coach, and uses version-2 tokens containing `coachTeamId` so stateless requests reconstruct the same hidden opponent.
+| Agent interaction | What the agent produced | What was rejected or changed | What the final diff shows |
+|---|---|---|---|
+| GRID game join in the fixture builder | An initial direct join from `seriesStateDelta.games[].id` to `meta/games.csv` game IDs. | The IDs disagreed in three observed cases; after the build stopped, the user approved a guarded final-full-state sequence fallback rather than silently dropping records. | `scripts/build-multi-series-fixture.ts` gates the fallback on a single session, matching game counts, and unique sequence numbers. Its report records 22 reason-coded diagnostics (18 boundary markers, three ID fallbacks, and one stale action superseded); no final draft action was dropped. |
+| Four-component scoring and tests | `scoreForecastDetailed()` and focused tests for component weights, coverage, missing-data renormalization, and slot distance. | The visible replay slot is not presented as an independent learned signal. No Wilson interval or normal-approximation implementation/rejection is evidenced by the checked-in scorer or tests, so that claim is omitted. | `tests/scoring.test.mjs` verifies 1/3/5-slot decay, coverage `0.4` when role metadata is missing, and renormalization; the profile/debrief tests cover per-attempt details. |
+| Profile-opponent invariant | A version-2 stateless session contract deriving the coach as the team other than the profiled opponent. | The manual coach-side selector and client-supplied side were removed so the visible profile cannot disagree with the hidden opponent. | `src/session.mjs`, `src/api.mjs`, `public/app.js`, and related tests enforce Karmine Corp as the hidden team and carry `coachTeamId` across requests. |
+| Vercel compatibility | Local serverless routes, runtime asset bundling, and regression checks. | A Vite build from the parent root was not treated as an app entry-point issue; no unrelated root `index.html` was added. | `vercel.json` bundles app-local runtime JSON, and local CLI build/dev checks were recorded. Current live project settings still need correction before deployment. |
 
-## Rejected approaches and claims
+## Rejected approaches and evidence limits
 
-- A direct delta-game-ID join was not retained: three observed delta IDs were absent from the metadata, so accepting or dropping them silently would risk a partial profile. The final full-state fallback is guarded and reason-coded instead.
-- A stale slot-11 delta disagreed with the final full state. The builder logs it as superseded and uses the authoritative terminal action; it does not pretend the conflict was absent.
-- The slot component was not described as an independent prediction signal because the slot is visible in the replay. The composite score is not called correctness, optimality, or a match-outcome metric.
-- Air/WebStorm/Rider/IntelliJ claims were omitted because this implementation has no evidence those tools were used.
+- A direct delta-game-ID join was not retained because the identifiers did not match metadata. The final-state sequence fallback is user-approved and validated rather than permissive.
+- The stale slot-11 delta disagreed with final full state; the builder logs it as superseded and keeps the authoritative terminal action.
+- Slot agreement is called replay-position agreement because the slot is visible. The composite is not described as correctness, optimality, or match-outcome prediction.
+- A claim that Air ran parallel sessions and merged their outputs is not supported by session records in this checkout, so it is not stated as fact. The user-requested session-log commit is also not possible without actual source JSON; no synthetic session file was created.
 
 ## Verification trail
 
-- App tests: `npm test` — 23 passed.
-- Vercel handlers: `npm run test:vercel` — 2 passed.
+- App tests: `npm test` — 23 passed before the current UI follow-up.
+- Vercel handlers: `npm run test:vercel` — 2 passed before the current UI follow-up.
 - Fixture parser tests: `npx vitest run tests/multi-series-fixture.test.ts` — 6 passed.
-- Vercel CLI local build and `vercel dev` were verified from `c9-fearless-sandbox`; no production deployment was created. The temporary CLI project-link metadata and downloaded preview environment file were removed after verification.
+- Vercel CLI 66.6.0 local build/dev checks were previously verified from the app root. A live deployment was not created in that work; the current dashboard project is configured at root `.` with framework `Node`, and the production alias currently returns `DEPLOYMENT_NOT_FOUND`.
 - Relevant commits include fixture `5690d16`, scoring `b40f417`, profile/debrief `f2fca60`, regression coverage `b9970f5`, Vercel/docs `dd10032`, and coach-side invariant `2b4c26a`.

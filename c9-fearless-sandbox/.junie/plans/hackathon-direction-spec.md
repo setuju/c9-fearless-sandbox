@@ -130,6 +130,14 @@ The test suite covers profile isolation, role coverage, detailed attempts, and t
 - Before submission writing, remove the coach-side selector and derive the coach team as the non-profile team; reject explicit selection of the profiled opponent, update the stateless token to version 2, and test that the hidden side always matches the profile.
 - Run documentation/path checks and commit the submission documents; push the implementation commits only after approval and verified tests.
 
+### * Step 7: Verify live deployment and refine evidence/UI
+The existing Vercel project and production URL are checked before any deployment; the AI-workflow story and optional UI polish remain bounded by repository evidence.
+
+- Confirm the linked Vercel Git repository, project root, framework/build settings, deployment status, and the profile/session/static-page behavior. Do not deploy from a mismatched root or create a different project to work around dashboard configuration.
+- Add the requested interaction/evidence table to `docs/08-AI-WORKFLOW-STORY.md`, but include only verifiable changes. Do not claim Wilson-interval work, Air parallel sessions, or commit session JSON that is not present.
+- Apply optional visual clarity to the current profile/debrief only: role-coded pick bars, weighted component visualization with unavailable portions muted, a lowest-agreement callout, and a Karmine Corp header marker.
+- Run app, Vercel-handler, syntax, and local smoke checks; commit verified changes. Mark deployment blocked if required dashboard settings or an active production deployment are unavailable.
+
 #### Execution evidence
 
 - The approved profile-opponent correction was recorded in the user follow-up: derive the coach as the other scenario team, remove manual side selection, and persist `coachTeamId` in version-2 stateless tokens. The final implementation commit is `2b4c26a`.

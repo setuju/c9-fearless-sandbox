@@ -34,5 +34,13 @@ test("forecast attempts retain detailed components and the completed debrief cov
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(app, /elements\.debriefRows\.replaceChildren\(\.\.\.attempts\.map/);
   assert.match(app, /elements\.debrief\.hidden = !session\?\.finished/);
+  assert.match(app, /function renderComponentStack\(detailed\)/);
+  assert.match(app, /biggestDivergence = attempts\.reduce/);
+  assert.match(html, /Weighted mix/);
+  assert.match(html, /Action 25%/);
+  assert.match(html, /Role 25%/);
+  assert.match(html, /Archetype 35%/);
+  assert.match(html, /Replay position 15%/);
+  assert.match(html, /Lowest agreement call/);
   assert.match(html, /This is a training proxy, not match-outcome correctness\./);
 });

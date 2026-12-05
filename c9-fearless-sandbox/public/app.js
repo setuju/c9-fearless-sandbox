@@ -51,6 +51,9 @@ const elements = {
   debriefCount: document.querySelector("#debrief-count"),
   debriefRows: document.querySelector("#debrief-rows"),
   debriefEmpty: document.querySelector("#debrief-empty"),
+  biggestDivergence: document.querySelector("#biggest-divergence"),
+  divergenceSummary: document.querySelector("#divergence-summary"),
+  divergenceScore: document.querySelector("#divergence-score"),
 };
 
 let games = [];
@@ -129,6 +132,7 @@ function renderRoleSummary(container, byRole, actionName) {
   container.replaceChildren(...Object.entries(byRole).map(([role, champions]) => {
     const card = document.createElement("article");
     card.className = "profile-role-card";
+    card.dataset.role = role.toLocaleLowerCase("en-US");
 
     const heading = document.createElement("h4");
     heading.textContent = role;
@@ -143,13 +147,23 @@ function renderRoleSummary(container, byRole, actionName) {
     }
 
     const list = document.createElement("ol");
+    list.className = "profile-champion-list";
+    const maxSamples = Math.max(...champions.map((champion) => champion.samples), 1);
     for (const champion of champions) {
       const item = document.createElement("li");
       const name = document.createElement("strong");
       name.textContent = champion.character;
       const count = document.createElement("span");
+      count.className = "profile-count";
       count.textContent = `${champion.samples} samples · ${champion.seriesCount} series`;
-      item.append(name, count);
+      const track = document.createElement("span");
+      track.className = "profile-bar-track";
+      track.setAttribute("aria-hidden", "true");
+      const fill = document.createElement("span");
+      fill.className = "profile-bar-fill";
+      fill.style.width = `${(champion.samples / maxSamples) * 100}%`;
+      track.append(fill);
+      item.append(name, count, track);
       list.append(item);
     }
     card.append(list);
@@ -221,10 +235,19 @@ function renderSession() {
 
 function renderDebrief() {
   const attempts = session?.attempts ?? [];
+  const biggestDivergence = attempts.reduce((lowest, attempt) => (
+    !lowest || attempt.detailed.total < lowest.detailed.total ? attempt : lowest
+  ), null);
   elements.debrief.hidden = !session?.finished;
   elements.debriefCount.textContent = `${attempts.length} forecasts`;
+  elements.biggestDivergence.hidden = !biggestDivergence;
+  if (biggestDivergence) {
+    elements.divergenceSummary.textContent = `Slot ${String(biggestDivergence.slot).padStart(2, "0")} · ${biggestDivergence.forecast.type} ${biggestDivergence.forecast.character} → ${biggestDivergence.actual.type} ${biggestDivergence.actual.character}`;
+    elements.divergenceScore.textContent = `${biggestDivergence.detailed.total.toFixed(2)}%`;
+  }
   elements.debriefRows.replaceChildren(...attempts.map((attempt) => {
     const row = document.createElement("tr");
+    if (attempt === biggestDivergence) row.className = "is-biggest-divergence";
     const detailed = attempt.detailed;
     const values = [
       String(attempt.slot).padStart(2, "0"),
@@ -233,11 +256,20 @@ function renderDebrief() {
       formatComponent(detailed.components.role),
       formatComponent(detailed.components.archetype),
       formatComponent(detailed.components.slot),
+    ];
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    const mixCell = document.createElement("td");
+    mixCell.append(renderComponentStack(detailed));
+    row.append(mixCell);
+    for (const value of [
       `${detailed.total.toFixed(2)}%`,
       `${Math.round(detailed.coverage * 100)}%`,
       detailed.missing.length ? detailed.missing.join(", ") : "None",
-    ];
-    for (const value of values) {
+    ]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);
@@ -245,6 +277,31 @@ function renderDebrief() {
     return row;
   }));
   elements.debriefEmpty.hidden = attempts.length > 0;
+}
+
+function renderComponentStack(detailed) {
+  const weights = { action: 25, role: 25, archetype: 35, slot: 15 };
+  const stack = document.createElement("div");
+  stack.className = "component-weight-stack";
+  stack.setAttribute("role", "img");
+  stack.setAttribute("aria-label", Object.entries(weights).map(([name, weight]) => {
+    const value = detailed.components[name];
+    return `${name}: ${value === null ? "missing" : `${Math.round(value * 100)} percent agreement`} at ${weight} percent weight`;
+  }).join("; "));
+
+  for (const [name, weight] of Object.entries(weights)) {
+    const value = detailed.components[name];
+    const segment = document.createElement("span");
+    segment.className = `component-weight-segment component-${name}${value === null ? " is-missing" : ""}`;
+    segment.style.flexBasis = `${weight}%`;
+    segment.title = `${name}: ${weight}% weight · ${value === null ? "missing" : `${Math.round(value * 100)}% agreement`}`;
+    const fill = document.createElement("span");
+    fill.className = "component-weight-fill";
+    fill.style.width = `${value === null ? 0 : Math.max(0, Math.min(1, value)) * 100}%`;
+    segment.append(fill);
+    stack.append(segment);
+  }
+  return stack;
 }
 
 function formatComponent(value) {

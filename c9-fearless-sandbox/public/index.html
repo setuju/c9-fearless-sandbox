@@ -13,9 +13,9 @@
       <header class="topbar">
         <a class="brand" href="/" aria-label="Draft Lab home">
           <span class="brand-mark">C9</span>
-          <span class="brand-copy">DRAFT LAB<span>COACH STRESS-TEST</span></span>
+          <span class="brand-copy">DRAFT LAB<span>COACH STRESS-TEST · VS KARMINE CORP</span></span>
         </a>
-        <span class="sample-tag"><span class="status-dot"></span> MULTI-SERIES SAMPLE</span>
+        <span class="sample-tag"><span class="opponent-mark" role="img" aria-label="Karmine Corp logo placeholder">KC</span><span class="status-dot"></span> MULTI-SERIES SAMPLE</span>
       </header>
 
       <main>
@@ -46,6 +46,7 @@
               <div><strong id="profile-sample-count">—</strong><span>team draft actions</span></div>
               <div><strong id="profile-shrinkage">—</strong><span>average sample shrinkage</span></div>
             </div>
+            <p class="profile-chart-note">Bars compare observed pick and ban counts within each role; they are descriptive frequencies, not forecast probabilities.</p>
             <div class="profile-role-grid">
               <section class="profile-role-section" aria-labelledby="profile-picks-title">
                 <h3 id="profile-picks-title">Top picks by role</h3>
@@ -178,6 +179,21 @@
               <span id="debrief-count" class="game-count">— forecasts</span>
             </div>
             <p class="debrief-intro">Component values are normalized percentages. Replay-position agreement reflects the visible slot, not a learned opponent tendency; missing components are excluded and the remaining weights are renormalized.</p>
+            <aside id="biggest-divergence" class="divergence-card" hidden>
+              <div>
+                <p class="eyebrow">Lowest agreement call</p>
+                <p id="divergence-summary" class="divergence-summary"></p>
+                <span class="divergence-note">Lowest detailed score in this run; not a judgment of strategic correctness.</span>
+              </div>
+              <strong id="divergence-score">—</strong>
+            </aside>
+            <div class="component-legend" aria-label="Detailed score component weights">
+              <span><i class="legend-swatch component-action"></i>Action 25%</span>
+              <span><i class="legend-swatch component-role"></i>Role 25%</span>
+              <span><i class="legend-swatch component-archetype"></i>Archetype 35%</span>
+              <span><i class="legend-swatch component-slot"></i>Replay position 15%</span>
+              <span class="legend-missing">Missing component = grey segment</span>
+            </div>
             <div class="debrief-table-wrap">
               <table class="debrief-table">
                 <thead>
@@ -188,6 +204,7 @@
                     <th scope="col">Role</th>
                     <th scope="col">Archetype</th>
                     <th scope="col">Replay position</th>
+                    <th scope="col">Weighted mix</th>
                     <th scope="col">Total</th>
                     <th scope="col">Coverage</th>
                     <th scope="col">Missing</th>
