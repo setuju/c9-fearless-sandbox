@@ -27,13 +27,20 @@
         <section class="intro simulator-intro">
           <p class="eyebrow">A blank slate for the next draft</p>
           <h1>Build the board.<br><span>Find your answer.</span></h1>
-          <p class="intro-copy">Play through the tournament pick/ban order against an AI draft partner. Picks, recommendations, and matchup context are independent of the GRID history fixture.</p>
+          <p class="intro-copy">Play through the tournament pick/ban order with GameMaster or control both sides in Manual Draftpick mode. Picks, recommendations, and matchup context are independent of the GRID history fixture.</p>
         </section>
 
         <section class="simulator-controls panel" aria-label="Draft controls">
           <div class="simulator-controls-main">
             <div>
-              <p class="eyebrow">Choose your side</p>
+              <p class="eyebrow">Draft mode</p>
+              <div class="side-selector" role="group" aria-label="Choose draft mode">
+                <button id="mode-gamemaster" class="button side-button is-selected" type="button" aria-pressed="true">GameMaster</button>
+                <button id="mode-manual" class="button side-button" type="button" aria-pressed="false">Manual Draftpick</button>
+              </div>
+            </div>
+            <div id="side-controls">
+              <p class="eyebrow">Coach perspective</p>
               <div class="side-selector" role="group" aria-label="Choose your side">
                 <button id="play-blue" class="button side-button is-selected" type="button" aria-pressed="true">Play Blue</button>
                 <button id="play-red" class="button side-button" type="button" aria-pressed="false">Play Red</button>
@@ -53,7 +60,7 @@
           <div>
             <p class="eyebrow" id="draft-phase-label">READY TO DRAFT</p>
             <h2 id="turn-title">Choose a side and start a draft.</h2>
-            <p id="turn-description" class="microcopy">Tournament sequence: 10 bans, then 10 picks across both teams.</p>
+            <p id="turn-description" class="microcopy">Tournament sequence: 10 bans, then 10 picks across both teams. Choose GameMaster or Manual Draftpick.</p>
           </div>
           <span id="draft-progress" class="draft-progress">0 / 20</span>
         </section>
@@ -145,6 +152,47 @@
           <h2 id="complete-title">Twenty actions. Two teams. Your draft is ready.</h2>
           <p class="microcopy">Item suggestions reflect the final visible teams. Counter fit uses curated matchup notes and item-tag overlap; comfort is a neutral baseline, not a player-level statistic.</p>
           <p id="draft-summary-status" class="microcopy" role="status"></p>
+        </section>
+
+        <section id="post-draft-analysis" class="post-draft-analysis panel" aria-labelledby="analysis-title" hidden>
+          <p class="eyebrow">Draft-only model · heuristic, not match results</p>
+          <h2 id="analysis-title">Post-draft analysis</h2>
+          <p id="analysis-perspective" class="microcopy"></p>
+          <div class="analysis-metrics">
+            <article><span>Draftpick projection</span><strong id="analysis-draft-percent">—</strong><small id="analysis-draft-source">Heuristic</small></article>
+            <article><span>Full-item projection</span><strong id="analysis-items-percent">—</strong><small id="analysis-items-source">Heuristic</small></article>
+            <article><span>Gank-setup projection</span><strong id="analysis-gank-percent">—</strong><small id="analysis-gank-source">Heuristic</small></article>
+          </div>
+          <p id="analysis-methodology" class="analysis-copy"></p>
+          <div class="analysis-columns">
+            <section><h3>Tips &amp; tricks</h3><ul id="analysis-tips"></ul></section>
+            <section><h3>Draft analysis</h3><ul id="analysis-game-analysis"></ul></section>
+          </div>
+          <section class="coach-corner" aria-labelledby="coaches-corner-title">
+            <p class="eyebrow">Actionable draft guide</p>
+            <h2 id="coaches-corner-title">Coach's Corner</h2>
+            <div class="analysis-columns">
+              <section><h3>Draft-specific role calls</h3><ul id="corner-draft-messages"></ul></section>
+              <section><h3>Core, counter &amp; team items</h3><ul id="corner-item-advice"></ul></section>
+              <section><h3>How to gank</h3><ul id="corner-ganking"></ul></section>
+              <section><h3>Face the enemy draft</h3><ul id="corner-counterplay"></ul></section>
+              <section><h3>Minion &amp; wave fundamentals</h3><ul id="corner-minions"></ul></section>
+              <section><h3>Jungle monsters &amp; objectives</h3><ul id="corner-monsters"></ul></section>
+            </div>
+            <section class="escort-guidance" aria-labelledby="escort-title">
+              <h3 id="escort-title">Support gameplay escort</h3>
+              <p><strong id="escort-recommendation"></strong> <span id="escort-support"></span></p>
+              <p id="escort-rationale"></p>
+              <p id="escort-alternative"></p>
+              <p id="escort-item-context"></p>
+              <p id="escort-source" class="microcopy"></p>
+              <p id="escort-state-boundary" class="microcopy"></p>
+            </section>
+          </section>
+          <section class="analysis-limitations" aria-labelledby="analysis-limitations-title">
+            <h3 id="analysis-limitations-title">Method and data limitations</h3>
+            <ul id="analysis-limitations"></ul>
+          </section>
         </section>
 
         <p class="simulator-limit-note">Counter relationships are curated qualitative notes, not win rates. Global patch strength, player comfort rates, historical item win rates, and player purchase patterns are not available from this draft simulator’s data.</p>

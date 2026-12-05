@@ -2,6 +2,8 @@ const roles = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
 const elements = {
   playBlue: document.querySelector("#play-blue"),
   playRed: document.querySelector("#play-red"),
+  gameMasterMode: document.querySelector("#mode-gamemaster"),
+  manualMode: document.querySelector("#mode-manual"),
   startDraft: document.querySelector("#start-draft"),
   copyDraft: document.querySelector("#copy-draft"),
   loadStatus: document.querySelector("#simulator-load-status"),
@@ -35,6 +37,31 @@ const elements = {
   previewReasons: document.querySelector("#preview-reasons"),
   previewCoreItems: document.querySelector("#preview-core-items"),
   draftComplete: document.querySelector("#draft-complete"),
+  postDraftAnalysis: document.querySelector("#post-draft-analysis"),
+  analysisPerspective: document.querySelector("#analysis-perspective"),
+  analysisDraftPercent: document.querySelector("#analysis-draft-percent"),
+  analysisDraftSource: document.querySelector("#analysis-draft-source"),
+  analysisItemsPercent: document.querySelector("#analysis-items-percent"),
+  analysisItemsSource: document.querySelector("#analysis-items-source"),
+  analysisGankPercent: document.querySelector("#analysis-gank-percent"),
+  analysisGankSource: document.querySelector("#analysis-gank-source"),
+  analysisMethodology: document.querySelector("#analysis-methodology"),
+  analysisLimitations: document.querySelector("#analysis-limitations"),
+  analysisTips: document.querySelector("#analysis-tips"),
+  analysisGameAnalysis: document.querySelector("#analysis-game-analysis"),
+  cornerDraftMessages: document.querySelector("#corner-draft-messages"),
+  cornerItemAdvice: document.querySelector("#corner-item-advice"),
+  cornerGanking: document.querySelector("#corner-ganking"),
+  cornerCounterplay: document.querySelector("#corner-counterplay"),
+  cornerMinions: document.querySelector("#corner-minions"),
+  cornerMonsters: document.querySelector("#corner-monsters"),
+  escortRecommendation: document.querySelector("#escort-recommendation"),
+  escortSupport: document.querySelector("#escort-support"),
+  escortRationale: document.querySelector("#escort-rationale"),
+  escortAlternative: document.querySelector("#escort-alternative"),
+  escortItemContext: document.querySelector("#escort-item-context"),
+  escortSource: document.querySelector("#escort-source"),
+  escortStateBoundary: document.querySelector("#escort-state-boundary"),
   summaryStatus: document.querySelector("#draft-summary-status"),
   itemDrawer: document.querySelector("#item-drawer"),
   itemDetailClose: document.querySelector("#item-detail-close"),
@@ -54,6 +81,7 @@ let championCatalog = {};
 let itemCatalog = {};
 let session = null;
 let selectedSide = "blue";
+let selectedMode = "gamemaster";
 let selectedRole = "ALL";
 let previewName = null;
 let busy = false;
@@ -118,12 +146,22 @@ function setSelectedSide(side) {
   elements.playRed.setAttribute("aria-pressed", String(side === "red"));
 }
 
+function setSelectedMode(mode) {
+  selectedMode = mode;
+  elements.gameMasterMode.classList.toggle("is-selected", mode === "gamemaster");
+  elements.manualMode.classList.toggle("is-selected", mode === "manual");
+  elements.gameMasterMode.setAttribute("aria-pressed", String(mode === "gamemaster"));
+  elements.manualMode.setAttribute("aria-pressed", String(mode === "manual"));
+}
+
 function setBusy(isBusy) {
   busy = isBusy;
   elements.startDraft.disabled = isBusy || !Object.keys(championCatalog).length;
   elements.copyDraft.disabled = isBusy || !session;
   elements.playBlue.disabled = isBusy || Boolean(session && !session.finished);
   elements.playRed.disabled = isBusy || Boolean(session && !session.finished);
+  elements.gameMasterMode.disabled = isBusy || Boolean(session && !session.finished);
+  elements.manualMode.disabled = isBusy || Boolean(session && !session.finished);
   document.querySelectorAll("#champion-grid button, .role-swap-select").forEach((control) => {
     control.disabled = isBusy;
   });
@@ -155,10 +193,10 @@ async function startDraft() {
   try {
     const started = await request("/api/simulator/sessions", {
       method: "POST",
-      body: JSON.stringify({ userSide: selectedSide }),
+      body: JSON.stringify({ userSide: selectedSide, mode: selectedMode }),
     });
-    if (started.actions?.length) {
-      elements.turnTitle.textContent = "Opponent is thinking…";
+    if (started.mode === "gamemaster" && started.actions?.length) {
+      elements.turnTitle.textContent = "GameMaster is drafting…";
       elements.turnMarker.classList.add("is-thinking");
       await new Promise((resolve) => setTimeout(resolve, 750));
       elements.turnMarker.classList.remove("is-thinking");
@@ -173,16 +211,17 @@ async function startDraft() {
   }
 }
 
-async function submitAction(actionType, championName, role = null) {
+async function submitAction(actionType, championName, role = null, side = null) {
   if (!session || busy) return;
   hideError();
   const oldActionCount = session.actions.length;
   const payload = { sessionId: session.sessionId, actionType, championName };
+  if (side || session.turn?.side) payload.side = side ?? session.turn.side;
   if (role) payload.role = role;
   setBusy(true);
-  if (actionType !== "role") {
-    elements.turnTitle.textContent = "Opponent is thinking…";
-    elements.turnDescription.textContent = "The AI is scoring available options against the visible draft.";
+  if (actionType !== "role" && session.mode === "gamemaster") {
+    elements.turnTitle.textContent = "GameMaster is drafting…";
+    elements.turnDescription.textContent = "GameMaster is evaluating available options against the visible draft.";
     elements.turnMarker.classList.add("is-thinking");
   }
   try {
@@ -190,7 +229,7 @@ async function submitAction(actionType, championName, role = null) {
       method: "POST",
       body: JSON.stringify(payload),
     });
-    if (actionType !== "role" && updated.actions.length > oldActionCount + 1) {
+    if (session.mode === "gamemaster" && actionType !== "role" && updated.actions.length > oldActionCount + 1) {
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
     session = updated;
@@ -314,7 +353,7 @@ function makeRoleSlot(role, pick, side) {
   roleBadge.className = "role-badge";
   roleBadge.textContent = pick.role;
   roleRow.append(roleBadge);
-  if (side === session?.userSide) {
+  if (session?.mode === "manual" || side === session?.userSide) {
     const selector = document.createElement("select");
     selector.className = "role-swap-select";
     selector.setAttribute("aria-label", `Change ${pick.champion} role`);
@@ -325,7 +364,7 @@ function makeRoleSlot(role, pick, side) {
       option.selected = candidateRole === pick.role;
       selector.append(option);
     }
-    selector.addEventListener("change", () => submitAction("role", pick.champion, selector.value));
+    selector.addEventListener("change", () => submitAction("role", pick.champion, selector.value, side));
     roleRow.append(selector);
   }
   overlay.append(roleRow);
@@ -351,7 +390,7 @@ function renderTeam(side) {
   )));
   elements[`${side}BanCount`].textContent = `${bans.length} / 5`;
   elements[`${side}SideLabel`].textContent = session
-    ? side === session.userSide ? "YOU" : "AI"
+    ? session.mode === "manual" ? "MANUAL" : side === session.userSide ? "COACH" : "GAMEMASTER"
     : "—";
 }
 
@@ -370,7 +409,7 @@ function renderTurn() {
   if (session.finished) {
     elements.phaseLabel.textContent = "DRAFT COMPLETE";
     elements.turnTitle.textContent = "Both teams are locked in.";
-    elements.turnDescription.textContent = "Review role assignments, item suggestions, and the exported summary.";
+    elements.turnDescription.textContent = "Review the role assignments, item suggestions, heuristic analysis, and coaching guide.";
     elements.turnMarker.classList.remove("is-blue", "is-red", "is-thinking");
     return;
   }
@@ -379,13 +418,20 @@ function renderTurn() {
     : turn.phase === "pick1" ? "PICK PHASE 1"
       : turn.phase === "ban2" ? "BAN PHASE 2" : "PICK PHASE 2";
   elements.phaseLabel.textContent = `${phaseName} · ${turn.side.toLocaleUpperCase("en-US")} TO ${turn.action.toLocaleUpperCase("en-US")}`;
-  elements.turnTitle.textContent = `Your ${turn.action}${turn.action === "pick" ? ` · ${turn.role} suggested` : ""}`;
-  elements.turnDescription.textContent = turn.action === "ban"
-    ? "Choose one champion to remove from the shared pool. The AI acts automatically on its turns."
-    : `Choose a champion for ${turn.role}; you can swap your role assignments after drafting.`;
+  const actingSide = turn.side.toLocaleUpperCase("en-US");
+  elements.turnTitle.textContent = session.mode === "manual"
+    ? `Manual Draftpick · ${actingSide} ${turn.action}${turn.action === "pick" ? ` · ${turn.role} suggested` : ""}`
+    : `Your ${turn.action}${turn.action === "pick" ? ` · ${turn.role} suggested` : ""}`;
+  elements.turnDescription.textContent = session.mode === "manual"
+    ? turn.action === "ban"
+      ? `Select a champion for ${actingSide}; the next scheduled side will then act.`
+      : `Choose a champion for ${turn.role} on ${actingSide}; roles cannot be duplicated on one team.`
+    : turn.action === "ban"
+      ? "Choose one champion to remove from the shared pool. GameMaster resolves its scheduled bans automatically."
+      : `Choose a champion for ${turn.role}; GameMaster handles the opposing side's scheduled actions.`;
   elements.turnMarker.classList.toggle("is-blue", turn.side === "blue");
   elements.turnMarker.classList.toggle("is-red", turn.side === "red");
-  elements.pickPhaseLabel.textContent = `${turn.action.toLocaleUpperCase("en-US")} ${turn.phase.toLocaleUpperCase("en-US")} · YOUR TURN`;
+  elements.pickPhaseLabel.textContent = `${turn.action.toLocaleUpperCase("en-US")} ${turn.phase.toLocaleUpperCase("en-US")} · ${session.mode === "manual" ? `${actingSide} MANUAL TURN` : "YOUR TURN"}`;
   elements.pickPanelTitle.textContent = turn.action === "ban" ? "Choose a champion to ban" : "Choose a champion to pick";
   elements.suggestedRole.textContent = turn.action === "pick" ? `Suggested role · ${turn.role}` : "Ban any available champion";
 }
@@ -452,8 +498,10 @@ function currentPreviewRole(champion) {
 }
 
 function queryForPreview(name, role) {
-  const sidePicks = session?.[`${session.userSide}Picks`] ?? [];
-  const opponentPicks = session?.[`${session.aiSide}Picks`] ?? [];
+  const actingSide = session?.turn?.side ?? session?.userSide ?? "blue";
+  const opponentSide = actingSide === "blue" ? "red" : "blue";
+  const sidePicks = session?.[`${actingSide}Picks`] ?? [];
+  const opponentPicks = session?.[`${opponentSide}Picks`] ?? [];
   const laneOpponent = opponentPicks.find((pick) => pick.role === role)?.champion;
   const query = new URLSearchParams({
     role,
@@ -529,6 +577,53 @@ function renderMatchupBar() {
   fill(red, "red");
 }
 
+function renderTextList(container, lines = []) {
+  container.replaceChildren(...lines.map((line) => {
+    const item = document.createElement("li");
+    item.textContent = line;
+    return item;
+  }));
+}
+
+function renderPostDraftAnalysis() {
+  const analysis = session?.postDraftAnalysis;
+  elements.postDraftAnalysis.hidden = !analysis?.finished;
+  if (!analysis?.finished) return;
+  elements.analysisPerspective.textContent = `Projection for ${analysis.perspectiveSide.toLocaleUpperCase("en-US")} side. These are model scores, not actual win probabilities.`;
+  elements.analysisDraftPercent.textContent = `${analysis.draftWinPct}%`;
+  elements.analysisDraftSource.textContent = `Source: ${analysis.projectionSources?.draftWinPct?.source === "empirical" ? "Empirical" : "Heuristic"}`;
+  elements.analysisItemsPercent.textContent = `${analysis.fullItemWinPct}%`;
+  elements.analysisItemsSource.textContent = `Source: ${analysis.projectionSources?.fullItemWinPct?.source === "empirical" ? "Empirical" : "Heuristic"}`;
+  elements.analysisGankPercent.textContent = `${analysis.gankingWinPct}%`;
+  elements.analysisGankSource.textContent = `Source: ${analysis.projectionSources?.gankingWinPct?.source === "empirical" ? "Empirical" : "Heuristic"}`;
+  elements.analysisMethodology.textContent = analysis.methodology;
+  renderTextList(elements.analysisLimitations, analysis.limitations);
+  renderTextList(elements.analysisTips, analysis.tipsAndTricks);
+  renderTextList(elements.analysisGameAnalysis, analysis.gameAnalysis);
+  const corner = analysis.coachesCorner;
+  renderTextList(elements.cornerDraftMessages, corner.draftMessages);
+  const itemAdvice = corner.itemRecommendations?.length
+    ? corner.itemRecommendations.map((entry) => {
+      const names = (items) => items?.length ? items.map((item) => item.name ?? item.id).join(", ") : "not available";
+      return `${entry.role} · ${entry.champion} — Core: ${names(entry.coreItems)}; Counter: ${names(entry.counterItems)}; Team synergy: ${names(entry.teamSynergyItems)}.`;
+    })
+    : corner.itemAdvice;
+  renderTextList(elements.cornerItemAdvice, itemAdvice);
+  renderTextList(elements.cornerGanking, corner.gankingGuide);
+  renderTextList(elements.cornerCounterplay, corner.enemyDraftCounterplay);
+  renderTextList(elements.cornerMinions, corner.minionMonsterGuide.minions);
+  renderTextList(elements.cornerMonsters, corner.minionMonsterGuide.monsters);
+  elements.escortRecommendation.textContent = corner.gameplayEscort.recommendation;
+  elements.escortSupport.textContent = corner.gameplayEscort.support
+    ? ` · ${corner.gameplayEscort.support}`
+    : " · no support pick assigned";
+  elements.escortRationale.textContent = corner.gameplayEscort.rationale;
+  elements.escortAlternative.textContent = corner.gameplayEscort.alternative;
+  elements.escortItemContext.textContent = corner.gameplayEscort.itemContext;
+  elements.escortSource.textContent = `${corner.gameplayEscort.source === "empirical" ? "Empirical GRID telemetry" : "Heuristic draft-only fallback"}${Number.isFinite(corner.gameplayEscort.sampleSize) ? ` · sample n=${corner.gameplayEscort.sampleSize}` : ""}${corner.gameplayEscort.fallbackReason ? ` · ${corner.gameplayEscort.fallbackReason.replaceAll("_", " ")}` : ""}`;
+  elements.escortStateBoundary.textContent = corner.gameplayEscort.stateBoundary;
+}
+
 function render() {
   renderTurn();
   renderTeam("blue");
@@ -542,7 +637,10 @@ function render() {
   elements.startDraft.disabled = busy || !Object.keys(championCatalog).length;
   elements.playBlue.disabled = busy || Boolean(session && !session.finished);
   elements.playRed.disabled = busy || Boolean(session && !session.finished);
+  elements.gameMasterMode.disabled = busy || Boolean(session && !session.finished);
+  elements.manualMode.disabled = busy || Boolean(session && !session.finished);
   if (session?.finished) elements.summaryStatus.textContent = "Copy draft summary is ready.";
+  renderPostDraftAnalysis();
   renderMatchupBar();
 }
 
@@ -558,11 +656,12 @@ function buildDraftSummary() {
   };
   return [
     "# Freeform tournament draft",
+    `Mode: ${session.modeLabel}`,
     `Player side: ${session.userSide.toLocaleUpperCase("en-US")}`,
     `Progress: ${session.cursor}/20 actions`,
     teamSummary("blue", "Blue side"),
     teamSummary("red", "Red side"),
-    "\nCounter fit is a training heuristic. Comfort is neutral; high-elo pick rates and match outcome data are unavailable.",
+    "\nCounter fit and post-draft percentages are training heuristics. Player comfort, item win rates, and match outcome guarantees are unavailable.",
   ].join("\n\n");
 }
 
@@ -676,6 +775,8 @@ function closeItemDrawer() {
 
 elements.playBlue.addEventListener("click", () => setSelectedSide("blue"));
 elements.playRed.addEventListener("click", () => setSelectedSide("red"));
+elements.gameMasterMode.addEventListener("click", () => setSelectedMode("gamemaster"));
+elements.manualMode.addEventListener("click", () => setSelectedMode("manual"));
 elements.startDraft.addEventListener("click", startDraft);
 elements.copyDraft.addEventListener("click", copyDraft);
 elements.search.addEventListener("input", renderGrid);
@@ -703,4 +804,5 @@ document.addEventListener("keydown", (event) => {
 });
 
 setSelectedSide("blue");
+setSelectedMode("gamemaster");
 loadCatalogs();

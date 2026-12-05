@@ -105,6 +105,26 @@ const elements = {
   itemDetailFrom: document.querySelector("#item-detail-from"),
   itemDetailInto: document.querySelector("#item-detail-into"),
   itemDetailExclusion: document.querySelector("#item-detail-exclusion"),
+  gridReplayStatus: document.querySelector("#grid-replay-status"),
+  gridReplayValidCount: document.querySelector("#grid-replay-valid-count"),
+  gridReplayNote: document.querySelector("#grid-replay-note"),
+  gridReplayError: document.querySelector("#grid-replay-error"),
+  gridGameSelect: document.querySelector("#grid-game-select"),
+  gridIncludeInvalid: document.querySelector("#grid-include-invalid"),
+  gridLoadGame: document.querySelector("#grid-load-game"),
+  gridGameValidity: document.querySelector("#grid-game-validity"),
+  gridReplayResult: document.querySelector("#grid-replay-result"),
+  gridResultTitle: document.querySelector("#grid-result-title"),
+  gridResultMeta: document.querySelector("#grid-result-meta"),
+  gridResultOutcome: document.querySelector("#grid-result-outcome"),
+  gridResultLimits: document.querySelector("#grid-result-limits"),
+  gridTeamReviews: document.querySelector("#grid-team-reviews"),
+  gridStreamStats: document.querySelector("#grid-stream-stats"),
+  gridEventTimeline: document.querySelector("#grid-event-timeline"),
+  gridTimelineEmpty: document.querySelector("#grid-timeline-empty"),
+  mistakeAnalysis: document.querySelector("#mistake-analysis"),
+  mistakeContent: document.querySelector("#mistake-content"),
+  winCauseContent: document.querySelector("#win-cause-content"),
 };
 
 let games = [];
@@ -117,6 +137,8 @@ let itemCatalogLoaded = false;
 let itemCatalogPromise = null;
 let itemDrawerReturnFocus = null;
 let teamItemsTimer = null;
+let gridGames = [];
+let lastGridAnalysis = null;
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -171,6 +193,222 @@ async function loadGames() {
   } catch (error) {
     elements.gameCount.textContent = "Data unavailable";
     showError(elements.setupError, error.message);
+  }
+}
+
+function renderGridGameSelection() {
+  const game = gridGames.find((candidate) => candidate.gameId === elements.gridGameSelect.value);
+  elements.gridLoadGame.disabled = !game;
+  if (!game) {
+    elements.gridGameValidity.textContent = "";
+    return;
+  }
+  elements.gridGameValidity.textContent = game.eligible
+    ? "Finished and session_valid=true; outcome metadata is eligible for verified win/loss review."
+    : `Unverified: ${game.validityReasons.join("; ")}. Timeline may be inspected, but no verified win/loss analysis will be shown.`;
+}
+
+async function loadGridGames() {
+  const includeInvalid = elements.gridIncludeInvalid.checked;
+  const payload = await request(`/api/grid/games?limit=2000${includeInvalid ? "&includeInvalid=true" : ""}`);
+  gridGames = payload.games ?? [];
+  elements.gridGameSelect.replaceChildren(...gridGames.map((game) => {
+    const option = document.createElement("option");
+    option.value = game.gameId;
+    const teams = game.teams.map((team) => team.name).join(" vs ");
+    const result = game.eligible
+      ? `winner ${game.teams.find((team) => team.id === game.winnerTeamId)?.name ?? "unknown"}`
+      : "unverified session";
+    option.textContent = `${game.startedAt?.slice(0, 10) ?? "date n/a"} · ${teams} · game ${game.gameNumber} · ${result}`;
+    return option;
+  }));
+  elements.gridGameSelect.disabled = gridGames.length === 0;
+  elements.gridReplayValidCount.textContent = `${payload.summary.eligibleGameCount} eligible · ${payload.summary.excludedGameCount} excluded`;
+  elements.gridReplayStatus.textContent = includeInvalid
+    ? `Showing ${gridGames.length} games, including invalid or unfinished sessions; only eligible games receive verified outcome analysis.`
+    : `Showing ${gridGames.length} finished, valid games. ${payload.summary.excludedGameCount} invalid or unfinished rows are filtered.`;
+  renderGridGameSelection();
+}
+
+async function loadGridReplayStatus() {
+  try {
+    const status = await request("/api/grid/status");
+    elements.gridReplayNote.textContent = status.note;
+    if (!status.available) {
+      elements.gridReplayStatus.textContent = "Local GRID data is not configured.";
+      elements.gridReplayValidCount.textContent = "Local dataset unavailable";
+      elements.gridGameSelect.disabled = true;
+      elements.gridLoadGame.disabled = true;
+      return;
+    }
+    elements.gridReplayStatus.textContent = `Local metadata available: ${status.gameCount} LoL game rows; ${status.eligibleGameCount} eligible for verified outcome review.`;
+    await loadGridGames();
+  } catch (error) {
+    elements.gridReplayStatus.textContent = "Historical GRID replay unavailable.";
+    showError(elements.gridReplayError, error.message);
+  }
+}
+
+function appendReviewList(container, title, lines) {
+  const section = document.createElement("section");
+  const heading = document.createElement("h4");
+  heading.textContent = title;
+  const list = document.createElement("ul");
+  for (const line of lines ?? []) {
+    const item = document.createElement("li");
+    item.textContent = typeof line === "string" ? line : `${line.evidence} Remediation: ${line.remediation}`;
+    list.append(item);
+  }
+  section.append(heading, list);
+  container.append(section);
+}
+
+function renderMistakeAnalysis(data) {
+  elements.mistakeAnalysis.hidden = !data;
+  elements.mistakeContent.replaceChildren();
+  if (!data) return;
+  if (!data.mistakes?.length) {
+    const empty = document.createElement("p");
+    empty.className = "grid-data-boundary";
+    empty.textContent = data.outcomeVerified
+      ? "No event-based mistakes matched the current rules in this game."
+      : "No mistakes were derived; this session is not eligible for verified outcome attribution.";
+    elements.mistakeContent.append(empty);
+    return;
+  }
+  const list = document.createElement("ul");
+  list.className = "history-analysis-list";
+  for (const mistake of data.mistakes) {
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    const minute = Number.isFinite(Number(mistake.timeSec)) ? ` · ${Math.floor(Number(mistake.timeSec) / 60)}:${String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0")}` : "";
+    heading.textContent = `${String(mistake.type).replaceAll("_", " ")}${minute} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence} confidence`;
+    const evidence = document.createElement("p");
+    evidence.textContent = `Observed evidence: ${JSON.stringify(mistake.evidence ?? {})}`;
+    const remediation = document.createElement("p");
+    remediation.textContent = `Remediation: ${mistake.remediation}`;
+    item.append(heading, evidence, remediation);
+    list.append(item);
+  }
+  elements.mistakeContent.append(list);
+}
+
+function renderWinCauses(data) {
+  elements.winCauseContent.replaceChildren();
+  if (!data) return;
+  const section = document.createElement("section");
+  section.className = "history-win-causes";
+  const heading = document.createElement("h3");
+  heading.textContent = "Observed win causes · Empirical event evidence";
+  section.append(heading);
+  if (!data.outcomeVerified) {
+    const note = document.createElement("p");
+    note.textContent = "Unverified session: no win-cause attribution is made.";
+    section.append(note);
+  } else if (!data.winCauses?.length) {
+    const note = document.createElement("p");
+    note.textContent = "No win-cause rule met its evidence threshold.";
+    section.append(note);
+  } else {
+    const list = document.createElement("ul");
+    for (const cause of data.winCauses) {
+      const item = document.createElement("li");
+      const displayed = cause.displayedGankKillCount === undefined
+        ? ""
+        : ` · ${cause.displayedGankKillCount} displayed gank kills (raw evidence: ${cause.evidence?.rawGankKillCount ?? 0})`;
+      item.textContent = `${String(cause.type).replaceAll("_", " ")}${displayed} · ${JSON.stringify(cause.evidence ?? {})}`;
+      list.append(item);
+    }
+    section.append(list);
+  }
+  elements.winCauseContent.append(section);
+}
+
+window.C9HistoryAnalysis = Object.freeze({ renderMistakeAnalysis, renderWinCauses });
+
+function renderGridReplay(payload) {
+  const { game, analysis, timeline, stream } = payload;
+  lastGridAnalysis = analysis.mistakeAnalysis ?? null;
+  renderDebrief();
+  elements.gridReplayResult.hidden = false;
+  elements.gridResultTitle.textContent = `${game.teams.map((team) => team.name).join(" vs ")} · game ${game.gameNumber}`;
+  elements.gridResultMeta.textContent = `Series ${game.seriesId} · patch ${game.patch ?? "unknown"} · ${game.startedAt ?? "start time unavailable"} · GRID game ${game.gameId}`;
+  elements.gridResultOutcome.textContent = game.outcomeVerified
+    ? `${game.winner.name} won · verified metadata`
+    : "Outcome unverified";
+  elements.gridResultLimits.textContent = `${payload.roleMetadataLimit} ${analysis.limitations.join(" ")}`;
+  elements.gridTeamReviews.replaceChildren();
+  if (!analysis.byTeam.length) {
+    const note = document.createElement("p");
+    note.className = "grid-data-boundary";
+    note.textContent = `No verified win/loss attribution: ${game.validityReasons.join("; ")}. This session is explicitly excluded from verified outcomes.`;
+    elements.gridTeamReviews.append(note);
+  }
+  for (const team of analysis.byTeam) {
+    const card = document.createElement("article");
+    card.className = "grid-team-review-card";
+    const heading = document.createElement("h4");
+    heading.textContent = `${team.teamName} · ${team.outcome.toLocaleUpperCase("en-US")}`;
+    card.append(heading);
+    appendReviewList(card, "Observed context (not causal proof)", team.observedAdvantages);
+    appendReviewList(card, "Improvement opportunities", team.improvementOpportunities);
+    appendReviewList(card, "Evidence-based review points & remediation", team.mistakes);
+    elements.gridTeamReviews.append(card);
+  }
+  elements.gridStreamStats.textContent = `${stream.envelopesRead} envelopes · ${stream.relevantEvents} events · ${analysis.situationalGuidance.length} coaching cues · max line ${Math.round(stream.maxLineCharacters / 1024)} KiB`;
+  elements.gridEventTimeline.replaceChildren(...timeline.map((event) => {
+    const item = document.createElement("li");
+    item.className = `grid-timeline-event is-${event.kind}`;
+    const heading = document.createElement("div");
+    heading.className = "grid-timeline-event-heading";
+    const sequence = document.createElement("span");
+    sequence.textContent = `#${event.sequenceNumber}${event.draftSlot ? ` · draft ${event.draftSlot}` : ""}`;
+    const when = document.createElement("time");
+    when.textContent = event.occurredAt || "timestamp unavailable";
+    heading.append(sequence, when);
+    const label = document.createElement("p");
+    label.textContent = `${event.side ? `${event.side.toLocaleUpperCase("en-US")} · ` : ""}${event.role ? `${event.role} · ` : ""}${event.label}`;
+    const details = document.createElement("p");
+    const stats = Object.entries(event.stats ?? {}).map(([key, value]) => (
+      `${key}: ${Array.isArray(value) || (value && typeof value === "object") ? JSON.stringify(value) : value}`
+    ));
+    details.textContent = [event.player, event.character, event.item?.id ? `item ${event.item.id}` : null, ...stats]
+      .filter(Boolean).join(" · ");
+    item.append(heading, label);
+    if (details.textContent) item.append(details);
+    if (event.assistants?.length) {
+      const assists = document.createElement("p");
+      assists.textContent = `Assistants: ${event.assistants.join(", ")}`;
+      item.append(assists);
+    }
+    for (const cue of event.coachingCues ?? []) {
+      const guidance = document.createElement("p");
+      guidance.className = "grid-event-guidance";
+      guidance.textContent = `Coach cue · ${cue}`;
+      item.append(guidance);
+    }
+    return item;
+  }));
+  elements.gridTimelineEmpty.hidden = timeline.length > 0;
+}
+
+async function loadGridReplay() {
+  const gameId = elements.gridGameSelect.value;
+  if (!gameId) return;
+  hideError(elements.gridReplayError);
+  elements.gridLoadGame.disabled = true;
+  elements.gridReplayStatus.textContent = "Streaming and reconstructing the selected series feed…";
+  try {
+    const payload = await request(`/api/grid/games/${encodeURIComponent(gameId)}`);
+    renderGridReplay(payload);
+    elements.gridReplayStatus.textContent = payload.game.outcomeVerified
+      ? "Timeline reconstructed. Win/loss observations are verified from finished, session_valid GRID metadata."
+      : "Timeline reconstructed for inspection; the GRID session is not eligible for verified win/loss analysis.";
+  } catch (error) {
+    showError(elements.gridReplayError, error.message);
+    elements.gridReplayStatus.textContent = "Could not reconstruct this game.";
+  } finally {
+    renderGridGameSelection();
   }
 }
 
@@ -996,6 +1234,8 @@ function renderSession() {
 }
 
 function renderDebrief() {
+  renderMistakeAnalysis(lastGridAnalysis);
+  renderWinCauses(lastGridAnalysis);
   const attempts = session?.attempts ?? [];
   const biggestDivergence = attempts.reduce((lowest, attempt) => (
     !lowest || attempt.detailed.total < lowest.detailed.total ? attempt : lowest
@@ -1168,6 +1408,13 @@ elements.newRunButton.addEventListener("click", () => {
   renderChampionPicker();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
+elements.gridGameSelect.addEventListener("change", renderGridGameSelection);
+elements.gridIncludeInvalid.addEventListener("change", () => {
+  elements.gridReplayResult.hidden = true;
+  hideError(elements.gridReplayError);
+  loadGridGames().catch((error) => showError(elements.gridReplayError, error.message));
+});
+elements.gridLoadGame.addEventListener("click", loadGridReplay);
 elements.forecastForm.addEventListener("submit", submitForecast);
 elements.championSearch.addEventListener("input", renderChampionPicker);
 elements.championDetailClose.addEventListener("click", closeChampionDetails);
@@ -1184,6 +1431,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 loadGames();
+loadGridReplayStatus();
 loadProfile();
 loadChampions();
 loadItemCatalog();

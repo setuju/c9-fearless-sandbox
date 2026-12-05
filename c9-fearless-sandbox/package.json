@@ -8,7 +8,7 @@
     "start": "node server.mjs",
     "build:fixture": "cd .. && npx tsx scripts/build-multi-series-fixture.ts",
     "test": "node --test",
-    "test:vercel": "node --test tests/vercel.test.mjs tests/items.test.mjs tests/teamItems.test.mjs tests/draftEngine.test.mjs tests/counterEngine.test.mjs tests/simulatorSession.test.mjs tests/simulatorUI.test.mjs"
+    "test:vercel": "node --test tests/vercel.test.mjs tests/items.test.mjs tests/teamItems.test.mjs tests/draftEngine.test.mjs tests/counterEngine.test.mjs tests/simulatorSession.test.mjs tests/simulatorUI.test.mjs tests/gridHistory.test.mjs tests/enrichedFixture.test.mjs tests/empiricalWinRates.test.mjs tests/escortAnalysis.test.mjs tests/historyAnalysis.test.mjs"
   },
   "engines": {
     "node": "24.x"
