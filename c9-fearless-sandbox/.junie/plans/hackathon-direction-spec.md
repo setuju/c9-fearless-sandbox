@@ -5,7 +5,7 @@ sessionId: session-261204-105253-9f0u
 # Requirements
 
 ### Goal
-After approval, transform the single-series Coach Stress-Test Sandbox into a reproducible multi-series training demo with an opponent profile built only from prior series, one held-out scenario, the existing four-component scorer in the live forecast flow, an end-of-run debrief, Vercel compatibility, and truthful submission materials. This is a plan only; do not edit application code or fetch/build the fixture before approval.
+With user approval, transform the single-series Coach Stress-Test Sandbox into a reproducible multi-series training demo with an opponent profile built only from prior series, one held-out scenario, the existing four-component scorer in the live forecast flow, an end-of-run debrief, Vercel compatibility, and truthful submission materials. Implementation and fixture generation are complete; delivery status and evidence are recorded below.
 
 ### Dataset selection and acceptance criteria
 - Profile opponent: Karmine Corp, GRID team ID `53165`.
@@ -121,7 +121,7 @@ The test suite covers profile isolation, role coverage, detailed attempts, and t
 - Record Vercel Root Directory `c9-fearless-sandbox`, `framework: null`/Other, and the need to clear an inherited `tsc && vite build` command; preserve the app’s existing public assets and serverless functions.
 - Commit only relevant documentation/configuration and the approved plan artifact; retain unrelated user changes and restricted datasets outside commits.
 
-### * Step 6: Prepare truthful hackathon submission materials
+### ✓ Step 6: Prepare truthful hackathon submission materials
 >The demo script, Devpost draft, and AI-workflow story describe the implemented app and verifiable work without inventing tool usage or outcomes.
 
 - Write `docs/06-DEMO-SCRIPT.md` as a 2:50 five-segment walkthrough: hidden scenario, three forecasts, detailed score, held-out exclusion, and JetBrains evidence.
@@ -129,3 +129,9 @@ The test suite covers profile isolation, role coverage, detailed attempts, and t
 - Write `docs/08-AI-WORKFLOW-STORY.md` with at least three accepted concrete diffs, rejected ideas and reasons, and a reference to the multi-series plan/session evidence; claim Air/WebStorm/IntelliJ only if actually used.
 - Before submission writing, remove the coach-side selector and derive the coach team as the non-profile team; reject explicit selection of the profiled opponent, update the stateless token to version 2, and test that the hidden side always matches the profile.
 - Run documentation/path checks and commit the submission documents; push the implementation commits only after approval and verified tests.
+
+#### Execution evidence
+
+- The approved profile-opponent correction was recorded in the user follow-up: derive the coach as the other scenario team, remove manual side selection, and persist `coachTeamId` in version-2 stateless tokens. The final implementation commit is `2b4c26a`.
+- The GRID game-ID fallback was user-approved: use the final `includesFullState: true` `seriesState` with single-session, game-count, and unique-sequence gates; reason-code every skip. The report-only build logged 22 diagnostic skips (18 feed-boundary markers, three delta-ID metadata misses resolved via sequence, and one stale action superseded by final state) with no final draft action dropped.
+- This plan's frontmatter session ID (`session-261204-105253-9f0u`) and the related commits record Junie's actual planning, implementation, and test work. Vercel CLI 66.6.0 build/dev was run locally; no deployment was created. No Air, WebStorm, Rider, or IntelliJ use is evidenced or claimed.

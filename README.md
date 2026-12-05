@@ -46,6 +46,9 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 | `docs/03-AR-TACTICAL-OVERLAY.md` | Category 1 AR stretch direction |
 | `docs/04-ALT-PLAYER-STATE-VULNERABILITY.md` | Low-effort fallback module |
 | `docs/05-DIRECTION-DECISION.md` | Direction and MVP technical spec |
+| `docs/06-DEMO-SCRIPT.md` | Timed 2:50 product walkthrough |
+| `docs/07-DEVPOST-SUBMISSION.md` | Submission description and methodology |
+| `docs/08-AI-WORKFLOW-STORY.md` | Evidence-bounded Junie workflow story |
 
 ## JetBrains and AI evidence
 

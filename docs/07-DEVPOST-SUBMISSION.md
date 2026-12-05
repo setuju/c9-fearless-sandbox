@@ -1,0 +1,29 @@
+# Devpost Submission Draft
+
+## Project description
+
+Coach Stress-Test Sandbox is a rehearsal environment for practicing draft decisions against a hidden historical opponent. Instead of revealing the next recorded pick or ban up front, it asks the coach to commit a forecast first, then reveals the historical action and explains the comparison.
+
+The demo profile summarizes Karmine Corp’s role-tagged picks and bans from eight earlier GRID series. The scenario is a later Karmine Corp vs Team Vitality series, held out from every profile aggregate. The app automatically assigns the coach to the other team, so the profiled Karmine Corp side remains the hidden opponent throughout the run.
+
+After the final call, the debrief reports agreement across action type/character, mapped role, mapped archetype, and replay position, alongside coverage and missing-component names. A small dependency-free Node app serves the local experience and Vercel functions; the checked-in derived fixture is 29,407 bytes and contains draft actions rather than raw event timelines.
+
+## Methodology and limitations
+
+For each forecast, the detailed score uses normalized components with weights: action `0.25`, role `0.25`, archetype `0.35`, and slot `0.15`. The action component splits its weight evenly between action type and character. Role agreement checks overlap in curated champion roles; archetype agreement uses overlap relative to the union; slot agreement decays with distance from the actual slot. Coverage is the sum of weights for components that can be computed. Missing components are omitted and the remaining weights renormalized.
+
+The slot is exposed by the replay, so slot agreement is labeled replay-position agreement rather than an independent opponent-prediction signal. The profile describes a small sample of eight series, and role/archetype coverage depends on a curated champion map. Neither the profile nor score identifies an optimal draft or measures match outcomes. **This is a training proxy, not match-outcome correctness.**
+
+## Data boundary
+
+Profile series: `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724`. Held-out scenario: `2765819` (February 16, 2025). The fixture builder validates dates and joins, streams `.jsonl.zst` feeds, and writes canonical and app-local JSON assets below the 500 KB limit. GRID starter data is licensed for hackathon use only; no raw feed is included. A live public deployment is not claimed.
+
+## JetBrains tools and AI workflow
+
+Junie was used for planning, implementation, test authoring, and documentation in this work. Vercel CLI 66.6.0 was used for a local build/dev check. No Air, WebStorm, Rider, or IntelliJ usage is claimed because no such use is evidenced for this implementation.
+
+## Links
+
+- YouTube demo: **[Add demo URL]**
+- Live deployment: **Not created / link unavailable**
+- Source repository: **[Add repository URL]**

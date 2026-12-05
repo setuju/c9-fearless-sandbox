@@ -15,7 +15,7 @@ Open <http://127.0.0.1:4173>. The app runtime has no third-party dependencies. R
 ## Modes
 
 1. **Profile view:** `/api/profile` returns Karmine Corp’s role-tagged top three picks and bans, sample counts, distinct-series counts, and average sample unreliability. It returns no scenario draft actions.
-2. **Forecast loop:** choose one of the held-out scenario’s two games and a side; the stateless token carries submitted calls between requests. The next opponent action remains hidden until forecast submission.
+2. **Forecast loop:** choose one of the held-out scenario’s two games. The coach team is derived automatically as the other team, so Karmine Corp remains the hidden opponent; version-2 stateless tokens carry the coach team and submitted calls between requests.
 3. **Debrief:** after the final forecast, review every call’s action, role, archetype, replay-position agreement, total, coverage, and missing components.
 
 The legacy live score remains 50/50 action type and character. Detailed debrief weights are action `0.25`, role `0.25`, archetype `0.35`, and slot `0.15`; unavailable components are omitted and remaining weights renormalized. The slot is visible from replay state, so it is labeled replay-position agreement, not learned predictive signal. **This is a training proxy, not match-outcome correctness.** Average shrinkage is `1 − n/(n+3)` with prior mass three; it is a descriptive sample-confidence proxy, not player-level comfort.
