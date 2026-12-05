@@ -70,5 +70,7 @@ export function normalizeDataset(source, roleMap = championRoles) {
     teams: teamIds,
     games,
     championRoles: roleMap,
+    profile: source?.profile ?? null,
+    metadata: source?.metadata ?? null,
   };
 }

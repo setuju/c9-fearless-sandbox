@@ -93,14 +93,14 @@ After approval, transform the single-series Coach Stress-Test Sandbox into a rep
 - Emit the requested JSON contract to parent `data/fixture-multi.json` and Vercel-local runtime copies under `c9-fearless-sandbox/src/`; assert exclusion, chronological ordering, minimum role coverage, and `<500 KB` output.
 - First run a no-write extraction report using `$HOME/saturumah/grid-starter` and show its reason-coded skip/fallback summary; only then write the fixture, print its requested leading output sample, and commit only derived fixtures/builder/plan artifacts (never raw feeds).
 
-### * Step 2: Wire detailed scoring into sessions
+### ✓ Step 2: Wire detailed scoring into sessions
 `submitForecast()` retains legacy scores and includes the normalized four-component result, coverage, and missing-component list on every attempt.
 
 - Load the app-local champion-role map once in `src/data.mjs`, preserve compatibility with the current fixture, and pass the map through `createSession()`/`restoreSession()`.
 - Add `scoreForecastDetailed()` to each attempt without changing `scoreForecast()`’s public shape or the stateless session token contract.
 - Extend `tests/app.test.mjs` for legacy scoring, detailed scoring, missing role data, and renormalization; run the app suite and commit the scoring/data/session slice.
 
-###   Step 3: Add profile and debrief experience
+### * Step 3: Add profile and debrief experience
 The Profile Card renders the opponent’s multi-series role profile, and the completed run reveals a full forecast debrief without exposing scenario actions early.
 
 - Add profile aggregation output and `GET /api/profile` to local API handling and Vercel `api/profile.mjs`; return only profile fields and derived summaries.

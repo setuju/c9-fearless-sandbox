@@ -3,7 +3,7 @@ import { normalizeDataset } from "./data.mjs";
 import { handleApiRequest, parseJsonBody } from "./api.mjs";
 
 const require = createRequire(import.meta.url);
-const dataset = normalizeDataset(require("./fixture.json"));
+const dataset = normalizeDataset(require("./fixture-multi.json"));
 
 export function createVercelFunction(pathname) {
   return {

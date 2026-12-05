@@ -1,7 +1,7 @@
 import { loadDataset } from "./src/data.mjs";
 import { createSandboxServer } from "./src/server.mjs";
 
-const fixturePath = new URL("./src/fixture.json", import.meta.url);
+const fixturePath = new URL("./src/fixture-multi.json", import.meta.url);
 const dataset = await loadDataset(fixturePath);
 const server = createSandboxServer(dataset);
 const port = Number(process.env.PORT ?? 4173);

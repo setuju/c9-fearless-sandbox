@@ -15,7 +15,7 @@
           <span class="brand-mark">C9</span>
           <span class="brand-copy">DRAFT LAB<span>COACH STRESS-TEST</span></span>
         </a>
-        <span class="sample-tag"><span class="status-dot"></span> LOCAL SAMPLE MODE</span>
+        <span class="sample-tag"><span class="status-dot"></span> MULTI-SERIES SAMPLE</span>
       </header>
 
       <main>
@@ -27,8 +27,38 @@
 
         <aside class="data-notice" role="note">
           <span class="notice-icon" aria-hidden="true">i</span>
-          <p><strong>Sample data, not a learned profile.</strong> This demo uses one series snapshot with three games. It does not load GRID feeds or infer multi-series tendencies. Scores show agreement with recorded actions only.</p>
+          <p><strong>Historical sample profile, not a prediction.</strong> The opponent card summarizes eight earlier Karmine Corp series. The later Team Vitality scenario (series 2765819) is held out from every profile aggregate. The curated role map and small sample limit interpretation; scores are a training proxy, not match results.</p>
         </aside>
+
+        <section class="profile-card panel" aria-labelledby="profile-title">
+          <div class="profile-heading">
+            <div>
+              <p class="eyebrow">Opponent profile · prior series only</p>
+              <h2 id="profile-title">Historical profile</h2>
+            </div>
+            <span id="profile-state" class="profile-state" role="status">Loading profile summary…</span>
+          </div>
+          <p id="profile-error" class="error-message" role="alert" hidden></p>
+          <div id="profile-content" hidden>
+            <p id="profile-caption" class="profile-caption"></p>
+            <div class="profile-stats">
+              <div><strong id="profile-series-count">—</strong><span>profile series</span></div>
+              <div><strong id="profile-sample-count">—</strong><span>team draft actions</span></div>
+              <div><strong id="profile-shrinkage">—</strong><span>average sample shrinkage</span></div>
+            </div>
+            <div class="profile-role-grid">
+              <section class="profile-role-section" aria-labelledby="profile-picks-title">
+                <h3 id="profile-picks-title">Top picks by role</h3>
+                <div id="profile-picks" class="profile-role-list"></div>
+              </section>
+              <section class="profile-role-section" aria-labelledby="profile-bans-title">
+                <h3 id="profile-bans-title">Top bans by role</h3>
+                <div id="profile-bans" class="profile-role-list"></div>
+              </section>
+            </div>
+            <p class="profile-footnote">Shrinkage is the average sample unreliability proxy, <code>1 − n/(n+3)</code> with a three-observation prior; it is descriptive, not player-level comfort or a scoring component.</p>
+          </div>
+        </section>
 
         <section id="setup-view" class="setup-card panel">
           <div class="section-heading">
@@ -121,8 +151,8 @@
 
           <section class="score-card panel" aria-labelledby="score-title">
             <div class="score-total">
-              <p class="eyebrow">03 / Debrief</p>
-              <h2 id="score-title">Historical action<br>agreement</h2>
+              <p class="eyebrow">03 / Live legacy score</p>
+              <h2 id="score-title">Action agreement</h2>
               <div class="score-number"><span id="score-value">—</span><small id="score-unit">%</small></div>
               <p id="score-progress" class="score-progress">No opponent calls committed yet.</p>
             </div>
@@ -137,13 +167,44 @@
                 <div class="score-track"><span id="score-character-bar"></span></div>
                 <p>50 points per forecast</p>
               </div>
-              <div class="score-limit"><strong>What this score means</strong><p>Exact agreement with this game’s recorded action. Slot is fixed by the replay; role and archetype are not present in the sample. This is not correctness, draft strength, a match-outcome metric, or a learned tendency.</p></div>
+              <div class="score-limit"><strong>What this score means</strong><p>This legacy view gives 50 points for action type and 50 for character. The final debrief adds role, archetype, and exposed replay-position agreement. None of these components measures draft correctness or match outcomes.</p></div>
             </div>
+          </section>
+
+          <section id="final-debrief" class="debrief-panel panel" aria-labelledby="debrief-title" hidden>
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">04 / Completed run</p>
+                <h2 id="debrief-title">Forecast debrief</h2>
+              </div>
+              <span id="debrief-count" class="game-count">— forecasts</span>
+            </div>
+            <p class="debrief-intro">Component values are normalized percentages. Replay-position agreement reflects the visible slot, not a learned opponent tendency; missing components are excluded and the remaining weights are renormalized.</p>
+            <div class="debrief-table-wrap">
+              <table class="debrief-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Slot</th>
+                    <th scope="col">Forecast → actual</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Archetype</th>
+                    <th scope="col">Replay position</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Coverage</th>
+                    <th scope="col">Missing</th>
+                  </tr>
+                </thead>
+                <tbody id="debrief-rows"></tbody>
+              </table>
+            </div>
+            <p id="debrief-empty" class="debrief-empty" hidden>No forecasts were recorded in this run.</p>
+            <p class="debrief-disclaimer">This is a training proxy, not match-outcome correctness.</p>
           </section>
         </section>
       </main>
 
-      <footer class="footer"><span>COACH STRESS-TEST SANDBOX</span><span>LOCAL FIXTURE · NO GRID FEED CLAIM</span></footer>
+      <footer class="footer"><span>COACH STRESS-TEST SANDBOX</span><span>GRID-DERIVED FIXTURE · NO LIVE FEED</span></footer>
     </div>
   </body>
 </html>

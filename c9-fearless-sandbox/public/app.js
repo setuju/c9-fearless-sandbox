@@ -7,6 +7,16 @@ const elements = {
   startButton: document.querySelector("#start-button"),
   newRunButton: document.querySelector("#new-run-button"),
   setupError: document.querySelector("#setup-error"),
+  profileTitle: document.querySelector("#profile-title"),
+  profileState: document.querySelector("#profile-state"),
+  profileError: document.querySelector("#profile-error"),
+  profileContent: document.querySelector("#profile-content"),
+  profileCaption: document.querySelector("#profile-caption"),
+  profileSeriesCount: document.querySelector("#profile-series-count"),
+  profileSampleCount: document.querySelector("#profile-sample-count"),
+  profileShrinkage: document.querySelector("#profile-shrinkage"),
+  profilePicks: document.querySelector("#profile-picks"),
+  profileBans: document.querySelector("#profile-bans"),
   seriesId: document.querySelector("#series-id"),
   gameNumber: document.querySelector("#game-number"),
   actionList: document.querySelector("#action-list"),
@@ -36,6 +46,10 @@ const elements = {
   scoreCharacter: document.querySelector("#score-character"),
   scoreTypeBar: document.querySelector("#score-type-bar"),
   scoreCharacterBar: document.querySelector("#score-character-bar"),
+  debrief: document.querySelector("#final-debrief"),
+  debriefCount: document.querySelector("#debrief-count"),
+  debriefRows: document.querySelector("#debrief-rows"),
+  debriefEmpty: document.querySelector("#debrief-empty"),
 };
 
 let games = [];
@@ -70,6 +84,65 @@ async function loadGames() {
     elements.gameCount.textContent = "Data unavailable";
     showError(elements.setupError, error.message);
   }
+}
+
+async function loadProfile() {
+  try {
+    const data = await request("/api/profile");
+    renderProfile(data);
+  } catch (error) {
+    elements.profileState.textContent = "Profile unavailable";
+    elements.profileError.textContent = error.message;
+    elements.profileError.hidden = false;
+  }
+}
+
+function renderProfile(data) {
+  const { profile, summary } = data;
+  elements.profileTitle.textContent = profile.teamName;
+  elements.profileState.textContent = `${summary.seriesCount} prior series`;
+  elements.profileCaption.textContent = `Role-tagged historical picks and bans · ${profile.seriesIds.join(", ")}`;
+  elements.profileSeriesCount.textContent = String(summary.seriesCount);
+  elements.profileSampleCount.textContent = String(summary.sampleCount);
+  elements.profileShrinkage.textContent = summary.averageComfortShrinkage === null
+    ? "Unavailable"
+    : `${Math.round(summary.averageComfortShrinkage * 100)}%`;
+  renderRoleSummary(elements.profilePicks, summary.picksByRole, "picks");
+  renderRoleSummary(elements.profileBans, summary.bansByRole, "bans");
+  elements.profileContent.hidden = false;
+  elements.profileError.hidden = true;
+}
+
+function renderRoleSummary(container, byRole, actionName) {
+  container.replaceChildren(...Object.entries(byRole).map(([role, champions]) => {
+    const card = document.createElement("article");
+    card.className = "profile-role-card";
+
+    const heading = document.createElement("h4");
+    heading.textContent = role;
+    card.append(heading);
+
+    if (!champions.length) {
+      const empty = document.createElement("p");
+      empty.className = "profile-empty";
+      empty.textContent = `No role-tagged ${actionName} samples.`;
+      card.append(empty);
+      return card;
+    }
+
+    const list = document.createElement("ol");
+    for (const champion of champions) {
+      const item = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = champion.character;
+      const count = document.createElement("span");
+      count.textContent = `${champion.samples} samples · ${champion.seriesCount} series`;
+      item.append(name, count);
+      list.append(item);
+    }
+    card.append(list);
+    return card;
+  }));
 }
 
 async function startRun() {
@@ -125,12 +198,45 @@ function renderSession() {
   renderProgress();
   renderScore();
   renderReveal();
+  renderDebrief();
 
   elements.decisionFormWrap.hidden = session.finished;
   elements.finishedMessage.hidden = !session.finished;
   if (session.turn) {
     elements.turnSlot.textContent = String(session.turn.slot).padStart(2, "0");
   }
+}
+
+function renderDebrief() {
+  const attempts = session?.attempts ?? [];
+  elements.debrief.hidden = !session?.finished;
+  elements.debriefCount.textContent = `${attempts.length} forecasts`;
+  elements.debriefRows.replaceChildren(...attempts.map((attempt) => {
+    const row = document.createElement("tr");
+    const detailed = attempt.detailed;
+    const values = [
+      String(attempt.slot).padStart(2, "0"),
+      `${attempt.forecast.type} ${attempt.forecast.character} → ${attempt.actual.type} ${attempt.actual.character}`,
+      formatComponent(detailed.components.action),
+      formatComponent(detailed.components.role),
+      formatComponent(detailed.components.archetype),
+      formatComponent(detailed.components.slot),
+      `${detailed.total.toFixed(2)}%`,
+      `${Math.round(detailed.coverage * 100)}%`,
+      detailed.missing.length ? detailed.missing.join(", ") : "None",
+    ];
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    return row;
+  }));
+  elements.debriefEmpty.hidden = attempts.length > 0;
+}
+
+function formatComponent(value) {
+  return value === null ? "—" : `${Math.round(value * 100)}%`;
 }
 
 function renderEvents() {
@@ -221,3 +327,4 @@ elements.newRunButton.addEventListener("click", () => {
 elements.forecastForm.addEventListener("submit", submitForecast);
 
 loadGames();
+loadProfile();
