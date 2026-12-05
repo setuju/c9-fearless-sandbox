@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,6 +10,7 @@ import { loadDataset } from "../src/data.mjs";
 import { refreshCatalog } from "../src/champions.mjs";
 import { refreshItems } from "../src/items.mjs";
 import { SIMULATOR_PICK_POOL } from "../src/draftEngine.mjs";
+import { clearGridHistoryCacheForTests } from "../src/gridHistory.mjs";
 
 const dataset = await loadDataset(new URL("../src/fixture-multi.json", import.meta.url));
 
@@ -48,6 +50,29 @@ test("catch-all health endpoint returns an ISO timestamp and enforces GET", asyn
   assert.deepEqual(await methodResponse.json(), { error: "Method not allowed." });
 });
 
+test("catch-all exposes local GRID status and a clear no-dataset response", async () => {
+  const temporaryDirectory = await mkdtemp(join(tmpdir(), "grid-vercel-status-"));
+  const previous = process.env.STL_DATA_DIR;
+  process.env.STL_DATA_DIR = join(temporaryDirectory, "missing-grid-data");
+  clearGridHistoryCacheForTests();
+  try {
+    const statusResponse = await callApi(apiGet("/api/grid/status"));
+    assert.equal(statusResponse.status, 200);
+    const status = await statusResponse.json();
+    assert.equal(status.available, false);
+    assert.match(status.note, /not bundled/);
+
+    const gamesResponse = await callApi(apiGet("/api/grid/games"));
+    assert.equal(gamesResponse.status, 503);
+    assert.match((await gamesResponse.json()).error, /set STL_DATA_DIR/);
+  } finally {
+    clearGridHistoryCacheForTests();
+    if (previous === undefined) delete process.env.STL_DATA_DIR;
+    else process.env.STL_DATA_DIR = previous;
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+});
+
 test("catch-all enforces methods, JSON parsing and the request body limit", async () => {
   const writePaths = [
     "/api/sessions",
@@ -55,6 +80,7 @@ test("catch-all enforces methods, JSON parsing and the request body limit", asyn
     "/api/simulator/sessions",
     "/api/simulator/action",
     "/api/simulator/ai-turn",
+    "/api/simulator/gamemaster-turn",
   ];
   for (const pathname of writePaths) {
     const response = await callApi(apiGet(pathname));
@@ -72,6 +98,9 @@ test("catch-all enforces methods, JSON parsing and the request body limit", asyn
     "/api/simulator/champions",
     "/api/simulator/items/Ahri",
     "/api/simulator/score/Ahri",
+    "/api/grid/status",
+    "/api/grid/games",
+    "/api/grid/games/11111111-1111-4111-8111-111111111111",
   ];
   for (const pathname of readPaths) {
     const response = await callApi(post(`https://example.test${pathname}`, {}));
@@ -351,14 +380,69 @@ test("Vercel simulator routes build a freeform draft and reject an already-banne
     assert.equal(teamItemsResponse.status, 200);
     assert.equal((await teamItemsResponse.json()).coach.roles.length, 5);
 
-    const aiTurnResponse = await callApi(post("https://example.test/api/simulator/ai-turn", { sessionId: session.sessionId }));
-    assert.equal(aiTurnResponse.status, 200);
-    assert.equal((await aiTurnResponse.json()).cursor, session.cursor);
+    const gameMasterTurnResponse = await callApi(post("https://example.test/api/simulator/gamemaster-turn", { sessionId: session.sessionId }));
+    assert.equal(gameMasterTurnResponse.status, 200);
+    const gameMasterTurn = await gameMasterTurnResponse.json();
+    assert.equal(gameMasterTurn.cursor, session.cursor);
+    assert.equal(gameMasterTurn.modeLabel, "GameMaster");
+    assert.equal("aiSide" in gameMasterTurn, false);
+
+    const legacyTurnResponse = await callApi(post("https://example.test/api/simulator/ai-turn", { sessionId: session.sessionId }));
+    assert.equal(legacyTurnResponse.status, 200);
+    assert.equal((await legacyTurnResponse.json()).cursor, session.cursor);
 
     const redStartResponse = await callApi(post("https://example.test/api/simulator/sessions", { userSide: "red" }));
     const redStart = await redStartResponse.json();
     assert.equal(redStart.actions[0].side, "blue");
     assert.equal(redStart.actions[0].type, "ban");
+
+    const manualStartResponse = await callApi(post("https://example.test/api/simulator/sessions", {
+      userSide: "blue",
+      mode: "manual",
+    }));
+    assert.equal(manualStartResponse.status, 201);
+    let manual = await manualStartResponse.json();
+    assert.equal(manual.mode, "manual");
+    assert.equal(manual.modeLabel, "Manual Draftpick");
+    assert.equal(manual.turn.isUserTurn, true);
+    assert.equal(manual.gameMasterSide, null);
+    assert.equal(manual.actions.length, 0);
+
+    const outOfTurn = await callApi(post("https://example.test/api/simulator/action", {
+      sessionId: manual.sessionId,
+      actionType: "ban",
+      championName: "Ahri",
+      side: "red",
+    }));
+    assert.equal(outOfTurn.status, 400);
+    assert.match((await outOfTurn.json()).error, /out of turn/i);
+
+    while (!manual.finished) {
+      const step = manual.turn;
+      const unavailable = new Set(manual.actions.map((action) => action.champion));
+      const championName = Object.keys(championPayload.champions).find((name) => !unavailable.has(name));
+      assert.ok(championName);
+      const previousLength = manual.actions.length;
+      const manualActionResponse = await callApi(post("https://example.test/api/simulator/action", {
+        sessionId: manual.sessionId,
+        actionType: step.action,
+        championName,
+        side: step.side,
+        ...(step.role ? { role: step.role } : {}),
+      }));
+      assert.equal(manualActionResponse.status, 200);
+      manual = await manualActionResponse.json();
+      assert.equal(manual.actions.length, previousLength + 1);
+      assert.equal(manual.actions.at(-1).step, previousLength);
+      assert.equal(manual.actions.at(-1).side, step.side);
+    }
+    assert.equal(manual.actions.length, 20);
+    assert.equal(manual.postDraftAnalysis.finished, true);
+    for (const field of ["draftWinPct", "fullItemWinPct", "gankingWinPct"]) {
+      assert.ok(manual.postDraftAnalysis[field] >= 0 && manual.postDraftAnalysis[field] <= 100);
+    }
+    assert.ok(manual.postDraftAnalysis.coachesCorner.gameplayEscort.rationale);
+    assert.ok(manual.postDraftAnalysis.coachesCorner.minionMonsterGuide.monsters.length > 0);
   } finally {
     globalThis.fetch = originalFetch;
   }

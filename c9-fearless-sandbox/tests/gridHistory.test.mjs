@@ -1,0 +1,248 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { handleApiRequest } from "../src/api.mjs";
+import {
+  clearGridHistoryCacheForTests,
+  getGridHistoryStatus,
+  listGridGames,
+  mergeGridDelta,
+  reconstructGridGame,
+} from "../src/gridHistory.mjs";
+
+const validGameId = "11111111-1111-4111-8111-111111111111";
+const invalidGameId = "22222222-2222-4222-8222-222222222222";
+const unfinishedGameId = "33333333-3333-4333-8333-333333333333";
+const seriesId = "3001";
+
+function csvRow(values) {
+  return values.map((value) => {
+    const text = String(value ?? "");
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  }).join(",");
+}
+
+function envelope(sequenceNumber, event) {
+  return JSON.stringify({
+    seriesId,
+    sequenceNumber,
+    occurredAt: `2025-03-01T00:00:${String(sequenceNumber).padStart(2, "0")}.000Z`,
+    events: [event],
+  });
+}
+
+async function createGridFixture() {
+  const root = await mkdtemp(join(tmpdir(), "grid-history-test-"));
+  await mkdir(join(root, "meta"), { recursive: true });
+  await mkdir(join(root, "lol"), { recursive: true });
+  const gamesHeader = ["title", "series_id", "game_id", "game_number", "map", "patch", "started_at", "finished", "winner_team_id", "team1_id", "team1_name", "team1_side", "team1_score", "team2_id", "team2_name", "team2_side", "team2_score", "session", "session_valid"];
+  const games = [
+    ["lol", seriesId, validGameId, 1, "Summoner's Rift", "15.2", "2025-03-01T00:00:00.000Z", "True", "11", "11", "Blue, Team", "blue", 20, "22", "Red Team", "red", 10, 1, "True"],
+    ["lol", seriesId, invalidGameId, 2, "Summoner's Rift", "15.2", "2025-03-01T01:00:00.000Z", "True", "22", "11", "Blue, Team", "blue", 0, "22", "Red Team", "red", 1, 1, "False"],
+    ["lol", seriesId, unfinishedGameId, 3, "Summoner's Rift", "15.2", "2025-03-01T02:00:00.000Z", "False", "", "11", "Blue, Team", "blue", 0, "22", "Red Team", "red", 0, 1, "True"],
+  ];
+  await writeFile(join(root, "meta", "games.csv"), [csvRow(gamesHeader), ...games.map(csvRow)].join("\n"));
+  await writeFile(join(root, "lol", "series.csv"), [
+    csvRow(["series_id", "event", "stage", "scheduled_start", "teams", "file"]),
+    csvRow([seriesId, "Test Series", "Final", "2025-03-01T00:00:00.000Z", "Blue Team vs Red Team", `lol/events_${seriesId}_grid.jsonl.zst`]),
+  ].join("\n"));
+  const rosterHeader = ["title", "series_id", "game_id", "game_number", "team_id", "team_name", "side", "player_id", "player_name", "character_id", "character_name", "participation_status", "session"];
+  const roster = [
+    ["lol", seriesId, validGameId, 1, "11", "Blue, Team", "blue", "player-1", "Blue Player", "champ-1", "Aatrox", "active", 1],
+    ["lol", seriesId, validGameId, 1, "22", "Red Team", "red", "player-2", "Red Player", "champ-2", "Ahri", "active", 1],
+  ];
+  await writeFile(join(root, "meta", "rosters.csv"), [csvRow(rosterHeader), ...roster.map(csvRow)].join("\n"));
+  const gameState = { id: validGameId, sequenceNumber: 1, clock: "00:05:00", players: [{ id: "player-1", alive: true }] };
+  const events = [
+    envelope(1, {
+      type: "team-picked-character",
+      actor: { type: "team", state: { id: "11", side: "blue" } },
+      target: { type: "character", state: { id: "champion-aatrox", name: "Aatrox" } },
+      includesFullState: true,
+      seriesState: { id: seriesId, games: [{ ...gameState, draftActions: [{ sequenceNumber: 1, type: "pick", drafter: { id: "11" }, draftable: { name: "Aatrox" } }] }] },
+      seriesStateDelta: { games: [{ id: validGameId, sequenceNumber: 1, draftActions: [{ sequenceNumber: 1, type: "pick", drafter: { id: "11" }, draftable: { name: "Aatrox" } }] }] },
+    }),
+    envelope(2, {
+      type: "player-purchased-item",
+      actor: { type: "player", state: { id: "player-1", side: "blue", game: { id: validGameId, money: 850, loadoutValue: 1200, netWorth: 3500, totalMoneyEarned: 4600, currentHealth: 750, alive: true, position: { x: 100, y: 200 } } } },
+      target: { type: "item", state: { id: "3071", name: "Black Cleaver", quantity: 1 } },
+      includesFullState: false,
+      seriesStateDelta: { games: [{ id: validGameId, players: [{ id: "player-1", inventory: { items: [{ id: "3071", name: "Black Cleaver" }] } }] }] },
+    }),
+    envelope(3, {
+      type: "player-killed-player",
+      actor: { type: "player", state: { id: "player-1", name: "Blue Player", side: "blue", game: { id: validGameId, netWorth: 3500, position: { x: 110, y: 210 } } } },
+      target: { type: "player", state: { id: "player-2", name: "Red Player", side: "red" } },
+      assistants: [{ state: { name: "Blue Support" } }],
+      includesFullState: false,
+      seriesStateDelta: { games: [{ id: validGameId, players: [{ id: "player-1", money: 950 }] }] },
+    }),
+    envelope(4, {
+      type: "player-completed-slayBaron",
+      actor: { type: "player", state: { id: "player-2", name: "Red Player", side: "red", game: { id: validGameId, netWorth: 3000 } } },
+      target: { type: "npc", state: { id: "baron", name: "Baron Nashor" } },
+      includesFullState: false,
+      seriesStateDelta: { games: [{ id: validGameId, clock: "00:25:00" }] },
+    }),
+    envelope(5, {
+      type: "player-completed-destroyTower",
+      actor: { type: "player", state: { id: "player-1", side: "blue", game: { id: validGameId, netWorth: 5200 } } },
+      target: { type: "tower", state: { id: "tower-1", name: "Mid Outer Turret" } },
+      includesFullState: false,
+      seriesStateDelta: { games: [{ id: validGameId, clock: "00:30:00" }] },
+    }),
+    envelope(6, {
+      type: "team-won-game",
+      actor: { type: "team", state: { id: "11", side: "blue" } },
+      target: { type: "game", state: { id: validGameId, sequenceNumber: 1 } },
+      includesFullState: false,
+      seriesStateDelta: { games: [{ id: validGameId, finished: true }] },
+    }),
+    envelope(7, {
+      type: "player-killed-player",
+      target: { type: "player", state: { name: "Unknown target" } },
+      includesFullState: false,
+      seriesStateDelta: { games: [{ id: validGameId, sequenceNumber: 1 }] },
+    }),
+    envelope(8, {
+      type: "team-picked-character",
+      target: { type: "character", state: {} },
+      includesFullState: false,
+      seriesStateDelta: { games: [{ id: "unrelated-game-id", sequenceNumber: 99 }] },
+    }),
+  ];
+  const compressed = execFileSync("zstd", ["-q", "-c"], { input: `${events.join("\n")}\n` });
+  await writeFile(join(root, "lol", `events_${seriesId}_grid.jsonl.zst`), compressed);
+  return root;
+}
+
+test("partial GRID deltas preserve omitted fields and previously known entities", () => {
+  const initial = {
+    id: "game-1",
+    clock: 10,
+    players: [{ id: "p1", money: 100, position: { x: 2, y: 3 } }, { id: "p2", money: 50 }],
+  };
+  const merged = mergeGridDelta(initial, { players: [{ id: "p1", money: 125 }], clock: 11 });
+  assert.equal(merged.clock, 11);
+  assert.deepEqual(merged.players, [
+    { id: "p1", money: 125, position: { x: 2, y: 3 } },
+    { id: "p2", money: 50 },
+  ]);
+});
+
+test("GRID metadata filters validity and reconstructs ordered observed events with bounded streaming", async () => {
+  const root = await createGridFixture();
+  const previous = process.env.STL_DATA_DIR;
+  process.env.STL_DATA_DIR = root;
+  clearGridHistoryCacheForTests();
+  try {
+    const status = await getGridHistoryStatus();
+    assert.equal(status.available, true);
+    assert.equal(status.gameCount, 3);
+    assert.equal(status.eligibleGameCount, 1);
+    const filtered = await listGridGames();
+    assert.equal(filtered.games.length, 1);
+    assert.equal(filtered.games[0].gameId, validGameId);
+    const all = await listGridGames({ includeInvalid: true });
+    assert.equal(all.games.length, 3);
+    const invalidRow = all.games.find((game) => game.gameId === invalidGameId);
+    assert.equal(invalidRow.eligible, false);
+    assert.ok(invalidRow.validityReasons.includes("GRID session_valid is false"));
+    const unfinishedRow = all.games.find((game) => game.gameId === unfinishedGameId);
+    assert.equal(unfinishedRow.eligible, false);
+    assert.ok(unfinishedRow.validityReasons.includes("game not finished"));
+
+    const payload = await reconstructGridGame(validGameId, {
+      Aatrox: { roles: ["TOP"] },
+      Ahri: { roles: ["MID"] },
+    });
+    assert.equal(payload.game.outcomeVerified, true);
+    assert.equal(payload.game.winner.name, "Blue, Team");
+    assert.deepEqual(payload.timeline.map((event) => event.sequenceNumber), [1, 2, 3, 4, 5, 6, 7]);
+    assert.ok(payload.timeline.some((event) => event.kind === "draft" && event.draftSlot === 1));
+    assert.ok(payload.timeline.some((event) => event.kind === "item" && event.item.id === "3071"));
+    assert.ok(payload.timeline.some((event) => event.kind === "combat" && event.assistants[0] === "Blue Support"));
+    assert.ok(payload.timeline.some((event) => event.kind === "objective"));
+    assert.ok(payload.timeline.some((event) => event.kind === "structure"));
+    assert.equal(payload.timeline[2].role, "TOP");
+    assert.equal(payload.timeline.at(-1).side, null);
+    assert.match(payload.timeline.at(-1).label, /Unknown target/);
+    assert.equal(payload.stream.partialStateMerged, true);
+    assert.equal(payload.stream.fullSnapshotAvailable, true);
+    assert.ok(payload.stream.uncompressedBytesRead > 0);
+    assert.ok(payload.stream.maxLineCharacters <= payload.stream.maxJsonlLineCharacters);
+    assert.ok(payload.analysis.situationalGuidance.length > 0);
+    assert.ok(payload.timeline.some((event) => event.coachingCues.length > 0));
+    assert.ok(payload.analysis.situationalGuidance.length < payload.timeline.length);
+    assert.equal(payload.analysis.byTeam.find((team) => team.outcome === "win").teamName, "Blue, Team");
+    assert.equal(payload.analysis.byTeam.find((team) => team.outcome === "loss").mistakes.length > 0, true);
+    assert.equal(payload.analysis.mistakeAnalysis.outcomeVerified, true);
+    assert.equal(payload.analysis.mistakeAnalysis.recommendImprovements.length, payload.analysis.mistakeAnalysis.mistakes.length);
+    assert.equal(payload.analysis.mistakeAnalysis.dataAvailability.positions, true);
+    for (const result of [
+      ...Object.values(payload.analysis.empiricalRates.draftComposition),
+      payload.analysis.empiricalRates.fullItemCompletion,
+      payload.analysis.empiricalRates.gankSuccess,
+    ]) {
+      assert.equal(result.source, "empirical");
+    }
+
+    const invalid = await reconstructGridGame(invalidGameId, {});
+    assert.equal(invalid.game.sessionValid, false);
+    assert.equal(invalid.game.finished, true);
+    assert.equal(invalid.game.outcomeVerified, false);
+    assert.equal(invalid.game.winner, null);
+    assert.equal(invalid.analysis.byTeam.length, 0);
+
+    const unfinished = await reconstructGridGame(unfinishedGameId, {});
+    assert.equal(unfinished.game.finished, false);
+    assert.equal(unfinished.game.sessionValid, true);
+    assert.equal(unfinished.game.outcomeVerified, false);
+    assert.equal(unfinished.analysis.byTeam.length, 0);
+
+    const listRoute = await handleApiRequest("GET", "/api/grid/games", {}, {}, {});
+    assert.equal(listRoute.status, 200);
+    assert.equal(listRoute.payload.games.length, 1);
+    const detailRoute = await handleApiRequest("GET", `/api/grid/games/${validGameId}`, {}, { championRoles: {} }, {});
+    assert.equal(detailRoute.status, 200);
+    assert.equal(detailRoute.payload.game.gameId, validGameId);
+    const methodRoute = await handleApiRequest("POST", "/api/grid/games", {}, {}, {});
+    assert.equal(methodRoute.status, 405);
+
+    const feedPath = join(root, "lol", `events_${seriesId}_grid.jsonl.zst`);
+    await writeFile(feedPath, execFileSync("zstd", ["-q", "-c"], { input: "{broken JSON}\n" }));
+    await assert.rejects(() => reconstructGridGame(validGameId), (error) => {
+      assert.equal(error.status, 422);
+      assert.match(error.message, new RegExp(`GRID series ${seriesId}`));
+      assert.ok(error.message.includes(feedPath));
+      assert.match(error.message, /line 1/);
+      return true;
+    });
+  } finally {
+    clearGridHistoryCacheForTests();
+    if (previous === undefined) delete process.env.STL_DATA_DIR;
+    else process.env.STL_DATA_DIR = previous;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("GRID status degrades explicitly when local files are not configured", async () => {
+  const root = await mkdtemp(join(tmpdir(), "grid-history-missing-"));
+  const previous = process.env.STL_DATA_DIR;
+  process.env.STL_DATA_DIR = join(root, "absent");
+  clearGridHistoryCacheForTests();
+  try {
+    const status = await getGridHistoryStatus();
+    assert.equal(status.available, false);
+    assert.match(status.note, /not bundled/);
+    await assert.rejects(() => listGridGames(), { status: 503 });
+  } finally {
+    clearGridHistoryCacheForTests();
+    if (previous === undefined) delete process.env.STL_DATA_DIR;
+    else process.env.STL_DATA_DIR = previous;
+    await rm(root, { recursive: true, force: true });
+  }
+});

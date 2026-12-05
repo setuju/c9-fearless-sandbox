@@ -6,10 +6,11 @@ import { buildTeamItems } from "./teamItems.mjs";
 import { recommendItemsForChampion } from "./itemRecommender.mjs";
 import { scoreCounterCandidate } from "./counterEngine.mjs";
 import { getSimulatorPickProfiles, ROLES } from "./draftEngine.mjs";
+import { getGridHistoryStatus, listGridGames, reconstructGridGame } from "./gridHistory.mjs";
 import {
   applySimulatorAction,
   createSimulatorSession,
-  resolveAiTurns,
+  resolveGameMasterTurns,
   restoreSimulatorSession,
   toPublicSimulatorSession,
 } from "./simulatorSession.mjs";
@@ -19,6 +20,36 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
     if (pathname === "/api/health") {
       if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
       return { status: 200, payload: { status: "ok", timestamp: new Date().toISOString() } };
+    }
+
+    if (pathname === "/api/grid/status") {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      return { status: 200, payload: await getGridHistoryStatus() };
+    }
+
+    if (pathname === "/api/grid/games") {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      return {
+        status: 200,
+        payload: await listGridGames({
+          includeInvalid: ["1", "true"].includes(String(query?.includeInvalid ?? "").toLocaleLowerCase("en-US")),
+          limit: query?.limit,
+        }),
+      };
+    }
+
+    if (pathname.startsWith("/api/grid/games/")) {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      const encodedGameId = pathname.slice("/api/grid/games/".length);
+      if (!encodedGameId || encodedGameId.includes("/")) return { status: 404, payload: { error: "GRID game not found." } };
+      let gameId;
+      try {
+        gameId = decodeURIComponent(encodedGameId);
+      } catch {
+        return { status: 400, payload: { error: "GRID game ID is invalid." } };
+      }
+      if (!/^[a-z0-9-]{8,64}$/i.test(gameId)) return { status: 400, payload: { error: "GRID game ID is invalid." } };
+      return { status: 200, payload: await reconstructGridGame(gameId, dataset.championRoles) };
     }
 
     const simulatorCatalog = getSimulatorPickProfiles(dataset.championRoles);
@@ -32,6 +63,7 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       const itemData = await getItemData();
       const session = createSimulatorSession({
         userSide: body?.userSide,
+        mode: body?.mode,
         championCatalog: simulatorCatalog,
         itemCatalog: itemData.items,
       });
@@ -55,11 +87,11 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       };
     }
 
-    if (pathname === "/api/simulator/ai-turn") {
+    if (pathname === "/api/simulator/gamemaster-turn" || pathname === "/api/simulator/ai-turn") {
       if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
       const itemData = await getItemData();
       const session = restoreSimulatorSession(body?.sessionId, simulatorCatalog);
-      const updated = resolveAiTurns(session, simulatorCatalog, itemData.items);
+      const updated = resolveGameMasterTurns(session, simulatorCatalog, itemData.items);
       return {
         status: 200,
         payload: toPublicSimulatorSession(updated, simulatorCatalog, itemData.items),
@@ -230,7 +262,7 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
     return { status: 404, payload: { error: "Not found." } };
   } catch (error) {
     return {
-      status: error instanceof ApiRequestError ? error.status : 400,
+      status: Number.isInteger(error?.status) ? error.status : 400,
       payload: { error: error.message || "Request failed." },
     };
   }
