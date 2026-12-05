@@ -4,6 +4,9 @@
   "functions": {
     "api/*.mjs": {
       "includeFiles": "src/*.json"
+    },
+    "api/champions/*.mjs": {
+      "includeFiles": "src/*.json"
     }
   },
   "headers": [

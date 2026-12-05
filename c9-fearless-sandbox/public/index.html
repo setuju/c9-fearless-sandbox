@@ -108,6 +108,13 @@
                 <span id="progress-label" class="progress-label">0 / 0</span>
               </div>
               <div class="progress-track" aria-hidden="true"><span id="progress-bar"></span></div>
+              <aside id="draft-state" class="draft-state-card" aria-label="Current visible draft state">
+                <div class="draft-state-heading">
+                  <h3>Draft state</h3>
+                  <span id="draft-state-status">Start a run to track the visible draft.</span>
+                </div>
+                <div id="draft-state-content" class="draft-state-content"></div>
+              </aside>
               <ol id="action-list" class="action-list" aria-live="polite"></ol>
               <p id="empty-board" class="empty-board">The board will fill as the draft unfolds.</p>
             </section>
@@ -126,10 +133,14 @@
                       <option value="ban">Ban</option>
                     </select>
                   </label>
-                  <label class="field">
-                    <span>Character</span>
-                    <input id="character-input" type="text" maxlength="60" autocomplete="off" placeholder="Type a character name" required>
-                  </label>
+                  <input id="character-input" type="hidden">
+                  <div class="field champion-picker-field">
+                    <label for="champion-search">Champion</label>
+                    <input id="champion-search" type="search" maxlength="60" autocomplete="off" placeholder="Search champions" aria-controls="champion-picker">
+                    <div id="selected-champion" class="selected-champion" hidden></div>
+                    <div id="champion-picker" class="champion-picker-grid" role="listbox" aria-label="Available champions"></div>
+                    <p id="champion-picker-empty" class="picker-empty">Loading champion catalog…</p>
+                  </div>
                   <button id="submit-button" class="button button-primary button-wide" type="submit">Lock in forecast <span aria-hidden="true">↗</span></button>
                   <p id="forecast-error" class="error-message" role="alert" hidden></p>
                 </form>
@@ -233,16 +244,53 @@
             <div id="champion-detail-icon" class="champion-detail-icon"></div>
             <div>
               <h2 id="champion-detail-title">Champion</h2>
+              <p id="champion-detail-titleline" class="champion-detail-tags"></p>
+              <p id="champion-detail-tags" class="champion-detail-tags"></p>
               <p id="champion-detail-roles" class="champion-detail-tags"></p>
               <p id="champion-detail-archetypes" class="champion-detail-tags"></p>
+              <p id="champion-detail-availability" class="champion-availability"></p>
             </div>
           </div>
+          <p id="champion-detail-loading" class="detail-loading" role="status" hidden></p>
+          <p id="champion-detail-error" class="error-message" role="alert" hidden></p>
+          <section class="champion-detail-section" aria-labelledby="champion-stats-title">
+            <h3 id="champion-stats-title">Champion stats</h3>
+            <dl id="champion-detail-stats" class="champion-stats-grid"></dl>
+          </section>
+          <section class="champion-detail-section" aria-labelledby="champion-passive-title">
+            <h3 id="champion-passive-title">Passive</h3>
+            <div id="champion-detail-passive" class="champion-passive"></div>
+          </section>
+          <section class="champion-detail-section" aria-labelledby="champion-abilities-title">
+            <h3 id="champion-abilities-title">Abilities</h3>
+            <div id="champion-detail-abilities" class="champion-abilities"></div>
+          </section>
           <section class="champion-profile-context" aria-labelledby="champion-profile-context-title">
             <h3 id="champion-profile-context-title">Karmine Corp profile context</h3>
             <p id="champion-pick-context"></p>
             <p id="champion-ban-context"></p>
+            <p id="champion-first-pick-context"></p>
+            <p id="champion-patch-context"></p>
+            <div id="champion-role-distribution" class="champion-role-distribution"></div>
             <p id="champion-context-note" class="champion-context-note" hidden></p>
           </section>
+          <section class="champion-detail-section" aria-labelledby="champion-synergy-title">
+            <h3 id="champion-synergy-title">Top synergy partners</h3>
+            <div id="champion-synergy" class="champion-matchup-list"></div>
+          </section>
+          <section class="champion-detail-section" aria-labelledby="champion-counters-title">
+            <h3 id="champion-counters-title">Top opposing picks in wins</h3>
+            <div id="champion-counters" class="champion-matchup-list"></div>
+            <p class="detail-limit-note">Observed in this small profile fixture; not a global counter or win-rate claim.</p>
+          </section>
+          <details class="champion-tips-details">
+            <summary>Ally tips</summary>
+            <ul id="champion-ally-tips"></ul>
+          </details>
+          <details class="champion-tips-details">
+            <summary>Enemy tips</summary>
+            <ul id="champion-enemy-tips"></ul>
+          </details>
           <a id="champion-data-dragon-link" class="champion-data-dragon-link" target="_blank" rel="noopener noreferrer">View on Data Dragon</a>
         </aside>
       </div>

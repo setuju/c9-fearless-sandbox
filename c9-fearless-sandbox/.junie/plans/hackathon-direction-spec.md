@@ -5,7 +5,7 @@ sessionId: session-261204-105253-9f0u
 # Requirements
 
 ### Goal
-With user approval, transform the single-series Coach Stress-Test Sandbox into a reproducible multi-series training demo with an opponent profile built only from prior series, one held-out scenario, the existing four-component scorer in the live forecast flow, an end-of-run debrief, Vercel compatibility, and truthful submission materials. Implementation and fixture generation are complete; delivery status and evidence are recorded below.
+Transform the single-series Coach Stress-Test Sandbox into a reproducible multi-series training demo with an opponent profile built only from prior series, one held-out scenario, the existing four-component scorer in the live forecast flow, an end-of-run debrief, Vercel compatibility, and truthful submission materials. The core implementation and fixture are complete; the current follow-up adds full champion details, profile-derived context, and draft-state awareness while preserving the held-out boundary and avoiding unsupported metrics.
 
 ### Dataset selection and acceptance criteria
 - Profile opponent: Karmine Corp, GRID team ID `53165`.
@@ -172,3 +172,12 @@ Commit only the requested app, test, legal, README, and plan changes, then push 
 
 - Check the staged path list and ensure no image binaries or Data Dragon archives are included.
 - Use a descriptive commit with the Junie co-author trailer and push the approved branch.
+
+### ✓ Step 12: Add full champion details and draft-state awareness
+Champion details are enriched from cached Data Dragon data and profile-only fixture aggregates; the current draft communicates availability and team composition without exposing future actions.
+
+- Extend the cached catalog with on-demand champion detail (stats, passive, abilities, tips) and add a name-filtered `GET /api/champions/:name` route, preserving local and Vercel behavior.
+- Extend the fixture builder/runtime fixture with compact per-game profile pick, side, patch, and winner metadata sourced from `meta/games.csv`; keep it restricted to the eight prior series and under the existing size bound. Derive pick/ban counts, first-pick share, role distribution, same-team synergy, and opposing-pick matchup rates from these profile games only; unavailable metrics must be `null`/empty and described as unavailable, never inferred.
+- Add `src/draftState.mjs` for current/prior-game Fearless availability, remaining pick/ban counts, unambiguous role occupancy, and composition indicators; expose only current-game state through the public session payload. Leave flex champions unassigned without lane data. Keep `isAvailable` sparse (explicit `false` entries for known unavailable champions; absent means available) to avoid serializing names from unrevealed actions.
+- Expand the accessible champion drawer and add an icon-backed searchable forecast picker with unavailable champions disabled; preserve keyboard search and graceful catalog/missing-asset behavior.
+- Add focused tests for detail caching/routes, profile isolation and aggregate calculations, draft-state transitions/composition, and local/Vercel session integration; keep existing tests intact and run both suites plus syntax and local smoke checks.

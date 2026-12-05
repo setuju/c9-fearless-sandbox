@@ -28,7 +28,15 @@ test("session derives the coach as the team opposite the profiled hidden opponen
   const session = createSession(multiDataset, 1);
   assert.equal(session.hiddenTeamId, multiDataset.profile.teamId);
   assert.notEqual(session.coachTeamId, multiDataset.profile.teamId);
-  assert.equal(toPublicSession(session).hiddenTeamId, multiDataset.profile.teamId);
+  const publicSession = toPublicSession(session);
+  assert.equal(publicSession.hiddenTeamId, multiDataset.profile.teamId);
+  assert.deepEqual(Object.keys(publicSession.draftState).sort(), [
+    "composition",
+    "isAvailable",
+    "remainingBans",
+    "remainingPicks",
+    "roleFilled",
+  ]);
 });
 
 test("session rejects an explicit coach team that is the profiled opponent", () => {

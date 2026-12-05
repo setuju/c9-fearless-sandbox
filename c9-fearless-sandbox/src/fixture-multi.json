@@ -1182,6 +1182,616 @@
           "ENGAGE"
         ]
       }
+    ],
+    "games": [
+      {
+        "seriesId": "2759614",
+        "gameNumber": 1,
+        "teams": [
+          "53165",
+          "47380"
+        ],
+        "sides": {
+          "47380": "red",
+          "53165": "blue"
+        },
+        "winnerTeamId": "53165",
+        "patch": "15.1",
+        "picks": [
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Viktor",
+            "slot": 7
+          },
+          {
+            "teamId": "47380",
+            "side": "red",
+            "character": "Miss Fortune",
+            "slot": 8
+          },
+          {
+            "teamId": "47380",
+            "side": "red",
+            "character": "Wukong",
+            "slot": 9
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Ezreal",
+            "slot": 10
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Sejuani",
+            "slot": 11
+          },
+          {
+            "teamId": "47380",
+            "side": "red",
+            "character": "Akali",
+            "slot": 12
+          },
+          {
+            "teamId": "47380",
+            "side": "red",
+            "character": "Rell",
+            "slot": 17
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Alistar",
+            "slot": 18
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Jayce",
+            "slot": 19
+          },
+          {
+            "teamId": "47380",
+            "side": "red",
+            "character": "Gragas",
+            "slot": 20
+          }
+        ]
+      },
+      {
+        "seriesId": "2759883",
+        "gameNumber": 1,
+        "teams": [
+          "47619",
+          "53165"
+        ],
+        "sides": {
+          "47619": "blue",
+          "53165": "red"
+        },
+        "winnerTeamId": "53165",
+        "patch": "15.1",
+        "picks": [
+          {
+            "teamId": "47619",
+            "side": "blue",
+            "character": "Kalista",
+            "slot": 7
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Corki",
+            "slot": 8
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Maokai",
+            "slot": 9
+          },
+          {
+            "teamId": "47619",
+            "side": "blue",
+            "character": "Renata Glasc",
+            "slot": 10
+          },
+          {
+            "teamId": "47619",
+            "side": "blue",
+            "character": "K'Sante",
+            "slot": 11
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Varus",
+            "slot": 12
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Rumble",
+            "slot": 17
+          },
+          {
+            "teamId": "47619",
+            "side": "blue",
+            "character": "Xin Zhao",
+            "slot": 18
+          },
+          {
+            "teamId": "47619",
+            "side": "blue",
+            "character": "Ahri",
+            "slot": 19
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Rell",
+            "slot": 20
+          }
+        ]
+      },
+      {
+        "seriesId": "2760297",
+        "gameNumber": 1,
+        "teams": [
+          "53168",
+          "53165"
+        ],
+        "sides": {
+          "53165": "red",
+          "53168": "blue"
+        },
+        "winnerTeamId": "53168",
+        "patch": "15.1",
+        "picks": [
+          {
+            "teamId": "53168",
+            "side": "blue",
+            "character": "Corki",
+            "slot": 7
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Varus",
+            "slot": 8
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Vi",
+            "slot": 9
+          },
+          {
+            "teamId": "53168",
+            "side": "blue",
+            "character": "Sejuani",
+            "slot": 10
+          },
+          {
+            "teamId": "53168",
+            "side": "blue",
+            "character": "K'Sante",
+            "slot": 11
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Ambessa",
+            "slot": 12
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Taliyah",
+            "slot": 17
+          },
+          {
+            "teamId": "53168",
+            "side": "blue",
+            "character": "Yone",
+            "slot": 18
+          },
+          {
+            "teamId": "53168",
+            "side": "blue",
+            "character": "Poppy",
+            "slot": 19
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Renata Glasc",
+            "slot": 20
+          }
+        ]
+      },
+      {
+        "seriesId": "2748706",
+        "gameNumber": 1,
+        "teams": [
+          "53165",
+          "353"
+        ],
+        "sides": {
+          "353": "red",
+          "53165": "blue"
+        },
+        "winnerTeamId": "53165",
+        "patch": "15.2",
+        "picks": [
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Corki",
+            "slot": 7
+          },
+          {
+            "teamId": "353",
+            "side": "red",
+            "character": "Kalista",
+            "slot": 8
+          },
+          {
+            "teamId": "353",
+            "side": "red",
+            "character": "Sejuani",
+            "slot": 9
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Zyra",
+            "slot": 10
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Draven",
+            "slot": 11
+          },
+          {
+            "teamId": "353",
+            "side": "red",
+            "character": "Renata Glasc",
+            "slot": 12
+          },
+          {
+            "teamId": "353",
+            "side": "red",
+            "character": "Yone",
+            "slot": 17
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Rell",
+            "slot": 18
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Gragas",
+            "slot": 19
+          },
+          {
+            "teamId": "353",
+            "side": "red",
+            "character": "Rumble",
+            "slot": 20
+          }
+        ]
+      },
+      {
+        "seriesId": "2748710",
+        "gameNumber": 1,
+        "teams": [
+          "53165",
+          "106"
+        ],
+        "sides": {
+          "106": "red",
+          "53165": "blue"
+        },
+        "winnerTeamId": "53165",
+        "patch": "15.2",
+        "picks": [
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Viktor",
+            "slot": 7
+          },
+          {
+            "teamId": "106",
+            "side": "red",
+            "character": "Kalista",
+            "slot": 8
+          },
+          {
+            "teamId": "106",
+            "side": "red",
+            "character": "Sejuani",
+            "slot": 9
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Xin Zhao",
+            "slot": 10
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Draven",
+            "slot": 11
+          },
+          {
+            "teamId": "106",
+            "side": "red",
+            "character": "Rell",
+            "slot": 12
+          },
+          {
+            "teamId": "106",
+            "side": "red",
+            "character": "Sylas",
+            "slot": 17
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Leona",
+            "slot": 18
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Jayce",
+            "slot": 19
+          },
+          {
+            "teamId": "106",
+            "side": "red",
+            "character": "Jax",
+            "slot": 20
+          }
+        ]
+      },
+      {
+        "seriesId": "2748715",
+        "gameNumber": 1,
+        "teams": [
+          "53165",
+          "47435"
+        ],
+        "sides": {
+          "47435": "red",
+          "53165": "blue"
+        },
+        "winnerTeamId": "53165",
+        "patch": "15.2",
+        "picks": [
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Viktor",
+            "slot": 7
+          },
+          {
+            "teamId": "47435",
+            "side": "red",
+            "character": "Varus",
+            "slot": 8
+          },
+          {
+            "teamId": "47435",
+            "side": "red",
+            "character": "Sejuani",
+            "slot": 9
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Xin Zhao",
+            "slot": 10
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Ezreal",
+            "slot": 11
+          },
+          {
+            "teamId": "47435",
+            "side": "red",
+            "character": "Hwei",
+            "slot": 12
+          },
+          {
+            "teamId": "47435",
+            "side": "red",
+            "character": "Jax",
+            "slot": 17
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Leona",
+            "slot": 18
+          },
+          {
+            "teamId": "53165",
+            "side": "blue",
+            "character": "Gnar",
+            "slot": 19
+          },
+          {
+            "teamId": "47435",
+            "side": "red",
+            "character": "Braum",
+            "slot": 20
+          }
+        ]
+      },
+      {
+        "seriesId": "2748721",
+        "gameNumber": 1,
+        "teams": [
+          "47370",
+          "53165"
+        ],
+        "sides": {
+          "47370": "blue",
+          "53165": "red"
+        },
+        "winnerTeamId": "53165",
+        "patch": "15.2",
+        "picks": [
+          {
+            "teamId": "47370",
+            "side": "blue",
+            "character": "Viktor",
+            "slot": 7
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Corki",
+            "slot": 8
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Kalista",
+            "slot": 9
+          },
+          {
+            "teamId": "47370",
+            "side": "blue",
+            "character": "Varus",
+            "slot": 10
+          },
+          {
+            "teamId": "47370",
+            "side": "blue",
+            "character": "Wukong",
+            "slot": 11
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Sejuani",
+            "slot": 12
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Rell",
+            "slot": 17
+          },
+          {
+            "teamId": "47370",
+            "side": "blue",
+            "character": "Jayce",
+            "slot": 18
+          },
+          {
+            "teamId": "47370",
+            "side": "blue",
+            "character": "Braum",
+            "slot": 19
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Ambessa",
+            "slot": 20
+          }
+        ]
+      },
+      {
+        "seriesId": "2748724",
+        "gameNumber": 1,
+        "teams": [
+          "47376",
+          "53165"
+        ],
+        "sides": {
+          "47376": "blue",
+          "53165": "red"
+        },
+        "winnerTeamId": "47376",
+        "patch": "15.2",
+        "picks": [
+          {
+            "teamId": "47376",
+            "side": "blue",
+            "character": "Vi",
+            "slot": 7
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Ezreal",
+            "slot": 8
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Xin Zhao",
+            "slot": 9
+          },
+          {
+            "teamId": "47376",
+            "side": "blue",
+            "character": "Kai'Sa",
+            "slot": 10
+          },
+          {
+            "teamId": "47376",
+            "side": "blue",
+            "character": "Ambessa",
+            "slot": 11
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Azir",
+            "slot": 12
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Leona",
+            "slot": 17
+          },
+          {
+            "teamId": "47376",
+            "side": "blue",
+            "character": "Rakan",
+            "slot": 18
+          },
+          {
+            "teamId": "47376",
+            "side": "blue",
+            "character": "Aurora",
+            "slot": 19
+          },
+          {
+            "teamId": "53165",
+            "side": "red",
+            "character": "Poppy",
+            "slot": 20
+          }
+        ]
+      }
     ]
   },
   "scenario": {
@@ -1199,121 +1809,141 @@
             "slot": 1,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Ivern"
+            "character": "Ivern",
+            "side": "blue"
           },
           {
             "slot": 2,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Skarner"
+            "character": "Skarner",
+            "side": "red"
           },
           {
             "slot": 3,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Zyra"
+            "character": "Zyra",
+            "side": "blue"
           },
           {
             "slot": 4,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Maokai"
+            "character": "Maokai",
+            "side": "red"
           },
           {
             "slot": 5,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Mel"
+            "character": "Mel",
+            "side": "blue"
           },
           {
             "slot": 6,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Ezreal"
+            "character": "Ezreal",
+            "side": "red"
           },
           {
             "slot": 7,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Ambessa"
+            "character": "Ambessa",
+            "side": "blue"
           },
           {
             "slot": 8,
             "type": "pick",
             "drafterId": "47370",
-            "character": "K'Sante"
+            "character": "K'Sante",
+            "side": "red"
           },
           {
             "slot": 9,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Wukong"
+            "character": "Wukong",
+            "side": "red"
           },
           {
             "slot": 10,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Azir"
+            "character": "Azir",
+            "side": "blue"
           },
           {
             "slot": 11,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Kalista"
+            "character": "Kalista",
+            "side": "blue"
           },
           {
             "slot": 12,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Rell"
+            "character": "Rell",
+            "side": "red"
           },
           {
             "slot": 13,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Poppy"
+            "character": "Poppy",
+            "side": "red"
           },
           {
             "slot": 14,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Taliyah"
+            "character": "Taliyah",
+            "side": "blue"
           },
           {
             "slot": 15,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Renata Glasc"
+            "character": "Renata Glasc",
+            "side": "red"
           },
           {
             "slot": 16,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Varus"
+            "character": "Varus",
+            "side": "blue"
           },
           {
             "slot": 17,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Corki"
+            "character": "Corki",
+            "side": "red"
           },
           {
             "slot": 18,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Vi"
+            "character": "Vi",
+            "side": "blue"
           },
           {
             "slot": 19,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Braum"
+            "character": "Braum",
+            "side": "blue"
           },
           {
             "slot": 20,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Hwei"
+            "character": "Hwei",
+            "side": "red"
           }
         ]
       },
@@ -1325,128 +1955,148 @@
             "slot": 1,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Jayce"
+            "character": "Jayce",
+            "side": "blue"
           },
           {
             "slot": 2,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Mel"
+            "character": "Mel",
+            "side": "red"
           },
           {
             "slot": 3,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Rumble"
+            "character": "Rumble",
+            "side": "blue"
           },
           {
             "slot": 4,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Skarner"
+            "character": "Skarner",
+            "side": "red"
           },
           {
             "slot": 5,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Ezreal"
+            "character": "Ezreal",
+            "side": "blue"
           },
           {
             "slot": 6,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Maokai"
+            "character": "Maokai",
+            "side": "red"
           },
           {
             "slot": 7,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Viktor"
+            "character": "Viktor",
+            "side": "blue"
           },
           {
             "slot": 8,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Varus"
+            "character": "Varus",
+            "side": "red"
           },
           {
             "slot": 9,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Zyra"
+            "character": "Zyra",
+            "side": "red"
           },
           {
             "slot": 10,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Sejuani"
+            "character": "Sejuani",
+            "side": "blue"
           },
           {
             "slot": 11,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Rakan"
+            "character": "Rakan",
+            "side": "blue"
           },
           {
             "slot": 12,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Nautilus"
+            "character": "Nautilus",
+            "side": "red"
           },
           {
             "slot": 13,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Miss Fortune"
+            "character": "Miss Fortune",
+            "side": "red"
           },
           {
             "slot": 14,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Yone"
+            "character": "Yone",
+            "side": "blue"
           },
           {
             "slot": 15,
             "type": "ban",
             "drafterId": "53165",
-            "character": "Jhin"
+            "character": "Jhin",
+            "side": "red"
           },
           {
             "slot": 16,
             "type": "ban",
             "drafterId": "47370",
-            "character": "Tristana"
+            "character": "Tristana",
+            "side": "blue"
           },
           {
             "slot": 17,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Galio"
+            "character": "Galio",
+            "side": "red"
           },
           {
             "slot": 18,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Sivir"
+            "character": "Sivir",
+            "side": "blue"
           },
           {
             "slot": 19,
             "type": "pick",
             "drafterId": "47370",
-            "character": "Jax"
+            "character": "Jax",
+            "side": "blue"
           },
           {
             "slot": 20,
             "type": "pick",
             "drafterId": "53165",
-            "character": "Gnar"
+            "character": "Gnar",
+            "side": "red"
           }
         ]
       }
     ]
   },
   "metadata": {
-    "builtAt": "2026-12-05T06:09:40.932Z",
+    "builtAt": "2026-12-05T07:52:07.018Z",
     "profileSeriesCount": 8,
     "scenarioExcluded": true
   }

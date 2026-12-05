@@ -29,6 +29,10 @@ const elements = {
   forecastForm: document.querySelector("#forecast-form"),
   actionType: document.querySelector("#action-type"),
   character: document.querySelector("#character-input"),
+  championSearch: document.querySelector("#champion-search"),
+  championPicker: document.querySelector("#champion-picker"),
+  championPickerEmpty: document.querySelector("#champion-picker-empty"),
+  selectedChampion: document.querySelector("#selected-champion"),
   submitButton: document.querySelector("#submit-button"),
   forecastError: document.querySelector("#forecast-error"),
   decisionFormWrap: document.querySelector("#decision-form-wrap"),
@@ -59,12 +63,29 @@ const elements = {
   championDetailClose: document.querySelector("#champion-detail-close"),
   championDetailIcon: document.querySelector("#champion-detail-icon"),
   championDetailTitle: document.querySelector("#champion-detail-title"),
+  championDetailTitleline: document.querySelector("#champion-detail-titleline"),
+  championDetailTags: document.querySelector("#champion-detail-tags"),
   championDetailRoles: document.querySelector("#champion-detail-roles"),
   championDetailArchetypes: document.querySelector("#champion-detail-archetypes"),
   championPickContext: document.querySelector("#champion-pick-context"),
   championBanContext: document.querySelector("#champion-ban-context"),
   championContextNote: document.querySelector("#champion-context-note"),
   championDataDragonLink: document.querySelector("#champion-data-dragon-link"),
+  championDetailLoading: document.querySelector("#champion-detail-loading"),
+  championDetailError: document.querySelector("#champion-detail-error"),
+  championDetailStats: document.querySelector("#champion-detail-stats"),
+  championDetailPassive: document.querySelector("#champion-detail-passive"),
+  championDetailAbilities: document.querySelector("#champion-detail-abilities"),
+  championDetailAvailability: document.querySelector("#champion-detail-availability"),
+  championFirstPickContext: document.querySelector("#champion-first-pick-context"),
+  championPatchContext: document.querySelector("#champion-patch-context"),
+  championRoleDistribution: document.querySelector("#champion-role-distribution"),
+  championSynergy: document.querySelector("#champion-synergy"),
+  championCounters: document.querySelector("#champion-counters"),
+  championAllyTips: document.querySelector("#champion-ally-tips"),
+  championEnemyTips: document.querySelector("#champion-enemy-tips"),
+  draftStateStatus: document.querySelector("#draft-state-status"),
+  draftStateContent: document.querySelector("#draft-state-content"),
   revealIcon: document.querySelector("#reveal-icon"),
 };
 
@@ -128,8 +149,10 @@ async function loadChampions() {
       renderRoleSummary(elements.profilePicks, profileData.summary.picksByRole, "picks");
       renderRoleSummary(elements.profileBans, profileData.summary.bansByRole, "bans");
     }
+    renderChampionPicker();
   } catch {
     championCatalog = new Map();
+    renderChampionPicker();
   }
 }
 
@@ -242,11 +265,13 @@ function makeChampionPlaceholder(name, className) {
   return placeholder;
 }
 
-function openChampionDetails(name, trigger) {
+async function openChampionDetails(name, trigger) {
   const info = getChampionInfo(name) ?? {};
   drawerReturnFocus = trigger;
   elements.championDetailIcon.replaceChildren(renderChampionIcon(name, "champion-detail-image"));
   elements.championDetailTitle.textContent = info.displayName ?? name;
+  elements.championDetailTitleline.textContent = "";
+  elements.championDetailTags.textContent = `Data Dragon tags · ${(info.tags ?? []).join(", ") || "loading"}`;
   elements.championDetailRoles.textContent = `Roles · ${(info.roles ?? []).join(", ") || "not available"}`;
   elements.championDetailArchetypes.textContent = `Archetypes · ${(info.archetypes ?? []).join(", ") || "not available"}`;
   const hasProfileCounts = Number.isFinite(info.profilePickCount) && Number.isFinite(info.profileBanCount);
@@ -257,8 +282,8 @@ function openChampionDetails(name, trigger) {
     ? `Banned ${info.profileBanCount} times across ${info.profileBanSeriesCount} profile series.`
     : "Profile ban count is unavailable.";
   const notes = [];
-  if (hasProfileCounts && info.profileBanCount >= 2) notes.push("Frequent ban target for this opponent.");
-  if (hasProfileCounts && info.profilePickCount >= 3) notes.push("Comfort pick for this opponent.");
+  if (hasProfileCounts && info.profileBanCount >= 2) notes.push("Frequent ban target in these profile samples.");
+  if (hasProfileCounts && info.profilePickCount >= 3) notes.push("Repeatedly picked in these profile samples.");
   elements.championContextNote.textContent = notes.join(" ");
   elements.championContextNote.hidden = notes.length === 0;
   if (info.squareIconUrl) {
@@ -268,8 +293,285 @@ function openChampionDetails(name, trigger) {
     elements.championDataDragonLink.removeAttribute("href");
     elements.championDataDragonLink.hidden = true;
   }
+  elements.championDetailLoading.textContent = "Loading champion details…";
+  elements.championDetailLoading.hidden = false;
+  elements.championDetailError.hidden = true;
+  elements.championDetailStats.replaceChildren();
+  elements.championDetailPassive.replaceChildren();
+  elements.championDetailAbilities.replaceChildren();
+  elements.championFirstPickContext.textContent = "";
+  elements.championPatchContext.textContent = "";
+  elements.championRoleDistribution.replaceChildren();
+  elements.championSynergy.replaceChildren();
+  elements.championCounters.replaceChildren();
+  elements.championAllyTips.replaceChildren();
+  elements.championEnemyTips.replaceChildren();
   elements.championDrawer.hidden = false;
   elements.championDetailClose.focus();
+
+  try {
+    const data = await request(`/api/champions/${encodeURIComponent(info.displayName ?? name)}`);
+    const champion = Object.values(data.champions ?? {})[0];
+    if (!champion) throw new Error("Champion detail is unavailable.");
+    renderChampionDetails(champion, name);
+  } catch (error) {
+    elements.championDetailLoading.hidden = true;
+    elements.championDetailError.textContent = `${error.message} Summary profile data remains available.`;
+    elements.championDetailError.hidden = false;
+  }
+}
+
+function renderChampionDetails(champion, requestedName) {
+  const profile = champion.profile ?? {};
+  elements.championDetailLoading.hidden = true;
+  elements.championDetailTitle.textContent = champion.displayName ?? requestedName;
+  elements.championDetailTitleline.textContent = champion.title ?? "";
+  elements.championDetailTags.textContent = `Data Dragon tags · ${(champion.tags ?? []).join(", ") || "not available"}`;
+  elements.championDetailRoles.textContent = `Roles · ${(champion.roles ?? []).join(", ") || "not available"}`;
+  elements.championDetailArchetypes.textContent = `Archetypes · ${(champion.archetypes ?? []).join(", ") || "not available"}`;
+  elements.championDetailIcon.replaceChildren(renderChampionIcon(champion.displayName ?? requestedName, "champion-detail-image"));
+
+  const statLabels = {
+    hp: "HP", hpperlevel: "HP / level", mp: "Mana", mpperlevel: "Mana / level",
+    attackdamage: "Attack damage", attackdamageperlevel: "Attack / level", attackspeed: "Attack speed",
+    attackspeedperlevel: "Attack speed / level", armor: "Armor", armorperlevel: "Armor / level",
+    spellblock: "Magic resist", spellblockperlevel: "MR / level", movespeed: "Move speed",
+    attackrange: "Attack range", hpregen: "HP regen", hpregenperlevel: "HP regen / level",
+    mpregen: "Mana regen", mpregenperlevel: "Mana regen / level", crit: "Critical strike",
+    critperlevel: "Critical strike / level", difficulty: "Difficulty",
+  };
+  elements.championDetailStats.replaceChildren(...Object.entries(champion.stats ?? {})
+    .filter(([, value]) => Number.isFinite(Number(value)))
+    .map(([key, value]) => {
+      const wrapper = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = statLabels[key] ?? key.replace(/([a-z])([A-Z])/g, "$1 $2");
+      const description = document.createElement("dd");
+      description.textContent = String(value);
+      wrapper.append(term, description);
+      return wrapper;
+    }));
+
+  elements.championDetailPassive.replaceChildren();
+  if (champion.passive) {
+    if (champion.passive.iconUrl) {
+      const icon = document.createElement("img");
+      icon.src = champion.passive.iconUrl;
+      icon.alt = "";
+      icon.loading = "lazy";
+      elements.championDetailPassive.append(icon);
+    }
+    const content = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = champion.passive.name ?? "Passive";
+    const description = document.createElement("p");
+    description.textContent = stripMarkup(champion.passive.description);
+    content.append(title, description);
+    elements.championDetailPassive.append(content);
+  } else {
+    elements.championDetailPassive.textContent = "Passive details are unavailable.";
+  }
+
+  elements.championDetailAbilities.replaceChildren(...(champion.abilities ?? []).map((ability) => {
+    const row = document.createElement("article");
+    row.className = "champion-ability-row";
+    if (ability.iconUrl) {
+      const icon = document.createElement("img");
+      icon.src = ability.iconUrl;
+      icon.alt = "";
+      icon.loading = "lazy";
+      row.append(icon);
+    }
+    const content = document.createElement("div");
+    const heading = document.createElement("h4");
+    heading.textContent = `${ability.key ?? ""} · ${ability.name ?? "Ability"}`;
+    const description = document.createElement("p");
+    description.textContent = stripMarkup(ability.description);
+    const meta = document.createElement("span");
+    meta.textContent = `Cooldown ${ability.cooldown ?? "—"} · Cost ${ability.cost ?? "—"}`;
+    content.append(heading, description, meta);
+    row.append(content);
+    return row;
+  }));
+
+  const seriesCount = Number(champion.profileSeriesCount ?? profile.seriesCount ?? 0);
+  elements.championPickContext.textContent = `Picked ${champion.profilePickCount ?? profile.pickCount ?? 0} times across ${champion.profilePickSeriesCount ?? seriesCount} profile series.`;
+  elements.championBanContext.textContent = `Banned ${champion.profileBanCount ?? profile.banCount ?? 0} times across ${champion.profileBanSeriesCount ?? seriesCount} profile series.`;
+  elements.championFirstPickContext.textContent = profile.firstPickRate === null || profile.firstPickRate === undefined
+    ? "First-pick rate is not available from this profile fixture."
+    : `First-pick rate · ${Math.round(profile.firstPickRate * 100)}% (${profile.firstPickCount} of ${profile.firstPickGames} profile games).`;
+  const patchEntries = Object.entries(profile.patchDistribution ?? {});
+  elements.championPatchContext.textContent = patchEntries.length
+    ? `Profile pick patches · ${patchEntries.map(([patch, count]) => `${patch} (${count})`).join(", ")}`
+    : "Patch context is not available from this profile fixture.";
+  elements.championRoleDistribution.replaceChildren(...Object.entries(profile.roleDistribution ?? {}).map(([role, count]) => {
+    const item = document.createElement("span");
+    item.textContent = `${role} ${count}`;
+    return item;
+  }));
+
+  renderMatchupPairs(elements.championSynergy, profile.topSynergyPartners, "togetherCount", "Not enough profile co-pick data.");
+  renderMatchupPairs(elements.championCounters, profile.topCounterPicks, "againstCount", "Not enough profile matchup data.");
+  renderTipList(elements.championAllyTips, champion.allyTips);
+  renderTipList(elements.championEnemyTips, champion.enemyTips);
+  const available = getDraftAvailability(champion.displayName ?? requestedName);
+  elements.championDetailAvailability.textContent = available === null
+    ? "Availability · no active draft"
+    : available ? "Available in current draft" : "Unavailable · banned or picked in this game / prior Fearless game";
+  elements.championDetailAvailability.dataset.available = String(available);
+  if (champion.squareIconUrl) {
+    elements.championDataDragonLink.href = champion.squareIconUrl;
+    elements.championDataDragonLink.hidden = false;
+  }
+}
+
+function stripMarkup(value) {
+  return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function renderMatchupPairs(container, pairs, countKey, emptyMessage) {
+  container.replaceChildren();
+  if (!pairs?.length) {
+    const empty = document.createElement("p");
+    empty.className = "profile-empty";
+    empty.textContent = emptyMessage;
+    container.append(empty);
+    return;
+  }
+  for (const pair of pairs) {
+    const row = document.createElement("div");
+    row.className = "champion-matchup-row";
+    row.append(renderChampionIcon(pair.champion, "matchup-champion-icon"));
+    const name = document.createElement("strong");
+    name.textContent = pair.champion;
+    const count = document.createElement("span");
+    count.textContent = countKey === "againstCount"
+      ? `${pair.againstCount} wins from ${pair.meetingCount} meetings · ${Math.round(pair.winRate * 100)}% observed win rate`
+      : `${pair.togetherCount} games together · ${pair.winRate === null ? "win rate unavailable" : `${Math.round(pair.winRate * 100)}% team win rate`}`;
+    row.append(name, count);
+    container.append(row);
+  }
+}
+
+function renderTipList(container, tips) {
+  container.replaceChildren(...(tips ?? []).map((tip) => {
+    const item = document.createElement("li");
+    item.textContent = stripMarkup(tip);
+    return item;
+  }));
+  if (!tips?.length) {
+    const item = document.createElement("li");
+    item.textContent = "Tips are not available in the catalog response.";
+    container.append(item);
+  }
+}
+
+function getDraftAvailability(name) {
+  if (!session?.draftState?.isAvailable) return null;
+  const key = normalizeChampionName(name);
+  const entry = Object.entries(session.draftState.isAvailable)
+    .find(([champion]) => normalizeChampionName(champion) === key);
+  return entry ? entry[1] : true;
+}
+
+function renderChampionPicker() {
+  const query = normalizeChampionName(elements.championSearch.value);
+  const champions = [...new Set(championCatalog.values())]
+    .filter((champion) => normalizeChampionName(champion.displayName).includes(query)
+      || (champion.roles ?? []).some((role) => normalizeChampionName(role).includes(query)))
+    .sort((left, right) => left.displayName.localeCompare(right.displayName, "en-US"));
+  const selected = elements.character.value;
+  elements.championPicker.replaceChildren(...champions.map((champion) => {
+    const available = getDraftAvailability(champion.displayName);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `champion-picker-option${available === false ? " is-unavailable" : ""}`;
+    button.setAttribute("role", "option");
+    button.setAttribute("aria-selected", String(normalizeChampionName(selected) === normalizeChampionName(champion.displayName)));
+    button.setAttribute("aria-label", `${champion.displayName}, ${(champion.roles ?? []).join(", ") || "role unavailable"}${available === false ? ", unavailable" : ", available"}`);
+    button.title = `${champion.displayName} · ${(champion.roles ?? []).join(", ") || "role unavailable"} · ${available === false ? "unavailable" : "available"}`;
+    button.disabled = available === false;
+    button.append(renderChampionIcon(champion.displayName, "champion-picker-icon"));
+    const name = document.createElement("span");
+    name.className = "champion-picker-label";
+    name.textContent = champion.displayName;
+    const preview = document.createElement("span");
+    preview.className = "champion-picker-preview";
+    preview.append(renderChampionIcon(champion.displayName, "champion-preview-icon"));
+    const previewDetails = document.createElement("span");
+    const previewName = document.createElement("strong");
+    previewName.textContent = champion.displayName;
+    const previewRoles = document.createElement("span");
+    previewRoles.textContent = `Roles · ${(champion.roles ?? []).join(", ") || "not available"}`;
+    const previewAvailability = document.createElement("span");
+    previewAvailability.textContent = available === false ? "Unavailable" : "Available";
+    previewDetails.append(previewName, previewRoles, previewAvailability);
+    preview.append(previewDetails);
+    button.append(name, preview);
+    button.addEventListener("click", () => {
+      elements.character.value = champion.displayName;
+      elements.championSearch.value = "";
+      renderChampionPicker();
+      elements.championSearch.focus();
+    });
+    return button;
+  }));
+  elements.championPickerEmpty.hidden = champions.length > 0;
+  elements.championPickerEmpty.textContent = championCatalog.size
+    ? "No champions match this search."
+    : "Champion catalog unavailable; text search is unavailable.";
+
+  elements.selectedChampion.hidden = !selected;
+  elements.selectedChampion.replaceChildren();
+  if (selected) {
+    elements.selectedChampion.append(renderChampionIcon(selected, "selected-champion-icon"));
+    const name = document.createElement("span");
+    name.textContent = selected;
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "button button-quiet selected-champion-clear";
+    clear.textContent = "×";
+    clear.setAttribute("aria-label", `Clear ${selected} selection`);
+    clear.addEventListener("click", () => {
+      elements.character.value = "";
+      renderChampionPicker();
+      elements.championSearch.focus();
+    });
+    elements.selectedChampion.append(name, clear);
+  }
+}
+
+function renderDraftState(state = session?.draftState) {
+  if (!state) {
+    elements.draftStateStatus.textContent = "Start a run to track the visible draft.";
+    elements.draftStateContent.replaceChildren();
+    return;
+  }
+  elements.draftStateStatus.textContent = "Only revealed actions count; flex picks stay unassigned without lane data.";
+  elements.draftStateContent.replaceChildren(...["blue", "red"].map((side) => {
+    const card = document.createElement("section");
+    card.className = `draft-state-side draft-state-${side}`;
+    const heading = document.createElement("h4");
+    heading.textContent = `${side.toLocaleUpperCase("en-US")} SIDE`;
+    const counts = document.createElement("p");
+    counts.className = "draft-state-counts";
+    counts.textContent = `${state.remainingPicks[side]} picks · ${state.remainingBans[side]} bans remaining`;
+    const roles = document.createElement("div");
+    roles.className = "draft-role-list";
+    for (const [role, filled] of Object.entries(state.roleFilled[side])) {
+      const badge = document.createElement("span");
+      badge.className = `draft-role-badge${filled ? " is-filled" : ""}`;
+      badge.textContent = role;
+      badge.title = filled ? `${role} role represented` : `${role} role not represented yet`;
+      roles.append(badge);
+    }
+    const composition = document.createElement("p");
+    composition.className = "draft-composition";
+    const values = state.composition[side];
+    composition.textContent = `AP ${Math.round(values.apRatio * 100)}% · AD ${Math.round(values.adRatio * 100)}% · ${values.frontlineCount} frontline · ${values.engageCount} engage`;
+    card.append(heading, counts, roles, composition);
+    return card;
+  }));
 }
 
 function closeChampionDetails() {
@@ -286,7 +588,7 @@ function handleDrawerKeydown(event) {
     return;
   }
   if (event.key !== "Tab") return;
-  const focusable = [...elements.championDrawer.querySelectorAll("button:not(:disabled), a[href]")]
+  const focusable = [...elements.championDrawer.querySelectorAll("button:not(:disabled), a[href], summary")]
     .filter((element) => !element.hidden);
   if (!focusable.length) return;
   const first = focusable[0];
@@ -327,6 +629,10 @@ async function startRun() {
 async function submitForecast(event) {
   event.preventDefault();
   if (!session) return;
+  if (!elements.character.value) {
+    showError(elements.forecastError, "Select an available champion before locking in your forecast.");
+    return;
+  }
 
   elements.submitButton.disabled = true;
   hideError(elements.forecastError);
@@ -354,6 +660,8 @@ function renderSession() {
   renderScore();
   renderReveal();
   renderDebrief();
+  renderDraftState();
+  renderChampionPicker();
 
   elements.decisionFormWrap.hidden = session.finished;
   elements.finishedMessage.hidden = !session.finished;
@@ -520,13 +828,18 @@ function hideError(element) {
 elements.startButton.addEventListener("click", startRun);
 elements.newRunButton.addEventListener("click", () => {
   session = null;
+  elements.character.value = "";
+  elements.championSearch.value = "";
   elements.play.hidden = true;
   elements.setup.hidden = false;
   elements.startButton.disabled = false;
   hideError(elements.setupError);
+  renderDraftState(null);
+  renderChampionPicker();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 elements.forecastForm.addEventListener("submit", submitForecast);
+elements.championSearch.addEventListener("input", renderChampionPicker);
 elements.championDetailClose.addEventListener("click", closeChampionDetails);
 elements.championDrawer.addEventListener("click", (event) => {
   if (event.target === elements.championDrawer) closeChampionDetails();

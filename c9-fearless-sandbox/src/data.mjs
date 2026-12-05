@@ -37,6 +37,7 @@ export function normalizeDataset(source, roleMap = championRoles) {
           const type = String(action?.type ?? "").toLowerCase();
           const drafterId = String(action?.drafterId ?? action?.drafter?.id ?? "");
           const character = String(action?.character ?? action?.draftable?.name ?? "").trim();
+          const side = String(action?.side ?? "").toLowerCase();
 
           if (!Number.isInteger(slot) || slot < 1 || !["pick", "ban"].includes(type)) {
             throw new Error(`Game ${number} contains an invalid draft action.`);
@@ -44,8 +45,11 @@ export function normalizeDataset(source, roleMap = championRoles) {
           if (!teamIds.includes(drafterId) || !character) {
             throw new Error(`Game ${number}, slot ${slot} is missing a known drafter or character.`);
           }
+          if (side && !["blue", "red"].includes(side)) {
+            throw new Error(`Game ${number}, slot ${slot} contains an invalid team side.`);
+          }
 
-          return { slot, type, drafterId, character };
+          return { slot, type, drafterId, character, ...(side ? { side } : {}) };
         })
         .sort((left, right) => left.slot - right.slot);
 

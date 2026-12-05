@@ -90,6 +90,7 @@ test("Data Dragon assets cache, resolve aliases, and merge profile-only counts",
         { seriesId: "profile-1", type: "pick", character: "Ahri" },
         { seriesId: "profile-2", type: "pick", character: "Ahri" },
         { seriesId: "profile-1", type: "ban", character: "Ahri" },
+        { seriesId: "profile-2", type: "pick", character: "Poppy" },
       ],
     }, dataset.championRoles);
     assert.equal(synthetic.champions.Ahri.profilePickCount, 2);
@@ -97,6 +98,7 @@ test("Data Dragon assets cache, resolve aliases, and merge profile-only counts",
     assert.equal(synthetic.champions.Ahri.profileSeriesCount, 2);
     assert.equal(synthetic.champions.Ahri.profilePickSeriesCount, 2);
     assert.equal(synthetic.champions.Ahri.profileBanSeriesCount, 1);
+    assert.deepEqual(synthetic.champions.Poppy.profile.roleDistribution, { JUNGLE: 0.5, TOP: 0.5 });
 
     server = createSandboxServer(dataset);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -141,4 +143,146 @@ test("champion profile chips and detail drawer remain accessible and icon-based"
   assert.match(css, /\.champion-chip-icon \{ width: 48px; height: 48px;/);
   assert.match(css, /\.action-champion-icon \{[^}]*width: 32px; height: 32px;/);
   assert.match(vercel, /img-src[^\"]*ddragon\.leagueoflegends\.com/);
+});
+
+test("champion detail route caches Data Dragon details and derives profile-only context", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWarn = console.warn;
+  const names = ["Ahri", "Nautilus", "Rell", "Sylas"];
+  const championData = makeChampionData(names);
+  const warnings = [];
+  let detailRequests = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/api/versions.json")) {
+      return new Response(JSON.stringify(["16.23.1"]), { status: 200 });
+    }
+    if (url.endsWith("/data/en_US/champion.json")) {
+      return new Response(JSON.stringify({ data: championData }), { status: 200 });
+    }
+    if (url.endsWith("/champion/Ahri.json")) {
+      detailRequests += 1;
+      return new Response(JSON.stringify({ data: { Ahri: {
+        id: "Ahri",
+        name: "Ahri",
+        title: "the Nine-Tailed Fox",
+        tags: ["Mage", "Assassin"],
+        stats: { hp: 570, mp: 418, attackdamage: 53, armor: 21, spellblock: 30, movespeed: 330, difficulty: 3 },
+        passive: { name: "Essence Theft", description: "Restore health.", image: { full: "Ahri_P.png" } },
+        spells: ["Orb", "Fox-Fire", "Charm", "Spirit Rush"].map((name, index) => ({
+          name,
+          description: `${name} description`,
+          cooldown: "7/7/7/7/7",
+          cost: "55",
+          image: { full: `${index}.png` },
+        })),
+        allytips: ["Use the charm."],
+        enemytips: ["Watch for the charm."],
+      } } }), { status: 200 });
+    }
+    throw new Error(`Unexpected Data Dragon request: ${url}`);
+  };
+
+  const profile = {
+    teamId: "kc",
+    draftActions: [
+      { seriesId: "p1", gameNumber: 1, slot: 1, type: "pick", character: "Ahri" },
+      { seriesId: "p1", gameNumber: 1, slot: 2, type: "pick", character: "Nautilus" },
+      { seriesId: "p1", gameNumber: 1, slot: 3, type: "pick", character: "Rell" },
+      { seriesId: "p1", gameNumber: 1, slot: 4, type: "ban", character: "Sylas" },
+      { seriesId: "p2", gameNumber: 1, slot: 1, type: "pick", character: "Ahri" },
+      { seriesId: "p2", gameNumber: 1, slot: 2, type: "pick", character: "Nautilus" },
+      { seriesId: "p2", gameNumber: 1, slot: 3, type: "pick", character: "Rell" },
+    ],
+    games: [
+      { seriesId: "p1", gameNumber: 1, teams: ["kc", "opp"], winnerTeamId: "kc", patch: "15.1", picks: [
+        { teamId: "kc", side: "blue", character: "Ahri", slot: 1 },
+        { teamId: "kc", side: "blue", character: "Nautilus", slot: 2 },
+        { teamId: "kc", side: "blue", character: "Rell", slot: 3 },
+        { teamId: "opp", side: "red", character: "Sylas", slot: 4 },
+        { teamId: "opp", side: "red", character: "Uncatalogued Hero", slot: 5 },
+      ] },
+      { seriesId: "p2", gameNumber: 1, teams: ["kc", "opp"], winnerTeamId: "opp", patch: "15.2", picks: [
+        { teamId: "kc", side: "blue", character: "Ahri", slot: 1 },
+        { teamId: "kc", side: "blue", character: "Nautilus", slot: 2 },
+        { teamId: "kc", side: "blue", character: "Rell", slot: 3 },
+        { teamId: "opp", side: "red", character: "Sylas", slot: 4 },
+      ] },
+    ],
+  };
+  const testDataset = {
+    ...dataset,
+    profile,
+    championRoles: {
+      ...dataset.championRoles,
+      Ahri: { roles: ["MID"], archetypes: ["ASSASSIN", "MOBILE_MAGE"] },
+      Nautilus: { roles: ["SUPPORT"], archetypes: ["ENGAGE", "TANK"] },
+      Sylas: { roles: ["MID"], archetypes: ["DIVER"] },
+    },
+  };
+
+  let server;
+  try {
+    console.warn = (...args) => warnings.push(args.join(" "));
+    await refreshCatalog();
+    server = createSandboxServer(testDataset);
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const first = await originalFetch(`${base}/api/champions/Ahri`);
+    assert.equal(first.status, 200);
+    const payload = await first.json();
+    const champion = payload.champions.Ahri;
+    assert.equal(champion.stats.hp, 570);
+    assert.equal(champion.passive.name, "Essence Theft");
+    assert.equal(champion.abilities.length, 4);
+    assert.equal(champion.abilities[0].key, "Q");
+    assert.deepEqual(champion.allyTips, ["Use the charm."]);
+    assert.equal(champion.profile.firstPickRate, 1);
+    assert.deepEqual(champion.profile.patchDistribution, { "15.1": 1, "15.2": 1 });
+    assert.deepEqual(champion.profile.roleDistribution, { MID: 2 });
+    assert.deepEqual(champion.profile.topSynergyPartners[0], {
+      champion: "Nautilus",
+      togetherCount: 2,
+      winRate: 0.5,
+    });
+    assert.deepEqual(champion.profile.topSynergyPartners.map((pair) => pair.champion), ["Nautilus", "Rell"]);
+    assert.deepEqual(champion.profile.topCounterPicks[0], {
+      champion: "Sylas",
+      againstCount: 1,
+      meetingCount: 2,
+      winRate: 0.5,
+    });
+    assert.deepEqual(warnings, ["Data Dragon champion not found in profile fixture: Uncatalogued Hero"]);
+
+    const second = await originalFetch(`${base}/api/champions/Ahri`);
+    assert.equal(second.status, 200);
+    assert.equal(detailRequests, 1);
+    const unknown = await originalFetch(`${base}/api/champions/NotAChampion`);
+    assert.equal(unknown.status, 404);
+    const summary = await originalFetch(`${base}/api/champions`);
+    const summaryPayload = await summary.json();
+    assert.equal("games" in summaryPayload, false);
+    assert.equal("scenario" in summaryPayload, false);
+  } finally {
+    if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    globalThis.fetch = originalFetch;
+    console.warn = originalWarn;
+  }
+});
+
+test("detail drawer, searchable picker, and draft-state panel have accessible hooks", async () => {
+  const [app, html, css] = await Promise.all([
+    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
+  ]);
+  assert.match(app, /function renderChampionPicker\(/);
+  assert.match(app, /function renderDraftState\(/);
+  assert.match(app, /Repeatedly picked in these profile samples\./);
+  assert.doesNotMatch(app, /Comfort pick for this opponent/);
+  assert.match(html, /id="champion-picker"/);
+  assert.match(html, /id="draft-state"/);
+  assert.match(html, /id="champion-detail-abilities"/);
+  assert.match(css, /\.champion-picker-grid/);
+  assert.match(css, /\.draft-state-card/);
 });

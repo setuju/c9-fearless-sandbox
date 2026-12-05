@@ -25,6 +25,11 @@ test("multi-series fixture preserves the prior profile and held-out scenario con
   assert.equal(dataset.teams.length, 2);
   assert.ok(dataset.teams.includes(dataset.profile.teamId));
   assert.deepEqual(dataset.games.map((game) => game.number), [1, 2]);
+  assert.equal(dataset.profile.games.length, 8);
+  assert.ok(dataset.profile.games.every((game) => expectedSeriesIds.includes(game.seriesId)));
+  assert.ok(dataset.profile.games.every((game) => game.winnerTeamId && game.patch && game.picks.length === 10));
+  assert.ok(dataset.profile.games.every((game) => game.picks.every((pick) => ["blue", "red"].includes(pick.side))));
+  assert.equal(dataset.profile.games.some((game) => game.seriesId === dataset.seriesId), false);
 
   for (const game of dataset.games) {
     assert.ok(game.actions.length > 0);
@@ -67,6 +72,7 @@ test("local profile endpoint returns profile aggregates without scenario actions
     assert.equal(payload.metadata.scenarioExcluded, true);
     assert.equal("scenario" in payload, false);
     assert.equal("draftActions" in payload, false);
+    assert.equal("games" in payload.profile, false);
     assert.equal(JSON.stringify(payload).includes(dataset.seriesId), false);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

@@ -5,6 +5,7 @@ import sessionsFunction from "../api/sessions.mjs";
 import forecastFunction from "../api/forecast.mjs";
 import profileFunction from "../api/profile.mjs";
 import championsFunction from "../api/champions.mjs";
+import championDetailFunction from "../api/champions/[name].mjs";
 import { loadDataset } from "../src/data.mjs";
 import { refreshCatalog } from "../src/champions.mjs";
 
@@ -68,6 +69,7 @@ test("Vercel profile endpoint returns summaries only and excludes the scenario",
   assert.equal(profile.summary.sampleCount, 80);
   assert.equal("scenario" in profile, false);
   assert.equal("draftActions" in profile, false);
+  assert.equal("games" in profile.profile, false);
   assert.equal(JSON.stringify(profile).includes(dataset.seriesId), false);
 });
 
@@ -126,6 +128,14 @@ test("Vercel champions endpoint returns cached assets and profile-derived counts
     assert.equal(entry.profileBanCount, dataset.profile.draftActions.filter((item) => item.character === action.character && item.type === "ban").length);
     assert.equal("scenario" in payload, false);
     assert.equal("draftActions" in payload, false);
+
+    const detailResponse = await championDetailFunction.fetch(new Request("https://example.test/api/champions/Ahri"));
+    assert.equal(detailResponse.status, 200);
+    const detail = await detailResponse.json();
+    assert.equal(detail.champions.Ahri.displayName, "Ahri");
+    assert.equal(typeof detail.champions.Ahri.profile.firstPickRate, "number");
+    assert.equal("games" in detail, false);
+    assert.equal("scenario" in detail, false);
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -34,6 +34,8 @@ type GameMetadata = {
   teams: string[];
   teamNames: Record<string, string>;
   sides: Record<string, string>;
+  winnerTeamId: string;
+  patch: string;
 };
 type DraftAction = { slot: number; type: string; drafterId: string; character: string };
 type CapturedAction = {
@@ -178,8 +180,13 @@ function buildGameMetadata(rows: CsvRow[], selectedIds: Set<string>): {
     const team2Name = required(row.team2_name, `game ${id} team2_name`);
     const team1Side = required(row.team1_side, `game ${id} team1_side`).toLowerCase();
     const team2Side = required(row.team2_side, `game ${id} team2_side`).toLowerCase();
+    const winnerTeamId = required(row.winner_team_id, `game ${id} winner_team_id`);
+    const patch = required(row.patch, `game ${id} patch`);
     if (!Number.isInteger(number) || number < 1 || team1Id === team2Id) {
       throw new Error(`meta/games.csv has an invalid game record for ${seriesId}/${id}.`);
+    }
+    if (![team1Id, team2Id].includes(winnerTeamId)) {
+      throw new Error(`meta/games.csv has a winner outside the teams for game ${id}.`);
     }
     if (!['blue', 'red'].includes(team1Side) || !['blue', 'red'].includes(team2Side) || team1Side === team2Side) {
       throw new Error(`meta/games.csv has invalid team sides for game ${id}.`);
@@ -192,6 +199,8 @@ function buildGameMetadata(rows: CsvRow[], selectedIds: Set<string>): {
       teams: [team1Id, team2Id],
       teamNames: { [team1Id]: team1Name, [team2Id]: team2Name },
       sides: { [team1Id]: team1Side, [team2Id]: team2Side },
+      winnerTeamId,
+      patch,
     };
     if (byId.has(id)) throw new Error(`meta/games.csv has duplicate game_id ${id}.`);
     byId.set(id, metadata);
@@ -599,9 +608,25 @@ async function buildFixture(): Promise<void> {
   }, null, 2));
 
   const profileDraftActions: any[] = [];
+  const profileGames: any[] = [];
   for (const [seriesId] of PROFILE_SERIES) {
     for (const game of gameMetadata.bySeries.get(seriesId)!) {
-      for (const action of actionsByGame.get(game.id)!) {
+      const actions = actionsByGame.get(game.id)!;
+      profileGames.push({
+        seriesId,
+        gameNumber: game.number,
+        teams: game.teams,
+        sides: game.sides,
+        winnerTeamId: game.winnerTeamId,
+        patch: game.patch,
+        picks: actions.filter((action) => action.type === 'pick').map((action) => ({
+          teamId: action.drafterId,
+          side: game.sides[action.drafterId],
+          character: action.character,
+          slot: action.slot,
+        })),
+      });
+      for (const action of actions) {
         if (action.drafterId !== PROFILE_TEAM_ID) continue;
         const champion = roleFile.champions[action.character];
         profileDraftActions.push({
@@ -628,6 +653,7 @@ async function buildFixture(): Promise<void> {
       teamName: PROFILE_TEAM_NAME,
       seriesIds: PROFILE_SERIES.map(([id]) => id),
       draftActions: profileDraftActions,
+      games: profileGames,
     },
     scenario: {
       seriesId: scenarioId,
@@ -640,6 +666,7 @@ async function buildFixture(): Promise<void> {
           type: action.type,
           drafterId: action.drafterId,
           character: action.character,
+          side: game.sides[action.drafterId],
         })),
       })),
     },

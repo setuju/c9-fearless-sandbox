@@ -1,6 +1,6 @@
 import { createSession, restoreSession, submitForecast, toPublicSession } from "./session.mjs";
 import { buildProfileSummary } from "./profile.mjs";
-import { buildChampionCatalog } from "./champions.mjs";
+import { buildChampionCatalog, buildChampionDetail } from "./champions.mjs";
 
 export async function handleApiRequest(method, pathname, body, dataset) {
   try {
@@ -10,6 +10,22 @@ export async function handleApiRequest(method, pathname, body, dataset) {
         status: 200,
         payload: await buildChampionCatalog(dataset.profile, dataset.championRoles),
       };
+    }
+
+    if (pathname.startsWith("/api/champions/")) {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      const encodedName = pathname.slice("/api/champions/".length);
+      if (!encodedName || encodedName.includes("/")) return { status: 404, payload: { error: "Champion not found." } };
+      let name;
+      try {
+        name = decodeURIComponent(encodedName);
+      } catch {
+        return { status: 400, payload: { error: "Champion name is invalid." } };
+      }
+      const payload = await buildChampionDetail(name, dataset.profile, dataset.championRoles);
+      return payload
+        ? { status: 200, payload }
+        : { status: 404, payload: { error: "Champion not found." } };
     }
 
     if (pathname === "/api/profile") {

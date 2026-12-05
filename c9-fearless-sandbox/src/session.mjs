@@ -1,4 +1,5 @@
 import { scoreForecastDetailed } from "./scoring.mjs";
+import { calculateDraftState } from "./draftState.mjs";
 
 const VALID_TYPES = new Set(["pick", "ban"]);
 
@@ -62,6 +63,7 @@ export function createSession(dataset, gameNumber, options = {}) {
     coachTeamId,
     hiddenTeamId,
     championRoles: dataset.championRoles ?? {},
+    allGames: dataset.games,
     actions: game.actions,
     cursor: 0,
     events: [],
@@ -174,6 +176,7 @@ export function toPublicSession(session) {
     events: session.events.map((event) => ({ ...event })),
     attempts: session.attempts.map((attempt) => ({ ...attempt })),
     lastReveal: session.lastReveal ? { ...session.lastReveal } : null,
+    draftState: calculateDraftState(session),
     turn: currentAction && currentAction.drafterId !== session.coachTeamId
       ? { slot: currentAction.slot }
       : null,
