@@ -167,7 +167,7 @@ The existing suite remains intact, with focused coverage for catalog resolution,
 - Add `LEGAL.md` and document CDN assets, profile-only meta context, and unavailable global metrics in the app README.
 - Run app and Vercel suites, syntax and diff checks, and smoke-test the local endpoint and page; do not claim a browser interaction check unless actually performed.
 
-### * Step 11: Commit and push the verified feature
+### ✓ Step 11: Commit and push the verified feature
 Commit only the requested app, test, legal, README, and plan changes, then push after verification.
 
 - Check the staged path list and ensure no image binaries or Data Dragon archives are included.
