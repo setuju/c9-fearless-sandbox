@@ -10,7 +10,7 @@ export function createVercelFunction(pathname) {
     async fetch(request) {
       try {
         const body = request.method === "GET" ? {} : parseJsonBody(await request.text());
-        const result = handleApiRequest(request.method, pathname, body, dataset);
+        const result = await handleApiRequest(request.method, pathname, body, dataset);
         return new Response(JSON.stringify(result.payload), {
           status: result.status,
           headers: {

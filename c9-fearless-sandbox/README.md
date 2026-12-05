@@ -20,6 +20,10 @@ Open <http://127.0.0.1:4173>. The app runtime has no third-party dependencies. R
 
 The legacy live score remains 50/50 action type and character. Detailed debrief weights are action `0.25`, role `0.25`, archetype `0.35`, and slot `0.15`; unavailable components are omitted and remaining weights renormalized. The slot is visible from replay state, so it is labeled replay-position agreement, not learned predictive signal. **This is a training proxy, not match-outcome correctness.** Average shrinkage is `1 − n/(n+3)` with prior mass three; it is a descriptive sample-confidence proxy, not player-level comfort.
 
+## Champion assets and profile context
+
+Champion icons and loading/splash image URLs come from Riot's Data Dragon CDN; the app caches the current version and champion catalog in server memory and commits no image binaries. The profile chips and detail drawer show curated roles/archetypes and counts from Karmine Corp's eight prior profile series only. Those counts describe this small fixture, not global meta. Global patch win rates, player-level comfort, and cross-patch drift are not available from this fixture and are not computed. Riot attribution and legal links are in [`LEGAL.md`](./LEGAL.md).
+
 ## Data and fixture boundary
 
 The profile source is Karmine Corp, GRID team ID `53165`, from series `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724` (January 18–February 2, 2025). The held-out scenario is series `2765819` (February 16, 2025) vs Team Vitality; it never contributes to profile counts. The current derived JSON fixture is 29,407 bytes (below 500 KB), includes 80 profile draft actions and two scenario games, and is copied into `src/` with the curated role map for Vercel bundling.

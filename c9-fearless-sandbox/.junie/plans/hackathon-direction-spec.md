@@ -145,3 +145,30 @@ The configured Vercel project has a verified production deployment; the AI-workf
 - This plan's frontmatter session ID (`session-261204-105253-9f0u`) and the related commits record Junie's actual planning, implementation, and test work. Vercel CLI 66.6.0 build/dev was run locally. No Air, WebStorm, Rider, or IntelliJ use is evidenced or claimed.
 - Follow-up deployment: Vercel project settings were updated to Root Directory `c9-fearless-sandbox`, framework Other, automatic build/output settings, and install command `npm install`. UI commit `4707b9b` and documentation commit `427db3a` both produced Ready production deployments; the stable alias returned HTTP 200 for the page and client assets, `/api/profile` returned Karmine Corp's eight-series/80-sample summary without scenario actions, and `POST /api/sessions` returned HTTP 201 with `hiddenTeamId: "53165"`.
 - The UI follow-up added role-colored relative sample bars, weighted component bars with missing components muted, a lowest-agreement callout, and a Karmine Corp initials placeholder. `npm test` passed 23 tests and `npm run test:vercel` passed 2 tests after the changes. No real-browser console check was performed; no `.junie/sessions/*.json` files were available to commit, so none were fabricated.
+
+### ✓ Step 8: Add cached Data Dragon catalog and champion profile endpoint
+The app exposes Data Dragon champion image assets and profile pick/ban/series counts through cached `/api/champions` handlers.
+
+- Normalize champion names and resolve the documented aliases; cache catalog and version in module memory and expose a refresh function for tests.
+- Merge catalog assets with role/archetype data and counts derived only from the eight profile series; do not expose scenario-derived counts or make global-meta claims.
+- Add local and Vercel-compatible catalog route handling without adding runtime dependencies or binary assets.
+
+### ✓ Step 9: Simplify champion displays and add the compact detail panel
+Profile picks/bans and forecast/history rows use Data Dragon CDN icons, and clicking a profile champion opens an accessible compact details panel.
+
+- Replace plain-text role lists with responsive icon chips and replace profile series text with compact stats and a collapsible ID list.
+- Add a right-side accessible details panel with roles, archetypes, profile counts, and the specified opponent-context notes; keep missing-data placeholders graceful.
+- Add 32px icons and neutral fallbacks to forecast/history entries, with static CDN URLs only.
+
+### ✓ Step 10: Add regression tests, Riot attribution, and verify
+The existing suite remains intact, with focused coverage for catalog resolution, profile counts, endpoint behavior, and the revised UI.
+
+- Add champion catalog/API tests and extend relevant existing tests; stub Data Dragon network responses for repeatable offline verification.
+- Add `LEGAL.md` and document CDN assets, profile-only meta context, and unavailable global metrics in the app README.
+- Run app and Vercel suites, syntax and diff checks, and smoke-test the local endpoint and page; do not claim a browser interaction check unless actually performed.
+
+### * Step 11: Commit and push the verified feature
+Commit only the requested app, test, legal, README, and plan changes, then push after verification.
+
+- Check the staged path list and ensure no image binaries or Data Dragon archives are included.
+- Use a descriptive commit with the Junie co-author trailer and push the approved branch.

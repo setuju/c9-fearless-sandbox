@@ -40,13 +40,17 @@
           </div>
           <p id="profile-error" class="error-message" role="alert" hidden></p>
           <div id="profile-content" hidden>
-            <p id="profile-caption" class="profile-caption"></p>
+            <p id="profile-caption" class="profile-caption">Role-tagged picks and bans observed in Karmine Corp's prior drafts.</p>
             <div class="profile-stats">
               <div><strong id="profile-series-count">—</strong><span>profile series</span></div>
               <div><strong id="profile-sample-count">—</strong><span>team draft actions</span></div>
               <div><strong id="profile-shrinkage">—</strong><span>average sample shrinkage</span></div>
             </div>
-            <p class="profile-chart-note">Bars compare observed pick and ban counts within each role; they are descriptive frequencies, not forecast probabilities.</p>
+            <details class="profile-series-details">
+              <summary>Profile series IDs</summary>
+              <ul id="profile-series-ids"></ul>
+            </details>
+            <p class="profile-chart-note">Counts show observed pick and ban frequency by role; they are descriptive, not forecast probabilities.</p>
             <div class="profile-role-grid">
               <section class="profile-role-section" aria-labelledby="profile-picks-title">
                 <h3 id="profile-picks-title">Top picks by role</h3>
@@ -137,7 +141,7 @@
               </div>
               <div id="reveal-card" class="reveal-card" aria-live="polite" hidden>
                 <p class="eyebrow">Historical action revealed · slot <span id="reveal-slot"></span></p>
-                <p class="reveal-action"><span id="reveal-type"></span><strong id="reveal-character"></strong></p>
+                <p class="reveal-action"><span id="reveal-type"></span><span id="reveal-icon"></span><strong id="reveal-character"></strong></p>
                 <div class="reveal-score">
                   <span id="reveal-summary"></span>
                   <strong><span id="reveal-points"></span><small> / 100</small></strong>
@@ -218,6 +222,30 @@
           </section>
         </section>
       </main>
+
+      <div id="champion-drawer" class="champion-drawer-backdrop" hidden>
+        <aside class="champion-drawer" role="dialog" aria-modal="true" aria-labelledby="champion-detail-title" tabindex="-1">
+          <div class="champion-drawer-heading">
+            <p class="eyebrow">Champion profile</p>
+            <button id="champion-detail-close" class="button button-quiet champion-detail-close" type="button" aria-label="Close champion details">×</button>
+          </div>
+          <div class="champion-detail-header">
+            <div id="champion-detail-icon" class="champion-detail-icon"></div>
+            <div>
+              <h2 id="champion-detail-title">Champion</h2>
+              <p id="champion-detail-roles" class="champion-detail-tags"></p>
+              <p id="champion-detail-archetypes" class="champion-detail-tags"></p>
+            </div>
+          </div>
+          <section class="champion-profile-context" aria-labelledby="champion-profile-context-title">
+            <h3 id="champion-profile-context-title">Karmine Corp profile context</h3>
+            <p id="champion-pick-context"></p>
+            <p id="champion-ban-context"></p>
+            <p id="champion-context-note" class="champion-context-note" hidden></p>
+          </section>
+          <a id="champion-data-dragon-link" class="champion-data-dragon-link" target="_blank" rel="noopener noreferrer">View on Data Dragon</a>
+        </aside>
+      </div>
 
       <footer class="footer"><span>COACH STRESS-TEST SANDBOX</span><span>GRID-DERIVED FIXTURE · NO LIVE FEED</span></footer>
     </div>

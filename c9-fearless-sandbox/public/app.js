@@ -16,6 +16,7 @@ const elements = {
   profileSeriesCount: document.querySelector("#profile-series-count"),
   profileSampleCount: document.querySelector("#profile-sample-count"),
   profileShrinkage: document.querySelector("#profile-shrinkage"),
+  profileSeriesIds: document.querySelector("#profile-series-ids"),
   profilePicks: document.querySelector("#profile-picks"),
   profileBans: document.querySelector("#profile-bans"),
   seriesId: document.querySelector("#series-id"),
@@ -54,11 +55,24 @@ const elements = {
   biggestDivergence: document.querySelector("#biggest-divergence"),
   divergenceSummary: document.querySelector("#divergence-summary"),
   divergenceScore: document.querySelector("#divergence-score"),
+  championDrawer: document.querySelector("#champion-drawer"),
+  championDetailClose: document.querySelector("#champion-detail-close"),
+  championDetailIcon: document.querySelector("#champion-detail-icon"),
+  championDetailTitle: document.querySelector("#champion-detail-title"),
+  championDetailRoles: document.querySelector("#champion-detail-roles"),
+  championDetailArchetypes: document.querySelector("#champion-detail-archetypes"),
+  championPickContext: document.querySelector("#champion-pick-context"),
+  championBanContext: document.querySelector("#champion-ban-context"),
+  championContextNote: document.querySelector("#champion-context-note"),
+  championDataDragonLink: document.querySelector("#champion-data-dragon-link"),
+  revealIcon: document.querySelector("#reveal-icon"),
 };
 
 let games = [];
 let session = null;
 let profileData = null;
+let championCatalog = new Map();
+let drawerReturnFocus = null;
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -102,17 +116,39 @@ async function loadProfile() {
   }
 }
 
+async function loadChampions() {
+  try {
+    const data = await request("/api/champions");
+    championCatalog = new Map();
+    for (const champion of Object.values(data.champions)) {
+      championCatalog.set(normalizeChampionName(champion.displayName), champion);
+      championCatalog.set(normalizeChampionName(champion.ddragonKey), champion);
+    }
+    if (profileData) {
+      renderRoleSummary(elements.profilePicks, profileData.summary.picksByRole, "picks");
+      renderRoleSummary(elements.profileBans, profileData.summary.bansByRole, "bans");
+    }
+  } catch {
+    championCatalog = new Map();
+  }
+}
+
 function renderProfile(data) {
   profileData = data;
   const { profile, summary } = data;
   elements.profileTitle.textContent = profile.teamName;
   elements.profileState.textContent = `${summary.seriesCount} prior series`;
-  elements.profileCaption.textContent = `Role-tagged historical picks and bans · ${profile.seriesIds.join(", ")}`;
+  elements.profileCaption.textContent = "Role-tagged picks and bans observed in Karmine Corp's prior drafts.";
   elements.profileSeriesCount.textContent = String(summary.seriesCount);
   elements.profileSampleCount.textContent = String(summary.sampleCount);
   elements.profileShrinkage.textContent = summary.averageComfortShrinkage === null
     ? "Unavailable"
     : `${Math.round(summary.averageComfortShrinkage * 100)}%`;
+  elements.profileSeriesIds.replaceChildren(...profile.seriesIds.map((seriesId) => {
+    const item = document.createElement("li");
+    item.textContent = seriesId;
+    return item;
+  }));
   renderRoleSummary(elements.profilePicks, summary.picksByRole, "picks");
   renderRoleSummary(elements.profileBans, summary.bansByRole, "bans");
   renderMatchup();
@@ -146,29 +182,122 @@ function renderRoleSummary(container, byRole, actionName) {
       return card;
     }
 
-    const list = document.createElement("ol");
+    const list = document.createElement("div");
     list.className = "profile-champion-list";
-    const maxSamples = Math.max(...champions.map((champion) => champion.samples), 1);
     for (const champion of champions) {
-      const item = document.createElement("li");
-      const name = document.createElement("strong");
-      name.textContent = champion.character;
-      const count = document.createElement("span");
-      count.className = "profile-count";
-      count.textContent = `${champion.samples} samples · ${champion.seriesCount} series`;
-      const track = document.createElement("span");
-      track.className = "profile-bar-track";
-      track.setAttribute("aria-hidden", "true");
-      const fill = document.createElement("span");
-      fill.className = "profile-bar-fill";
-      fill.style.width = `${(champion.samples / maxSamples) * 100}%`;
-      track.append(fill);
-      item.append(name, count, track);
-      list.append(item);
+      const info = getChampionInfo(champion.character);
+      const count = actionName === "picks"
+        ? info?.profilePickCount ?? champion.samples
+        : info?.profileBanCount ?? champion.samples;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "champion-chip";
+      button.title = `${info?.displayName ?? champion.character} — roles: ${(info?.roles ?? [role]).join(", ") || "not available"} — archetypes: ${(info?.archetypes ?? []).join(", ") || "not available"}`;
+      button.setAttribute("aria-label", `${info?.displayName ?? champion.character}, ${count} ${actionName}, ${role}`);
+      button.append(renderChampionIcon(champion.character, "champion-chip-icon"));
+
+      const name = document.createElement("span");
+      name.className = "champion-chip-name";
+      name.textContent = info?.displayName ?? champion.character;
+      const badge = document.createElement("span");
+      badge.className = "champion-chip-count";
+      badge.textContent = String(count);
+      button.append(name, badge);
+      button.addEventListener("click", () => openChampionDetails(champion.character, button));
+      list.append(button);
     }
     card.append(list);
     return card;
   }));
+}
+
+function normalizeChampionName(name) {
+  return String(name ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
+}
+
+function getChampionInfo(name) {
+  return championCatalog.get(normalizeChampionName(name)) ?? null;
+}
+
+function renderChampionIcon(name, className) {
+  const info = getChampionInfo(name);
+  if (!info?.squareIconUrl) return makeChampionPlaceholder(name, className);
+
+  const image = document.createElement("img");
+  image.className = className;
+  image.src = info.squareIconUrl;
+  image.alt = "";
+  image.title = info.displayName;
+  image.loading = "lazy";
+  image.decoding = "async";
+  image.addEventListener("error", () => image.replaceWith(makeChampionPlaceholder(name, className)), { once: true });
+  return image;
+}
+
+function makeChampionPlaceholder(name, className) {
+  const placeholder = document.createElement("span");
+  placeholder.className = `${className} champion-icon-placeholder`;
+  placeholder.setAttribute("aria-hidden", "true");
+  placeholder.textContent = String(name || "?").trim().charAt(0).toLocaleUpperCase("en-US") || "?";
+  return placeholder;
+}
+
+function openChampionDetails(name, trigger) {
+  const info = getChampionInfo(name) ?? {};
+  drawerReturnFocus = trigger;
+  elements.championDetailIcon.replaceChildren(renderChampionIcon(name, "champion-detail-image"));
+  elements.championDetailTitle.textContent = info.displayName ?? name;
+  elements.championDetailRoles.textContent = `Roles · ${(info.roles ?? []).join(", ") || "not available"}`;
+  elements.championDetailArchetypes.textContent = `Archetypes · ${(info.archetypes ?? []).join(", ") || "not available"}`;
+  const hasProfileCounts = Number.isFinite(info.profilePickCount) && Number.isFinite(info.profileBanCount);
+  elements.championPickContext.textContent = hasProfileCounts
+    ? `Picked ${info.profilePickCount} times across ${info.profilePickSeriesCount} profile series.`
+    : "Profile pick count is unavailable.";
+  elements.championBanContext.textContent = hasProfileCounts
+    ? `Banned ${info.profileBanCount} times across ${info.profileBanSeriesCount} profile series.`
+    : "Profile ban count is unavailable.";
+  const notes = [];
+  if (hasProfileCounts && info.profileBanCount >= 2) notes.push("Frequent ban target for this opponent.");
+  if (hasProfileCounts && info.profilePickCount >= 3) notes.push("Comfort pick for this opponent.");
+  elements.championContextNote.textContent = notes.join(" ");
+  elements.championContextNote.hidden = notes.length === 0;
+  if (info.squareIconUrl) {
+    elements.championDataDragonLink.href = info.squareIconUrl;
+    elements.championDataDragonLink.hidden = false;
+  } else {
+    elements.championDataDragonLink.removeAttribute("href");
+    elements.championDataDragonLink.hidden = true;
+  }
+  elements.championDrawer.hidden = false;
+  elements.championDetailClose.focus();
+}
+
+function closeChampionDetails() {
+  if (elements.championDrawer.hidden) return;
+  elements.championDrawer.hidden = true;
+  drawerReturnFocus?.focus();
+}
+
+function handleDrawerKeydown(event) {
+  if (elements.championDrawer.hidden) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeChampionDetails();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const focusable = [...elements.championDrawer.querySelectorAll("button:not(:disabled), a[href]")]
+    .filter((element) => !element.hidden);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable.at(-1);
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 async function startRun() {
@@ -319,7 +448,10 @@ function renderEvents() {
 
     const name = document.createElement("span");
     name.className = "action-name";
-    name.textContent = event.character;
+    name.append(renderChampionIcon(event.character, "action-champion-icon"));
+    const character = document.createElement("span");
+    character.textContent = event.character;
+    name.append(character);
 
     const meta = document.createElement("span");
     meta.className = "action-meta";
@@ -363,6 +495,7 @@ function renderReveal() {
 
   elements.revealSlot.textContent = String(reveal.slot).padStart(2, "0");
   elements.revealType.textContent = reveal.actual.type;
+  elements.revealIcon.replaceChildren(renderChampionIcon(reveal.actual.character, "reveal-champion-icon"));
   elements.revealCharacter.textContent = reveal.actual.character;
   elements.revealPoints.textContent = String(reveal.score.total);
   elements.revealSummary.textContent = reveal.score.total === 100
@@ -394,6 +527,12 @@ elements.newRunButton.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 elements.forecastForm.addEventListener("submit", submitForecast);
+elements.championDetailClose.addEventListener("click", closeChampionDetails);
+elements.championDrawer.addEventListener("click", (event) => {
+  if (event.target === elements.championDrawer) closeChampionDetails();
+});
+document.addEventListener("keydown", handleDrawerKeydown);
 
 loadGames();
 loadProfile();
+loadChampions();

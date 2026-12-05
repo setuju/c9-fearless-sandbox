@@ -1,8 +1,17 @@
 import { createSession, restoreSession, submitForecast, toPublicSession } from "./session.mjs";
 import { buildProfileSummary } from "./profile.mjs";
+import { buildChampionCatalog } from "./champions.mjs";
 
-export function handleApiRequest(method, pathname, body, dataset) {
+export async function handleApiRequest(method, pathname, body, dataset) {
   try {
+    if (pathname === "/api/champions") {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      return {
+        status: 200,
+        payload: await buildChampionCatalog(dataset.profile, dataset.championRoles),
+      };
+    }
+
     if (pathname === "/api/profile") {
       if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
       return {

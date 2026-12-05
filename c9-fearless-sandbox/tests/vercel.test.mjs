@@ -4,7 +4,9 @@ import gamesFunction from "../api/games.mjs";
 import sessionsFunction from "../api/sessions.mjs";
 import forecastFunction from "../api/forecast.mjs";
 import profileFunction from "../api/profile.mjs";
+import championsFunction from "../api/champions.mjs";
 import { loadDataset } from "../src/data.mjs";
+import { refreshCatalog } from "../src/champions.mjs";
 
 const dataset = await loadDataset(new URL("../src/fixture-multi.json", import.meta.url));
 
@@ -67,4 +69,64 @@ test("Vercel profile endpoint returns summaries only and excludes the scenario",
   assert.equal("scenario" in profile, false);
   assert.equal("draftActions" in profile, false);
   assert.equal(JSON.stringify(profile).includes(dataset.seriesId), false);
+});
+
+test("Vercel champions endpoint returns cached assets and profile-derived counts", async () => {
+  const originalFetch = globalThis.fetch;
+  const aliases = {
+    wukong: "MonkeyKing",
+    nunuwillump: "Nunu",
+    reksai: "RekSai",
+    ksante: "KSante",
+    kaisa: "Kaisa",
+    chogath: "Chogath",
+    kogmaw: "KogMaw",
+    velkoz: "VelKoz",
+    belveth: "Belveth",
+    leesin: "LeeSin",
+    drmundo: "DrMundo",
+    aureliansol: "AurelionSol",
+    jarvaniv: "JarvanIV",
+    missfortune: "MissFortune",
+    mountaingiant: "Mountaingiant",
+    tahmkench: "TahmKench",
+    twistedfate: "TwistedFate",
+    xinzhao: "XinZhao",
+  };
+  const names = new Set([
+    ...dataset.profile.draftActions.map((action) => action.character),
+    ...Object.keys(dataset.championRoles),
+    "Ahri",
+  ]);
+  const data = {};
+  for (const name of names) {
+    const normalized = name.toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
+    const id = aliases[normalized] ?? name.replace(/[^a-z0-9]/gi, "");
+    data[id] = { id, name };
+  }
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/api/versions.json")) {
+      return new Response(JSON.stringify(["16.23.1"]), { status: 200 });
+    }
+    return new Response(JSON.stringify({ data }), { status: 200 });
+  };
+
+  try {
+    await refreshCatalog();
+    const response = await championsFunction.fetch(new Request("https://example.test/api/champions"));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    const payload = await response.json();
+    const action = dataset.profile.draftActions[0];
+    const entry = Object.values(payload.champions).find((champion) => champion.displayName === action.character);
+    assert.ok(entry);
+    assert.equal(typeof entry.profilePickCount, "number");
+    assert.equal(typeof entry.profileBanCount, "number");
+    assert.equal(entry.profilePickCount, dataset.profile.draftActions.filter((item) => item.character === action.character && item.type === "pick").length);
+    assert.equal(entry.profileBanCount, dataset.profile.draftActions.filter((item) => item.character === action.character && item.type === "ban").length);
+    assert.equal("scenario" in payload, false);
+    assert.equal("draftActions" in payload, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
