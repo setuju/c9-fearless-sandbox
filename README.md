@@ -19,6 +19,13 @@ npm run dev
 
 Open <http://127.0.0.1:4173>. The report-only build validates the selected feeds and prints reason-coded diagnostics without writing assets. The normal build writes `data/fixture-multi.json` at the repository root and runtime copies under `c9-fearless-sandbox/src/`.
 
+## Two pages
+
+- `/` — **Freeform draft simulator** (main product). Data Dragon visuals, real 20-step tournament draft, AI opponent, lane-specific counter-pick engine, item recommendations for both teams.
+- `/history` — **GRID history** (supporting). Karmine Corp profile from 8 prior series, forecast loop against the held-out Team Vitality scenario, detailed debrief with 4-component scoring.
+
+The simulator is not tied to the GRID fixture. The history page demonstrates the same coaching engine on real data.
+
 ## Demo data and limits
 
 - **Profile:** Karmine Corp, GRID team ID `53165`, from `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724` (January 18–February 2, 2025).
@@ -34,7 +41,7 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 - From `c9-fearless-sandbox/`: `npm test` and `npm run test:vercel`.
 - From the repository root: `npx vitest run tests/multi-series-fixture.test.ts`.
 - For Vercel, use `c9-fearless-sandbox` as the **Root Directory**, framework preset **Other** (`framework: null` in `vercel.json`), and clear any inherited build-command override such as `npm run build` or the parent Vite command. The app uses `public/index.html` and its `api/` functions; do not add a root-level Vite `index.html` workaround.
-- `vercel build --yes` and `vercel dev` were verified locally with Vercel CLI 66.6.0 from the app root. On 2026-12-05, the connected Vercel project was updated to Root Directory `c9-fearless-sandbox`, framework preset **Other**, automatic build/output settings (no custom overrides), and install command `npm install`. The initial production UI deployment for commit `4707b9b` became Ready at <https://c9-fearless-sandbox.vercel.app>; HTTP smoke checks verified the page/assets, profile-only response, and session response with hidden team `53165`. This checks served assets and endpoints, not browser-console behavior; see the app README for details.
+- `vercel build --yes` and `vercel dev` were verified locally with Vercel CLI 66.6.0 from the app root. On 2026-12-05, the connected Vercel project was updated to Root Directory `c9-fearless-sandbox`, framework preset **Other**, automatic build/output settings (no custom overrides), and install command `npm install`. The initial production UI deployment for commit `4707b9b` became Ready at <https://c9-fearless-sandbox-ec0track.vercel.app>; HTTP smoke checks verified the page/assets, profile-only response, and session response with hidden team `53165`. This checks served assets and endpoints, not browser-console behavior; see the app README for details.
 
 ## Documentation index
 
@@ -46,7 +53,7 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 | `docs/03-AR-TACTICAL-OVERLAY.md` | Category 1 AR stretch direction |
 | `docs/04-ALT-PLAYER-STATE-VULNERABILITY.md` | Low-effort fallback module |
 | `docs/05-DIRECTION-DECISION.md` | Direction and MVP technical spec |
-| `docs/06-DEMO-SCRIPT.md` | Timed 2:50 product walkthrough |
+| `docs/06-DEMO-SCRIPT.md` | Timed two-page product walkthrough |
 | `docs/07-DEVPOST-SUBMISSION.md` | Submission description and methodology |
 | `docs/08-AI-WORKFLOW-STORY.md` | Evidence-bounded Junie workflow story |
 

@@ -4,6 +4,8 @@
 
 Coach Stress-Test Sandbox is a rehearsal environment for practicing draft decisions against a hidden historical opponent. Instead of revealing the next recorded pick or ban up front, it asks the coach to commit a forecast first, then reveals the historical action and explains the comparison.
 
+The app has two surfaces. The freeform simulator at `/` is the primary product — a tournament draft simulator with Data Dragon visuals, a 20-step real draft sequence, curated lane counter data, and item recommendations for both teams. The GRID history page at `/history` is supporting evidence: it shows the same coaching engine operating on a real Karmine Corp fixture, with the opponent hidden and forecasts scored against recorded actions.
+
 The demo profile summarizes Karmine Corp’s role-tagged picks and bans from eight earlier GRID series. The scenario is a later Karmine Corp vs Team Vitality series, held out from every profile aggregate. The app automatically assigns the coach to the other team, so the profiled Karmine Corp side remains the hidden opponent throughout the run.
 
 After the final call, the debrief reports agreement across action type/character, mapped role, mapped archetype, and replay position, alongside coverage and missing-component names. A small dependency-free Node app serves the local experience and Vercel functions; the checked-in derived fixture is 29,407 bytes and contains draft actions rather than raw event timelines.
@@ -16,7 +18,7 @@ The slot is exposed by the replay, so slot agreement is labeled replay-position 
 
 ## Data boundary
 
-Profile series: `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724`. Held-out scenario: `2765819` (February 16, 2025). The fixture builder validates dates and joins, streams `.jsonl.zst` feeds, and writes canonical and app-local JSON assets below the 500 KB limit. GRID starter data is licensed for hackathon use only; no raw feed is included. The production demo is available at <https://c9-fearless-sandbox.vercel.app>.
+Profile series: `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`, `2748721`, and `2748724`. Held-out scenario: `2765819` (February 16, 2025). The fixture builder validates dates and joins, streams `.jsonl.zst` feeds, and writes canonical and app-local JSON assets below the 500 KB limit. GRID starter data is licensed for hackathon use only; no raw feed is included. The production demo is available at <https://c9-fearless-sandbox-ec0track.vercel.app>.
 
 ## JetBrains tools and AI workflow
 
@@ -25,5 +27,5 @@ Junie was used for planning, implementation, test authoring, and documentation i
 ## Links
 
 - YouTube demo: **[Add demo URL]**
-- Live deployment: <https://c9-fearless-sandbox.vercel.app>
+- Live deployment: <https://c9-fearless-sandbox-ec0track.vercel.app>
 - Source repository: <https://github.com/setuju/c9-fearless-sandbox>
