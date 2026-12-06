@@ -53,3 +53,53 @@ These five entries record the five implementation workstreams requested in the s
 **Decision:** Revised the source-label mapping to preserve data honesty: loading an enriched fixture alone does not make the unchanged draft projection empirical.
 
 **Final verification:** `npm test` passed 88/88, `npm run test:vercel` passed 51/51, and the parent fixture suite passed 7/7. Local API checks and a headless Chromium replay check also passed without console exceptions.
+
+## 2026-12-06T08:22:48+07:00 — Junie · Coach intent workstream (single session)
+
+**Prompt:** User issue excerpt: “Add to session state (in `src/simulatorSession.mjs`, extend without touching existing mode logic): `session.coachIntent`” with escort, priority-lane, and playstyle defaults; “Extend `buildPostDraftAnalysis`” with heuristic intent alignment.
+
+**Diff summary:** Added defaulted intent to version-3 stateless session tokens with version-1/2 restoration, a partial intent endpoint, heuristic alignment/conflicts, and ordered simulator controls. Priority-lane fit is a curated role/archetype metadata proxy and is explicitly not player comfort.
+
+**Test result:** The final `npm test` passed 123/123 and `npm run test:vercel` passed 63/63, including default, matching/mismatching escort, lane fit, playstyle, missing metadata, and token/API update cases.
+
+**Decision:** Accepted. Intent remains `source: "heuristic"`; no player-level comfort or empirical intent claim was added.
+
+## 2026-12-06T08:22:48+07:00 — Junie · Item-aware escort workstream (single session)
+
+**Prompt:** User issue excerpt: “Extend `analyzeEscort(comp, opponentTeamId, enrichedFixture, fallbackEscort, championCatalog, itemCatalog)` (add the new parameter at the end — backwards compatible).”
+
+**Diff summary:** Added separate heuristic core/counter/team item summaries for the most frequent Support pick in sufficiently sampled Mid-first and Top-first groups; positional rates and source remain unchanged.
+
+**Test result:** The final app suite passed 123/123 and Vercel suite 63/63; escort tests cover populated and unavailable item catalogs and verify item-path rationale is not described as historical purchasing.
+
+**Decision:** Accepted. Sparse positional samples do not produce route-specific build summaries, and an unavailable catalog is labeled explicitly.
+
+## 2026-12-06T08:22:48+07:00 — Junie · Live preview workstream (single session)
+
+**Prompt:** User issue excerpt: “Add a new endpoint to `src/api.mjs`” for `POST /api/simulator/preview` with `actionsRecorded`, completion state, heuristic projections, and an optional intent preview; “Call `/api/simulator/preview` after every action.”
+
+**Diff summary:** Added `projectPartialDraft`, the preview endpoint, and the in-draft panel with refreshes after session creation, actions, and intent updates; completion hides the partial panel and leaves the existing debrief in control.
+
+**Test result:** The final suites passed 123/123 and 63/63; local HTTP smoke completed a 20-action manual draft and returned three finite heuristic projections.
+
+**Decision:** Accepted. Partial projections are explicitly marked heuristic and are not represented as match prediction.
+
+## 2026-12-06T08:22:48+07:00 — Junie · Historical what-if and escort workstream (single session)
+
+**Prompt:** User issue excerpt: “Extend `src/historyAnalysis.mjs` with a new export: `analyzeWhatIf(game, championRoles, profilesByTeam)`” and “In `public/history.js`, add `renderEscort(data)`.”
+
+**Diff summary:** Added same-team, same-role, nearby-slot alternatives with a three-game minimum and empirical sample details; attached observed Support-route telemetry and rendered both subsections in the existing history review.
+
+**Test result:** The final suites passed 123/123 and 63/63. A local Karmine Corp replay reconstructed 1,242 events and returned three slot-aligned alternatives plus a single-replay Support-route observation.
+
+**Decision:** Accepted with boundaries: no alternatives are emitted without sufficient matching history, and one game's route is not called a strategic recommendation.
+
+## 2026-12-06T08:22:48+07:00 — Junie · Regression and integration workstream (single session)
+
+**Prompt:** User issue excerpt: “Add these tests to the existing test files (extend, do not rewrite)” for the stale `AI` label, percentage bounds, item fallback, null kill positions, unknown item names, ban-only games, and best-of-one inclusion.
+
+**Diff summary:** Added the requested regression cases and direct UI/API contracts, retained prior assertions, and appended these five workstream notes from this single Junie session. No separate agent session, Air, WebStorm, or other IDE interaction is claimed.
+
+**Test result:** `npm test` passed 123/123, `npm run test:vercel` passed 63/63, syntax and whitespace checks passed, and local simulator/history endpoints returned HTTP 200.
+
+**Decision:** Accepted. No GRID dataset files, caches, or extracts were added; workflow evidence is explicitly segmented by requested workstream rather than represented as five separate agent sessions.

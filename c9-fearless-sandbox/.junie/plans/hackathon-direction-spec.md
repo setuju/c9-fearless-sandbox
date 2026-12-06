@@ -246,3 +246,44 @@ The simulator and history page remain compatible with current endpoints, tests, 
 - Add API/UI integration tests for mode behavior, all post-draft guide sections, GRID validity flags, event ordering, delta merging, and telemetry-vs-heuristic labels.
 - Run all existing and new app/Vercel tests, syntax/diff checks, bounded-memory feed checks against `$HOME/saturumah/grid-starter`, and local endpoint/UI smoke checks.
 - Update app documentation for local GRID configuration, licensing/data exclusions, model limitations, and serverless behavior; do not commit, push, or deploy unless explicitly approved.
+
+### ✓ Step 21: Add coach intent and intent-alignment scoring
+The coach can state escort, lane, and playstyle preferences, and the completed draft reports a deterministic heuristic alignment score without changing existing session modes.
+
+- Extend simulator sessions compatibly with defaulted `coachIntent`; allow partial intent updates through a dedicated endpoint.
+- Extend post-draft analysis with bounded, heuristic-only intent alignment, actionable conflicts, and safe handling of missing roles or partial intent.
+- Add the intent controls, completed-draft alignment view, and focused unit/API tests; preserve existing analytics and mode behavior.
+
+### ✓ Step 22: Make escort guidance item-aware
+Empirical positional escort findings include separately labeled heuristic item-path context, with graceful unavailability when the item catalog is missing.
+
+- Extend `analyzeEscort` compatibly to compare support item recommendations for matched Mid-first and Top-first samples.
+- Append item-path rationale only when catalog data is usable; do not infer item win rates or alter the positional empirical result.
+- Add regression tests for populated and unavailable item catalogs.
+
+### ✓ Step 23: Add live partial-draft feedback
+The draft page updates a clearly heuristic partial projection after each action and defers the complete analysis to the existing finish state.
+
+- Export a partial-draft helper without changing `buildPostDraftAnalysis`; add the preview route with malformed/missing token handling.
+- Add the live projection panel and refresh it after each action; hide it when the draft completes.
+- Test empty, partial, complete, intent-bearing, missing-session, and malformed-token cases.
+
+### ✓ Step 24: Add historical what-if and escort views
+History reviews can compare actual picks with profile-supported same-role alternatives and display the existing escort analysis where available.
+
+- Add `analyzeWhatIf` with minimum sample and missing-role safeguards, and render its results inside the existing mistake panel.
+- Export and invoke `renderEscort` from the history review flow without changing historical outcome claims.
+- Add data-level and frontend integration tests for what-if and escort rendering.
+
+### ✓ Step 25: Close the specified regression-test gaps
+The added feature contracts and seven baseline edge cases have explicit automated coverage while retaining existing assertions.
+
+- Add the specified GameMaster naming, bounded projections, item fallback, null-position, missing-item-name, incomplete-draft, and best-of-one tests.
+- Re-run focused suites after each test group and retain the current 91-test baseline.
+
+### * Step 26: Verify, document evidence, and deliver
+All app and Vercel tests pass, required UI/API contracts are checked, and new workflow evidence is appended without overstating tool use.
+
+- Append truthful entries to `.junie/workflow-log.md`; do not overwrite existing history or fabricate agent interactions.
+- Run app/Vercel and focused suites, syntax/diff checks, local endpoint/UI smoke checks, and GRID boundary checks as applicable.
+- Stage explicit paths only, inspect staged names for prohibited GRID data, and commit the requested feature slices only after verification; do not push unless separately approved.
