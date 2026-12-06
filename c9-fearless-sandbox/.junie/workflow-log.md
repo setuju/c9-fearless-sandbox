@@ -132,4 +132,14 @@ These five entries record the five implementation workstreams requested in the s
 
 **Test result:** `npm test` passed 141/141 and `npm run test:vercel` passed 66/66; the ephemeral local HTTP smoke returned 200 for `/history`, `/history-timeline.mjs`, and `/styles.css`.
 
-**Decision:** Accepted. The supplied reference HTML path was absent, so the layout follows the card specifications in the prompt rather than claiming a pixel-matched reference reproduction.
+**Decision:** Accepted. The reference was opened in the visual-alignment follow-up below; this entry records the initial card implementation before that comparison.
+
+## 2026-12-06T18:32:00 — Junie · History infographic alignment
+
+**Prompt:** “Visual Polish — Align History Event Cards with Reference Infographic,” preserving the `renderEventCard` API and GRID data shapes while comparing the rendered card to the supplied HTML and screenshot.
+
+**Diff summary:** Matched the 16:9 infographic frame, layered splash treatment, gold border and telemetry panel, blue/red and role badges, player/map and item columns, item labels, minimap palette, and Cinzel/Inter/JetBrains Mono typography. Added narrowly scoped Google Fonts CSP allowances so the reference typefaces load on both local and Vercel pages.
+
+**Test result:** Focused GRID/UI checks passed 21/21; `npm test` passed 141/141 and `npm run test:vercel` passed 66/66. Headless Chrome on CDP port 9223 verified a 1.778 card ratio, loaded splash, reference fonts, dense-item label containment, and 922 rendered timeline cards; screenshots were saved under `/tmp/junie-session-261204-105253-9f0u/` after comparing the app and canonical reference side by side. Port 4173 was unavailable, so the local app was checked on 4174.
+
+**Decision:** Accepted. The inspected event carried 21 inventory entries versus the reference example's 18, so all entries remain visible in a compact fourth row; KDA and an HP fraction remain omitted because those fields are absent from the normalized event data.

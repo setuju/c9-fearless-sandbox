@@ -287,3 +287,11 @@ All app and Vercel tests pass, required UI/API contracts are checked, and new wo
 - Append truthful entries to `.junie/workflow-log.md`; do not overwrite existing history or fabricate agent interactions.
 - Run app/Vercel and focused suites, syntax/diff checks, local endpoint/UI smoke checks, and GRID boundary checks as applicable.
 - Stage explicit paths only, inspect staged names for prohibited GRID data, and commit the requested feature slices only after verification; do not push unless separately approved.
+
+### ✓ Step 27: Align history event cards with infographic reference
+The event-card layout and styling are compared against the supplied infographic, with remaining limitations recorded honestly.
+
+- Inspect the reference and current `public/history-timeline.mjs`/`public/styles.css`; adapt the event card layout without changing the renderer API or GRID event data contracts.
+- Preserve readable labels, safe missing-data handling, and the Cloud9 Blue/hextech-gold palette; add focused UI regression coverage while keeping the 141-test baseline green.
+- Run app and Vercel tests, syntax/diff checks, local HTTP verification, and browser screenshot comparison where the reference and supported browser tool are available; append a truthful `.junie/workflow-log.md` note.
+- Commit only the verified visual changes and evidence-log entry with the requested message; do not include unrelated changes.

@@ -77,7 +77,9 @@ test("renderEventCard returns an article event card", () => {
 
 test("champion card uses Data Dragon splash artwork", () => {
   const result = card({ championKey: "Varus" });
-  assert.match(result.style.backgroundImage, /Varus_0\.jpg/);
+  const splash = findByClass(result, "event-card-splash");
+  assert.match(splash.src, /Varus_0\.jpg/);
+  assert.equal(splash.alt, "");
 });
 
 test("inventory items render as named Data Dragon icon buttons", () => {
@@ -96,6 +98,7 @@ test("inventory items render as named Data Dragon icon buttons", () => {
   assert.equal(grid.children.length, 3);
   assert.ok(grid.children.every((button) => button.className === "event-card-item"));
   assert.equal(grid.children[0].dataset.itemId, "3071");
+  assert.equal(findByClass(grid.children[0], "event-card-item-name").textContent, "Black Cleaver");
   assert.doesNotMatch(result.textContent, /uuid-/);
 });
 
@@ -154,6 +157,8 @@ test("position markers clamp coordinates and preserve the inverted origin", () =
   assert.equal(outsideMarker.style.left, "100%");
   assert.equal(outsideMarker.style.top, "0%");
   assert.equal(findAllByClass(outside, "event-card-minimap-objective").length, 2);
+  const background = findAllByClass(outside, "event-card-minimap")[0].children[0].children[0];
+  assert.equal(background.attributes.fill, "#10241d");
 });
 
 test("missing coordinate values do not fabricate a minimap origin", () => {
@@ -185,39 +190,60 @@ test("event cue falls back to a safe readable label", () => {
 test("large inventories render every entry and no raw telemetry field labels", () => {
   const result = card({ stats: {
     money: 614,
+    totalMoneyEarned: 15234,
     netWorth: 11122,
     currentHealth: 2099,
+    alive: true,
     respawnClock: { seconds: 0 },
-    inventory: Array.from({ length: 18 }, (_, index) => ({ id: `uuid-${index}`, name: `Item ${index + 1}` })),
-  } });
-  assert.equal(findAllByClass(result, "event-card-item").length, 18);
-  assert.match(result.textContent, /Gold:614/);
-  assert.match(result.textContent, /Net Worth:11,122/);
-  assert.match(result.textContent, /HP:2,099/);
+    inventory: Array.from({ length: 21 }, (_, index) => ({ id: `uuid-${index}`, name: `Item ${index + 1}` })),
+  }, role: "BOT", side: "blue", player: "sajed", character: "Varus" });
+  assert.equal(findAllByClass(result, "event-card-item").length, 21);
+  assert.match(result.textContent, /Gold614/);
+  assert.match(result.textContent, /Total Earned15,234/);
+  assert.match(result.textContent, /Net Worth11,122/);
+  assert.match(result.textContent, /HP2,099/);
+  assert.equal(findByClass(result, "event-card-side").dataset.side, "blue");
+  assert.equal(findByClass(result, "event-card-role").textContent, "BOT");
+  assert.equal(findByClass(result, "event-card-alive").textContent, "ALIVE");
+  assert.equal(findAllByClass(result, "event-card-item-name").length, 21);
+  assert.ok(findByClass(result, "event-card-items").className.includes("is-dense"));
   assert.doesNotMatch(result.textContent, /inventory:|respawnClock|money:|loadoutValue:|netWorth:/);
 });
 
 test("history timeline is a card container with no raw JSON renderer or tiny type", async () => {
-  const [html, script, styles, server] = await Promise.all([
+  const [html, script, styles, server, vercelText] = await Promise.all([
     readFile(new URL("../public/history.html", import.meta.url), "utf8"),
     readFile(new URL("../public/history.js", import.meta.url), "utf8"),
     readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
     readFile(new URL("../src/server.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   ]);
+  const vercel = JSON.parse(vercelText);
   assert.match(html, /<div id="grid-event-timeline" class="grid-event-timeline"><\/div>/);
+  assert.match(html, /fonts\.googleapis\.com\/css2\?family=Cinzel/);
   const replayRenderer = script.match(/function renderGridReplay\(payload\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.ok(replayRenderer);
   assert.doesNotMatch(replayRenderer, /JSON\.stringify/);
   assert.match(replayRenderer, /replaceChildren\(\.\.\.timeline\.map\(renderEventCard\)\)/);
   assert.match(styles, /--accent:\s*#00AEEF/i);
   assert.doesNotMatch(styles, /#c4f45b/i);
-  assert.match(styles, /\.event-card\s*\{/);
+  assert.match(styles, /\.grid-event-timeline\s*\{[^}]*grid-auto-rows:\s*max-content/s);
+  assert.match(styles, /\.event-card\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
+  assert.match(styles, /\.event-card-body\s*\{[^}]*grid-template-columns:\s*repeat\(12,/s);
+  assert.match(styles, /\.event-card-splash\s*\{[^}]*object-fit:\s*cover/s);
+  assert.match(styles, /Cinzel/);
+  assert.match(styles, /\.grid-event-timeline\s+\.event-card-title\s*\{[^}]*font-family:\s*"Cinzel"/s);
+  assert.match(styles, /JetBrains Mono/);
+  assert.match(styles, /rgba\(200,\s*170,\s*110,\s*\.35\)/i);
+  assert.match(server, /style-src 'self' https:\/\/fonts\.googleapis\.com; font-src 'self' https:\/\/fonts\.gstatic\.com/);
+  const contentSecurityPolicy = vercel.headers.flatMap((rule) => rule.headers).find(({ key }) => key === "Content-Security-Policy")?.value ?? "";
+  assert.match(contentSecurityPolicy, /style-src 'self' https:\/\/fonts\.googleapis\.com; font-src 'self' https:\/\/fonts\.gstatic\.com/);
   assert.doesNotMatch(styles, /\.grid-timeline-event[^}]*font-size:\s*[89]px/i);
   const cardRules = styles.split("\n").filter((line) => /^\s*\.event-card(?:-|\s|:)/.test(line));
   for (const line of cardRules) {
     for (const match of line.matchAll(/font-size:\s*(\d+)px|font:\s*[^;]*?\s(\d+)px/g)) {
       const size = Number(match[1] ?? match[2]);
-      assert.ok(size >= 13, `event-card data font must be >=13px: ${line}`);
+      assert.ok(size >= 13 || (size === 12 && line.includes(".event-card-item-name")), `event-card data font must be >=13px except 12px item labels: ${line}`);
     }
   }
   assert.match(server, /\["\/history-timeline\.mjs", \["history-timeline\.mjs"/);

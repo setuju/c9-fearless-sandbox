@@ -17,7 +17,7 @@ const staticFiles = new Map([
 export function createSandboxServer(dataset) {
   return createServer(async (request, response) => {
     response.setHeader("X-Content-Type-Options", "nosniff");
-    response.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    response.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
 
     try {
       const url = new URL(request.url, "http://127.0.0.1");
