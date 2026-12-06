@@ -124,6 +124,8 @@ const elements = {
   gridTimelineEmpty: document.querySelector("#grid-timeline-empty"),
   mistakeAnalysis: document.querySelector("#mistake-analysis"),
   mistakeContent: document.querySelector("#mistake-content"),
+  whatIfContent: document.querySelector("#what-if-content"),
+  escortContent: document.querySelector("#escort-content"),
   winCauseContent: document.querySelector("#win-cause-content"),
 };
 
@@ -266,7 +268,11 @@ function appendReviewList(container, title, lines) {
 function renderMistakeAnalysis(data) {
   elements.mistakeAnalysis.hidden = !data;
   elements.mistakeContent.replaceChildren();
-  if (!data) return;
+  if (!data) {
+    renderWhatIf([]);
+    renderEscort(null);
+    return;
+  }
   if (!data.mistakes?.length) {
     const empty = document.createElement("p");
     empty.className = "grid-data-boundary";
@@ -274,23 +280,77 @@ function renderMistakeAnalysis(data) {
       ? "No event-based mistakes matched the current rules in this game."
       : "No mistakes were derived; this session is not eligible for verified outcome attribution.";
     elements.mistakeContent.append(empty);
-    return;
+  } else {
+    const list = document.createElement("ul");
+    list.className = "history-analysis-list";
+    for (const mistake of data.mistakes) {
+      const item = document.createElement("li");
+      const heading = document.createElement("strong");
+      const minute = Number.isFinite(Number(mistake.timeSec)) ? ` · ${Math.floor(Number(mistake.timeSec) / 60)}:${String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0")}` : "";
+      heading.textContent = `${String(mistake.type).replaceAll("_", " ")}${minute} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence} confidence`;
+      const evidence = document.createElement("p");
+      evidence.textContent = `Observed evidence: ${JSON.stringify(mistake.evidence ?? {})}`;
+      const remediation = document.createElement("p");
+      remediation.textContent = `Remediation: ${mistake.remediation}`;
+      item.append(heading, evidence, remediation);
+      list.append(item);
+    }
+    elements.mistakeContent.append(list);
   }
-  const list = document.createElement("ul");
-  list.className = "history-analysis-list";
-  for (const mistake of data.mistakes) {
-    const item = document.createElement("li");
-    const heading = document.createElement("strong");
-    const minute = Number.isFinite(Number(mistake.timeSec)) ? ` · ${Math.floor(Number(mistake.timeSec) / 60)}:${String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0")}` : "";
-    heading.textContent = `${String(mistake.type).replaceAll("_", " ")}${minute} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence} confidence`;
-    const evidence = document.createElement("p");
-    evidence.textContent = `Observed evidence: ${JSON.stringify(mistake.evidence ?? {})}`;
-    const remediation = document.createElement("p");
-    remediation.textContent = `Remediation: ${mistake.remediation}`;
-    item.append(heading, evidence, remediation);
-    list.append(item);
+  renderWhatIf(data.whatIf ?? []);
+  renderEscort(data.gameplayEscort ?? null);
+}
+
+function renderWhatIf(results) {
+  elements.whatIfContent.replaceChildren();
+  const section = document.createElement("section");
+  section.className = "history-what-if-section";
+  const heading = document.createElement("h3");
+  heading.textContent = "What-if · historical slot alternatives";
+  section.append(heading);
+  if (!results?.length) {
+    const note = document.createElement("p");
+    note.textContent = "No slot-aligned alternatives have enough eligible same-team profile evidence.";
+    section.append(note);
+  } else {
+    const list = document.createElement("ul");
+    for (const result of results) {
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = `Slot ${result.slot} · ${result.role} · ${result.actual.champion} · ${result.actual.won ? "win" : "loss"}`;
+      const narrative = document.createElement("p");
+      narrative.textContent = result.narrative;
+      const alternatives = document.createElement("ul");
+      for (const alternative of result.alternatives ?? []) {
+        const option = document.createElement("li");
+        option.textContent = `${alternative.champion}: ${alternative.frequency} similar-slot pick${alternative.frequency === 1 ? "" : "s"} · ${(alternative.winRateWhenChosen * 100).toFixed(0)}% empirical wins · n=${alternative.sampleSize} · ${alternative.source ?? "empirical"}`;
+        alternatives.append(option);
+      }
+      item.append(title, narrative, alternatives);
+      list.append(item);
+    }
+    section.append(list);
   }
-  elements.mistakeContent.append(list);
+  elements.whatIfContent.append(section);
+}
+
+function renderEscort(data) {
+  elements.escortContent.replaceChildren();
+  if (!data) return;
+  const section = document.createElement("section");
+  section.className = "history-escort-section";
+  const heading = document.createElement("h3");
+  heading.textContent = `Support route observation · ${data.source === "empirical" ? "Empirical telemetry" : "Heuristic / unavailable"}`;
+  const recommendation = document.createElement("p");
+  recommendation.textContent = data.recommendation
+    ? `First qualifying route: ${data.recommendation === "MidFirst" ? "Mid first" : "Top side first"} · sample ${data.sampleSize ?? 0}`
+    : `Route destination unavailable · ${data.fallbackReason ?? "insufficient position evidence"}`;
+  const rationale = document.createElement("p");
+  rationale.textContent = data.rationale ?? "No route rationale available.";
+  const itemContext = document.createElement("p");
+  itemContext.textContent = data.itemContext ?? "Item-path comparison is unavailable from this replay.";
+  section.append(heading, recommendation, rationale, itemContext);
+  elements.escortContent.append(section);
 }
 
 function renderWinCauses(data) {
@@ -324,7 +384,7 @@ function renderWinCauses(data) {
   elements.winCauseContent.append(section);
 }
 
-window.C9HistoryAnalysis = Object.freeze({ renderMistakeAnalysis, renderWinCauses });
+window.C9HistoryAnalysis = Object.freeze({ renderMistakeAnalysis, renderWinCauses, renderWhatIf, renderEscort });
 
 function renderGridReplay(payload) {
   const { game, analysis, timeline, stream } = payload;

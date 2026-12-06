@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -9,6 +10,23 @@ import { draftCompositionWinRate, fullItemWinRate, gankSuccessRate, loadEmpirica
 const MAX_JSONL_LINE_CHARACTERS = 32 * 1024 * 1024;
 const GRID_EVENT_TYPES = /^(team-(picked|banned)-character|player-(completed-increaseLevel|purchased-item|sold-item|lost-item|acquired-item|!purchased-item|pickedUp-item|killed-player|multikilled-player|completed-slay.*|completed-destroy.*|used-ability)|game-respawned-player|team-won-game|series-ended-game)$/i;
 const metadataCache = new Map();
+const require = createRequire(import.meta.url);
+const profileFixture = require("./fixture-multi.json");
+
+function buildProfilesByTeam(games) {
+  const profiles = new Map();
+  for (const game of games ?? []) {
+    if (game.finished === false || game.sessionValid === false || !game.winnerTeamId) continue;
+    for (const teamId of [...new Set((game.picks ?? []).map((pick) => String(pick.teamId ?? "")).filter(Boolean))]) {
+      const teamGames = profiles.get(teamId) ?? [];
+      teamGames.push(game);
+      profiles.set(teamId, teamGames);
+    }
+  }
+  return profiles;
+}
+
+const profilesByTeam = buildProfilesByTeam(profileFixture.profile?.games);
 
 export class GridHistoryError extends Error {
   constructor(status, message) {
@@ -296,6 +314,7 @@ function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
     .flatMap((game) => game?.draftActions ?? [])
     .find((action) => String(action?.draftable?.name ?? action?.character ?? "") === String(target.name ?? "")
       && String(action?.type ?? "").toLocaleLowerCase("en-US").includes(baseType.includes("banned") ? "ban" : "pick"));
+  const draftTeamId = draftAction?.drafter?.id ?? draftAction?.drafterId ?? null;
   const side = String(actor.side ?? actorRoster?.side ?? target.side ?? "").toLocaleLowerCase("en-US") || null;
   const playerName = actor.name ?? actorRoster?.playerName ?? null;
   const characterName = actor.character?.name ?? actorRoster?.champion ?? actor.characterName ?? null;
@@ -330,7 +349,7 @@ function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
     side,
     player: playerName,
     playerId: String(actor.id ?? "") || null,
-    teamId: actorRoster?.teamId ?? null,
+    teamId: actorRoster?.teamId ?? (isDraft && draftTeamId !== null ? String(draftTeamId) : null),
     character: characterName,
     role: actorRoster?.inferredRole ?? null,
     roleSource: actorRoster?.roleSource ?? "lane/role not present in this event",
@@ -774,7 +793,12 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   const cuesByEvent = new Map(situationalGuidance.map((entry) => [`${entry.sequenceNumber}:${entry.eventIndex}`, entry.cues]));
   for (const event of timeline) event.coachingCues = cuesByEvent.get(`${event.sequenceNumber}:${event.eventIndex}`) ?? [];
   review.situationalGuidance = situationalGuidance;
-  const picks = picksFromRoster(roster);
+  const draftPickEvents = timeline.filter((event) => event.kind === "draft" && /team-picked-character/i.test(event.type));
+  const picks = picksFromRoster(roster).map((pick) => {
+    const draftEvent = draftPickEvents.find((event) => String(event.teamId) === String(pick.teamId)
+      && normalizeChampion(event.target) === normalizeChampion(pick.character));
+    return { ...pick, slot: draftEvent?.draftSlot ?? null };
+  });
   const inventories = inventoryFromTimeline(timeline, roster);
   const kills = timeline.filter((event) => event.kind === "combat").map((event) => ({
     timeSec: event.timeSec,
@@ -812,7 +836,7 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
     positionTracks: sampledPositions(timeline),
     ...inventories,
   };
-  const mistakeAnalysis = analyzeGame(historyGame, championRoles);
+  const mistakeAnalysis = analyzeGame(historyGame, championRoles, profilesByTeam);
   const empiricalIndex = await loadEmpiricalIndex(metadata.root);
   const compositionRates = Object.fromEntries(selected.teams.map((team) => [team.id,
     draftCompositionWinRate(empiricalIndex, picks.filter((pick) => pick.teamId === team.id), championRoles)]));

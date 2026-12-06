@@ -276,7 +276,142 @@ function buildWinCauses(game, kills, roleById, objectives) {
   return causes;
 }
 
-export function analyzeGame(input, championRoles) {
+function normalizedDraftPicks(game) {
+  if (Array.isArray(game.picks)) return game.picks;
+  return (game.draftActions ?? []).filter((action) => String(action.type).toLocaleLowerCase("en-US") === "pick").map((action) => ({
+    teamId: action.teamId,
+    character: action.character,
+    role: action.role,
+    slot: action.slot,
+  }));
+}
+
+function historicalGamesForTeam(profilesByTeam, teamId) {
+  const entries = profilesByTeam instanceof Map ? profilesByTeam.get(String(teamId)) : profilesByTeam?.[String(teamId)];
+  if (Array.isArray(entries)) return entries;
+  if (Array.isArray(entries?.games)) return entries.games;
+  return [];
+}
+
+function pickRole(pick, championRoles) {
+  if (pick?.role) return String(pick.role).toLocaleUpperCase("en-US");
+  const roles = profileFor(pick?.character ?? pick?.champion, championRoles, []).roles;
+  return roles.length === 1 ? String(roles[0]).toLocaleUpperCase("en-US") : null;
+}
+
+function gameWonBy(game, teamId) {
+  if (game.outcomeVerified === false || game.sessionValid === false || game.finished === false) return null;
+  if (!game.winnerTeamId) return null;
+  return String(game.winnerTeamId) === String(teamId);
+}
+
+export function analyzeWhatIf(game, championRoles, profilesByTeam) {
+  if (!championRoles || typeof championRoles !== "object") return [];
+  const actualGamePicks = normalizedDraftPicks(game);
+  const results = [];
+  for (const teamId of [...new Set(actualGamePicks.map((pick) => String(pick.teamId ?? "")).filter(Boolean))]) {
+    const won = gameWonBy(game, teamId);
+    if (won === null) continue;
+    const profileGames = historicalGamesForTeam(profilesByTeam, teamId).filter((candidate) => (
+      String(candidate.gameId ?? "") !== String(game.gameId ?? "")
+        && gameWonBy(candidate, teamId) !== null
+    ));
+    if (profileGames.length < 3) continue;
+    for (const actualPick of actualGamePicks.filter((pick) => String(pick.teamId ?? "") === teamId)) {
+      const actualRole = pickRole(actualPick, championRoles);
+      const slot = Number(actualPick.slot ?? actualPick.draftSlot ?? actualPick.sequenceNumber);
+      if (!actualRole || !Number.isFinite(slot) || slot < 1) continue;
+      const alternativesByChampion = new Map();
+      for (const profileGame of profileGames) {
+        const alternative = normalizedDraftPicks(profileGame).find((pick) => (
+          String(pick.teamId ?? "") === teamId
+            && pickRole(pick, championRoles) === actualRole
+            && normalizeChampion(pick.character ?? pick.champion) !== normalizeChampion(actualPick.character ?? actualPick.champion)
+            && Number.isFinite(Number(pick.slot ?? pick.draftSlot ?? pick.sequenceNumber))
+            && Math.abs(Number(pick.slot ?? pick.draftSlot ?? pick.sequenceNumber) - slot) <= 2
+        ));
+        if (!alternative) continue;
+        const champion = String(alternative.character ?? alternative.champion ?? "");
+        if (!champion) continue;
+        const key = normalizeChampion(champion);
+        const record = alternativesByChampion.get(key) ?? { champion, wins: 0, sampleSize: 0 };
+        record.sampleSize += 1;
+        record.wins += Number(gameWonBy(profileGame, teamId));
+        alternativesByChampion.set(key, record);
+      }
+      const alternatives = [...alternativesByChampion.values()]
+        .map((alternative) => ({
+          champion: alternative.champion,
+          frequency: alternative.sampleSize,
+          winRateWhenChosen: alternative.wins / alternative.sampleSize,
+          sampleSize: alternative.sampleSize,
+          source: "empirical",
+        }))
+        .sort((left, right) => right.frequency - left.frequency
+          || left.champion.localeCompare(right.champion, "en-US"))
+        .slice(0, 2);
+      if (!alternatives.length) continue;
+      const champion = String(actualPick.character ?? actualPick.champion ?? "Unknown champion");
+      const alternativeText = alternatives.map((alternative) => (
+        `${alternative.champion} at a similar slot in ${alternative.sampleSize} game${alternative.sampleSize === 1 ? "" : "s"} (${alternative.winRateWhenChosen * 100}% wins)`
+      )).join("; ");
+      results.push({
+        gameNumber: game.gameNumber ?? null,
+        slot,
+        role: actualRole,
+        teamId,
+        actual: { champion, won },
+        alternatives,
+        narrative: `At slot ${slot} (${actualRole}) the team picked ${champion} and ${won ? "won" : "lost"}. Historical nearby picks included ${alternativeText}; this is a descriptive association, not a counterfactual outcome.`,
+        confidence: alternatives.some((alternative) => alternative.sampleSize >= 3) ? "medium" : "low",
+      });
+    }
+  }
+  return results;
+}
+
+function observedEscort(game, championRoles) {
+  const support = (game.picks ?? []).find((pick) => pickRole(pick, championRoles) === "SUPPORT");
+  if (!support?.playerId) {
+    return {
+      recommendation: null,
+      support: support?.character ?? support?.champion ?? null,
+      sampleSize: 0,
+      source: "heuristic",
+      fallbackReason: "support_role_or_player_unavailable",
+      rationale: "No unambiguous Support player is available in this replay; no route is inferred.",
+      itemContext: "Item path is not represented by this positional escort observation.",
+    };
+  }
+  const tracks = normalizePositions(game, game.timeline ?? game.events ?? [])
+    .filter((track) => String(track.playerId) === String(support.playerId)
+      && Number.isFinite(Number(track.timeSec)) && Number(track.timeSec) <= 8 * 60)
+    .sort((left, right) => Number(left.timeSec) - Number(right.timeSec));
+  const destination = tracks.map((track) => {
+    if (!hasPosition(track)) return null;
+    const x = Number(track.x);
+    const y = Number(track.y);
+    if (x >= 4000 && x <= 8000 && y >= 7000 && y <= 12000) return "MidFirst";
+    if (x <= 4000) return "TopFirst";
+    return null;
+  }).find(Boolean) ?? null;
+  return {
+    recommendation: destination,
+    observedDestination: destination,
+    support: support.character ?? support.champion ?? null,
+    sampleSize: destination ? 1 : 0,
+    winRateWhenMidFirst: null,
+    winRateWhenTopFirst: null,
+    source: destination ? "empirical" : "heuristic",
+    ...(destination ? {} : { fallbackReason: "no_position_data" }),
+    rationale: destination
+      ? `Observed the Support's first qualifying ${destination === "MidFirst" ? "mid" : "top-side"} position within eight minutes in this single GRID replay. This describes telemetry and is not a multi-game strategy recommendation or causal finding.`
+      : "No qualifying early Support route position is available in this replay; no destination is inferred.",
+    itemContext: "Item path is not represented by this positional escort observation.",
+  };
+}
+
+export function analyzeGame(input, championRoles, profilesByTeam = null) {
   const game = input?.game ? { ...input.game, ...input, ...(input.analysis ?? {}) } : input ?? {};
   const timeline = game.timeline ?? game.events ?? [];
   const fallbackLog = [];
@@ -306,6 +441,8 @@ export function analyzeGame(input, championRoles) {
   const winnerSide = winner?.side ?? game.sides?.[String(selected.winnerTeamId)] ?? null;
   const loserTeamId = selected.teams.map((team) => String(typeof team === "string" ? team : team.id))
     .find((teamId) => teamId !== String(selected.winnerTeamId)) ?? null;
+  const gameplayEscort = observedEscort({ ...game, picks: game.picks ?? [] }, championRoles);
+  const whatIf = analyzeWhatIf(game, championRoles, profilesByTeam);
   if (!killsAvailable) {
     return {
       ...selected,
@@ -317,6 +454,8 @@ export function analyzeGame(input, championRoles) {
       dataAvailability,
       skippedRules: [],
       fallbackLog,
+      whatIf,
+      gameplayEscort,
     };
   }
   const skippedRules = [];
@@ -332,6 +471,8 @@ export function analyzeGame(input, championRoles) {
     dataAvailability,
     skippedRules,
     fallbackLog,
+    whatIf,
+    gameplayEscort,
     evidence: { deduplicatedKillCount: kills.length, rawKillCount: Array.isArray(game.kills) ? game.kills.length : timeline.filter((event) => /killed-player|multikilled-player/i.test(event.type)).length },
   };
 }
