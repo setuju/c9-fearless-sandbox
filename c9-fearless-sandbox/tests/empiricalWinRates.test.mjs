@@ -65,6 +65,15 @@ test("composition and full-item rates use empirical denominators and withhold sm
   assert.equal(items.sampleSize, 10);
   assert.equal(items.winRate, 4 / 10);
 
+  const replayInventory = games[0].finalInventory.map((entry) => ({
+    ...entry,
+    gameId: games[0].gameId,
+    itemIds: [],
+  }));
+  const withReplayInventory = fullItemWinRate(index, replayInventory, championRoles);
+  assert.equal(withReplayInventory.sampleSize, 9);
+  assert.equal(withReplayInventory.winRate, 3 / 9);
+
   const smallItemSample = fullItemWinRate({ ready: true, games: games.slice(0, 4) }, null, championRoles);
   assert.equal(smallItemSample.winRate, null);
   assert.equal(smallItemSample.sampleSize, 4);
@@ -115,6 +124,8 @@ test("gank rate requires mapped roles and positions, includes the 900-unit bound
   assert.equal(result.source, "empirical");
   assert.equal(result.eligibleKillCount, 3);
   assert.equal(result.gankKillCount, 3);
+  assert.equal(result.metric, "gank_kill_share");
+  assert.match(result.interpretation, /failed gank attempts are not present/);
   assert.equal(result.winRate, null);
   assert.equal(result.reason, "insufficient_sample");
   assert.ok(result.fallbackLog.includes("Unmapped Champion"));
@@ -138,6 +149,48 @@ test("empirical index excludes invalid, unfinished, and winnerless metadata rows
     assert.equal(index.excludedInvalid, 2);
     assert.equal(index.skippedUnfinished, 1);
     assert.equal(index.excludedNoWinner, 2);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("empirical composition index uses active roster picks across eligible GRID games", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "empirical-roster-index-"));
+  try {
+    await mkdir(join(directory, "meta"));
+    const gameRows = [];
+    const rosterRows = [];
+    const redPicks = ["Zed", "Rammus", "Morgana", "Caitlyn", "Thresh"];
+    for (let index = 0; index < 6; index += 1) {
+      const gameId = `game-${index}`;
+      const blueWins = index < 4;
+      gameRows.push(`lol,series-${index},${gameId},1,true,true,${blueWins ? "blue" : "red"},blue,red,16.1`);
+      for (const [teamId, characters] of [["blue", targetPicks], ["red", redPicks]]) {
+        characters.forEach((character, playerIndex) => {
+          rosterRows.push(`lol,${gameId},${teamId},${teamId}-${playerIndex},${character},active`);
+        });
+      }
+    }
+    rosterRows.push("lol,game-0,blue,substitute-player,Ashe,substitute");
+    await writeFile(join(directory, "meta", "games.csv"), [
+      "title,series_id,game_id,game_number,finished,session_valid,winner_team_id,team1_id,team2_id,patch",
+      ...gameRows,
+    ].join("\n"));
+    await writeFile(join(directory, "meta", "rosters.csv"), [
+      "title,game_id,team_id,player_id,character_name,participation_status",
+      ...rosterRows,
+    ].join("\n"));
+
+    const index = await loadEmpiricalIndex(directory, { profile: { games: [] } });
+    assert.equal(index.ready, true);
+    assert.equal(index.rostersAvailable, true);
+    assert.equal(index.games.length, 6);
+    assert.ok(index.games.every((game) => game.picks.length === 10));
+    assert.equal(index.skippedDraftIncomplete, 0);
+    assert.equal(index.games[0].picks.some((pick) => pick.character === "Ashe"), false);
+    const result = draftCompositionWinRate(index, targetPicks, championRoles);
+    assert.equal(result.sampleSize, 6);
+    assert.equal(result.winRate, 4 / 6);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

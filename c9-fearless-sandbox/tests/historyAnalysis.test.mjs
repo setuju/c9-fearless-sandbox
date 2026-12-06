@@ -111,6 +111,60 @@ test("verified win causes preserve raw gank evidence while capping display count
   assert.ok(result.winCauses.some((cause) => cause.type === "objective_dominance"));
 });
 
+test("gank win causes require both observed positions and a finite distance", () => {
+  const game = baseGame();
+  game.kills = Array.from({ length: 3 }, (_, index) => ({
+    timeSec: 900 + index * 30,
+    killerId: "blue-jungle",
+    killerTeamId: "blue-team",
+    killerRole: "JUNGLE",
+    killerPos: null,
+    victimId: "red-top",
+    victimTeamId: "red-team",
+    victimRole: "TOP",
+    victimPos: null,
+    distanceUnits: null,
+  }));
+
+  const result = analyzeGame(game, championRoles);
+  assert.equal(result.winCauses.some((cause) => cause.type === "gank_efficiency"), false);
+
+  game.kills = game.kills.map((kill) => ({
+    ...kill,
+    killerPos: { x: null, y: null },
+    victimPos: { x: 100, y: 100 },
+    distanceUnits: 0,
+  }));
+  assert.equal(analyzeGame(game, championRoles).winCauses.some((cause) => cause.type === "gank_efficiency"), false);
+
+  game.kills = game.kills.map((kill) => ({
+    ...kill,
+    killerPos: { x: 100, y: 100 },
+    victimPos: { x: 1000, y: 100 },
+    distanceUnits: 900,
+  }));
+  assert.ok(analyzeGame(game, championRoles).winCauses.some((cause) => cause.type === "gank_efficiency"));
+});
+
+test("missing timestamps stay unavailable instead of becoming minute-zero deaths", () => {
+  const game = baseGame();
+  game.kills = [{
+    timeSec: null,
+    killerId: "blue-jungle",
+    killerTeamId: "blue-team",
+    victimId: "red-mid",
+    victimTeamId: "red-team",
+    killerPos: { x: 100, y: 100 },
+    victimPos: { x: 200, y: 200 },
+    distanceUnits: 141,
+  }];
+
+  const result = analyzeGame(game, championRoles);
+  assert.equal(result.dataAvailability.kills, true);
+  assert.equal(result.evidence.deduplicatedKillCount, 0);
+  assert.equal(result.mistakes.some((mistake) => mistake.type === "early_death"), false);
+});
+
 test("invalid outcomes never receive verified win causes; missing role data is logged", () => {
   const invalid = analyzeGame({ ...baseGame(), eligible: false, outcomeVerified: false }, championRoles);
   assert.equal(invalid.outcomeVerified, false);

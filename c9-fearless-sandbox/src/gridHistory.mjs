@@ -816,10 +816,11 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   const empiricalIndex = await loadEmpiricalIndex(metadata.root);
   const compositionRates = Object.fromEntries(selected.teams.map((team) => [team.id,
     draftCompositionWinRate(empiricalIndex, picks.filter((pick) => pick.teamId === team.id), championRoles)]));
+  const currentGameInventory = inventories.finalInventory.map((entry) => ({ ...entry, gameId: selected.gameId }));
   review.mistakeAnalysis = mistakeAnalysis;
   review.empiricalRates = {
     draftComposition: compositionRates,
-    fullItemCompletion: fullItemWinRate(empiricalIndex, inventories.finalInventory, championRoles),
+    fullItemCompletion: fullItemWinRate(empiricalIndex, currentGameInventory, championRoles),
     gankSuccess: gankSuccessRate(empiricalIndex, kills, picks, championRoles),
   };
   const winner = selected.eligible ? selected.teams.find((team) => team.id === selected.winnerTeamId) : null;

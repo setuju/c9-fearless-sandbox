@@ -51,6 +51,7 @@ function unavailableIndex(dataDir, reason) {
     dataDir,
     reason,
     games: [],
+    rostersAvailable: false,
     excludedInvalid: 0,
     skippedUnfinished: 0,
     excludedNoWinner: 0,
@@ -69,6 +70,7 @@ export async function loadEmpiricalIndex(dataDir, enrichedFixture = defaultFixtu
   if (enrichedFixture === defaultFixture && cache.has(cacheKey)) return cache.get(cacheKey);
 
   const gamesPath = join(resolvedDir, "meta", "games.csv");
+  const rostersPath = join(resolvedDir, "meta", "rosters.csv");
   let rows;
   try {
     rows = parseCsv(await readFile(gamesPath, "utf8"));
@@ -76,10 +78,40 @@ export async function loadEmpiricalIndex(dataDir, enrichedFixture = defaultFixtu
     return unavailableIndex(resolvedDir, `GRID metadata is unavailable: ${error.message}`);
   }
 
+  let rosterRows = [];
+  let rosterReason = null;
+  try {
+    rosterRows = parseCsv(await readFile(rostersPath, "utf8"));
+  } catch (error) {
+    rosterReason = `GRID roster metadata is unavailable: ${error.message}`;
+  }
+
+  const rosterPicks = new Map();
+  for (const row of rosterRows) {
+    if (row.title && String(row.title).toLocaleLowerCase("en-US") !== "lol") continue;
+    const participation = String(row.participation_status ?? "").toLocaleLowerCase("en-US");
+    if (participation && participation !== "active") continue;
+    const gameId = String(row.game_id ?? "");
+    const teamId = String(row.team_id ?? "");
+    const character = String(row.character_name ?? "").trim();
+    if (!gameId || !teamId || !character) continue;
+    const gamePicks = rosterPicks.get(gameId) ?? new Map();
+    const playerId = String(row.player_id ?? "");
+    const key = playerId || `${teamId}:${normalizeChampion(character)}`;
+    gamePicks.set(key, {
+      teamId,
+      playerId: playerId || null,
+      character,
+      role: null,
+    });
+    rosterPicks.set(gameId, gamePicks);
+  }
+
   const fixtureGames = new Map((enrichedFixture?.profile?.games ?? []).map((game) => [gameKey(game), game]));
   const counts = { excludedInvalid: 0, skippedUnfinished: 0, excludedNoWinner: 0, skippedDraftIncomplete: 0 };
   const games = [];
   for (const row of rows) {
+    if (row.title && String(row.title).toLocaleLowerCase("en-US") !== "lol") continue;
     const game = {
       gameId: String(row.game_id ?? ""),
       seriesId: String(row.series_id ?? ""),
@@ -90,17 +122,27 @@ export async function loadEmpiricalIndex(dataDir, enrichedFixture = defaultFixtu
       teams: [String(row.team1_id ?? ""), String(row.team2_id ?? "")].filter(Boolean),
       patch: String(row.patch ?? "") || null,
     };
+    game.picks = [...(rosterPicks.get(game.gameId)?.values() ?? [])];
     if (!game.finished) counts.skippedUnfinished += 1;
     if (!game.sessionValid) counts.excludedInvalid += 1;
-    if (!game.winnerTeamId) counts.excludedNoWinner += 1;
-    if (!game.finished || !game.sessionValid || !game.winnerTeamId || game.teams.length !== 2) continue;
+    if (!game.winnerTeamId || !game.teams.includes(game.winnerTeamId)) counts.excludedNoWinner += 1;
+    if (!game.finished || !game.sessionValid || !game.winnerTeamId
+      || !game.teams.includes(game.winnerTeamId) || game.teams.length !== 2) continue;
 
     const enriched = fixtureGames.get(gameKey(game));
     if (enriched) Object.assign(game, enriched);
     if (!Array.isArray(game.picks) || game.picks.length !== 10) counts.skippedDraftIncomplete += 1;
     games.push(game);
   }
-  const index = { ready: true, dataDir: resolvedDir, games, ...counts, fallbackLog: [] };
+  const index = {
+    ready: true,
+    dataDir: resolvedDir,
+    games,
+    rostersAvailable: rosterReason === null,
+    ...(rosterReason ? { rosterReason } : {}),
+    ...counts,
+    fallbackLog: [],
+  };
   if (enrichedFixture === defaultFixture) cache.set(cacheKey, index);
   return index;
 }
@@ -238,7 +280,12 @@ export function gankSuccessRate(index, kills, picks, championRoles) {
       eligibleKills += 1;
     }
   }
-  return rateResult(gankKills, eligibleKills, fallbackLog, { gankKillCount: gankKills, eligibleKillCount: eligibleKills });
+  return rateResult(gankKills, eligibleKills, fallbackLog, {
+    metric: "gank_kill_share",
+    interpretation: "Share of observed kill events matching the role-and-distance gank proxy; failed gank attempts are not present in the event sample.",
+    gankKillCount: gankKills,
+    eligibleKillCount: eligibleKills,
+  });
 }
 
 export function clearEmpiricalIndexCacheForTests() {

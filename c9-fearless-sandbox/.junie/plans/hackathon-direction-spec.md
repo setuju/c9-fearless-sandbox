@@ -5,7 +5,7 @@ sessionId: session-261204-105253-9f0u
 # Requirements
 
 ### Goal
-Transform the single-series Coach Stress-Test Sandbox into a reproducible multi-series training demo with an opponent profile built only from prior series, one held-out scenario, the existing four-component scorer in the live forecast flow, an end-of-run debrief, Vercel compatibility, and truthful submission materials. The core implementation and fixture are complete; the current follow-up adds full champion details, profile-derived context, and draft-state awareness while preserving the held-out boundary and avoiding unsupported metrics.
+Maintain the multi-series Coach Stress-Test Sandbox and freeform draft simulator while adding a manual draft mode, deterministic post-draft analysis and Coach's Corner, and a local GRID-backed historical match reconstruction workflow. Keep the profile holdout boundary, stateless Vercel behavior, dataset licensing boundary, and evidence-vs-heuristic distinction intact.
 
 ### Dataset selection and acceptance criteria
 - Profile opponent: Karmine Corp, GRID team ID `53165`.
@@ -72,6 +72,9 @@ Transform the single-series Coach Stress-Test Sandbox into a reproducible multi-
 - Role mapping may be absent for some champions: retain component-level `null`, report coverage/missing, and verify profile role summaries meet the minimum data test.
 - Vercel’s configured root may still differ from the checked-in README: validate the deployment settings and local `vercel dev`; do not resolve a Vite root mismatch by moving files or broadening runtime dependencies without evidence.
 - The existing slot is visible from replay state, so slot agreement is not an independent opponent-tendency measure; label it explicitly and do not claim the composite score predicts match results.
+- The local GRID dataset cannot be bundled into Vercel: historical feed browsing/reconstruction must be local and opt-in via `STL_DATA_DIR`; serverless requests must return a clear unavailable response when no local dataset is configured.
+- Event snapshots are partial and sessions may be invalid/incomplete: merge deltas without deleting omitted state, and never represent `session_valid=false` or unfinished games as verified match outcomes.
+- Draft win percentages and strategic guidance are heuristic projections, not observed win rates. Return their methodology/limitations with results and keep actual event telemetry visibly separate.
 
 # Testing
 
@@ -213,3 +216,33 @@ The demo, Devpost draft, AI-workflow evidence, and root README describe the free
 - Rewrite the demo walkthrough for the simulator and history page, preserving claims to implemented behavior and the live deployment URL.
 - Describe both product surfaces in the Devpost draft and add the verified simulator interaction/evidence row to the AI-workflow story.
 - Add the two-page overview after Quick start in the root README; review and validate only these documentation changes without committing unrelated work.
+
+### ✓ Step 17: Lock the added feature contracts and verify GRID input shape
+The new work has an explicit local/serverless boundary and uses verified metadata/event fields before any code changes.
+
+- Inspect the current simulator session/API/UI contracts, actual `meta/games.csv`/`lol/series.csv` columns, and representative GRID event envelopes from the configured local dataset.
+- Specify manual mode state transitions without changing the existing 20-step sequence, distinguish `GameMaster` from manual actions, and determine whether any token versioning is needed.
+- Specify reconstruction filters (`finished`, `session_valid`), event-to-game joins, bounded-memory decompression, and the explicit unavailable behavior outside local GRID mode.
+- Add focused acceptance tests to the plan; do not copy GRID data into the repository or alter existing fixture/session behavior.
+
+### ✓ Step 18: Add GameMaster/manual draft modes and post-draft analysis
+The simulator supports automatic `GameMaster` turns or manual control of both sides, then displays bounded deterministic coaching projections only after 20 actions.
+
+- Extend simulator sessions/tokens/APIs with a validated mode; manual actions follow `DRAFT_SEQUENCE` one at a time, while `GameMaster` retains automatic scheduled turns and is named consistently in new UI/API responses.
+- Derive draft, full-item, and ganking percentages deterministically from the draft and available catalogs; include methodology, limitations, and non-empty strengths, risks, and execution guidance, never claiming ground-truth win rates.
+- Add regression tests for both modes, sequence/duplicate/role validation, incomplete drafts, and deterministic bounded complete-draft outputs.
+
+### ✓ Step 19: Add Coach's Corner and local GRID game reconstruction
+Coaches receive draft-specific guidance, and the history page can reconstruct eligible games from the user's local GRID dataset without shipping that data.
+
+- Add support-roam/escort guidance comparing Mid-first and Top-lane plans, plus draft-specific item/gank, minion/wave, monster/objective, and enemy-draft counterplay notes with explicit heuristic labels.
+- Build an opt-in local GRID repository that indexes metadata only, streams the selected `.jsonl.zst` feed, merges partial state safely, and returns ordered per-game draft/economy/combat/objective/structure/result timeline events.
+- Filter invalid/incomplete games from verified-win analysis and show win/loss causes, improvements, evidence-backed mistakes, and remediation; preserve the existing profile forecast/debrief flow and hide unsupported fields.
+- Keep Vercel behavior explicit when `STL_DATA_DIR` is absent; add no raw feed, extract, cache, or database files to Git.
+
+### ✓ Step 20: Integrate, verify and document the expanded coaching workflow
+The simulator and history page remain compatible with current endpoints, tests, and deployment packaging, with evidence boundaries visible in UI and docs.
+
+- Add API/UI integration tests for mode behavior, all post-draft guide sections, GRID validity flags, event ordering, delta merging, and telemetry-vs-heuristic labels.
+- Run all existing and new app/Vercel tests, syntax/diff checks, bounded-memory feed checks against `$HOME/saturumah/grid-starter`, and local endpoint/UI smoke checks.
+- Update app documentation for local GRID configuration, licensing/data exclusions, model limitations, and serverless behavior; do not commit, push, or deploy unless explicitly approved.

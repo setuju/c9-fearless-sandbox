@@ -189,6 +189,8 @@ test("GRID metadata filters validity and reconstructs ordered observed events wi
     ]) {
       assert.equal(result.source, "empirical");
     }
+    assert.equal(payload.analysis.empiricalRates.gankSuccess.metric, "gank_kill_share");
+    assert.match(payload.analysis.empiricalRates.gankSuccess.interpretation, /failed gank attempts are not present/);
 
     const invalid = await reconstructGridGame(invalidGameId, {});
     assert.equal(invalid.game.sessionValid, false);

@@ -21,7 +21,9 @@ function profileFor(name, championRoles, fallbackLog) {
 }
 
 function timeSeconds(event) {
-  if (Number.isFinite(Number(event.timeSec))) return Number(event.timeSec);
+  const rawTime = event?.timeSec;
+  if (rawTime !== null && rawTime !== undefined && String(rawTime).trim() !== ""
+    && Number.isFinite(Number(rawTime))) return Number(rawTime);
   const clock = String(event.stats?.clock ?? "");
   const parts = clock.match(/^(\d{1,3}):(\d{2})(?::(\d{2}))?$/);
   if (!parts) return null;
@@ -31,10 +33,17 @@ function timeSeconds(event) {
 }
 
 function distance(left, right) {
-  if (!left || !right) return null;
+  if (!hasPosition(left) || !hasPosition(right)) return null;
   const x = Number(left.x) - Number(right.x);
   const y = Number(left.y) - Number(right.y);
   return Number.isFinite(x) && Number.isFinite(y) ? Math.hypot(x, y) : null;
+}
+
+function hasPosition(position) {
+  const validCoordinate = (value) => value !== null && value !== undefined
+    && String(value).trim() !== "" && Number.isFinite(Number(value));
+  return position !== null && position !== undefined
+    && validCoordinate(position.x) && validCoordinate(position.y);
 }
 
 function normalizeKills(game, timeline) {
@@ -247,6 +256,9 @@ function buildWinCauses(game, kills, roleById, objectives) {
     const killerRole = kill.killerRole ?? roleById.get(String(kill.killerId));
     const victimRole = kill.victimRole ?? roleById.get(String(kill.victimId));
     return String(kill.killerTeamId) === winnerTeamId
+      && hasPosition(kill.killerPos)
+      && hasPosition(kill.victimPos)
+      && Number.isFinite(Number(kill.distanceUnits))
       && ["JUNGLE", "SUPPORT"].includes(String(killerRole).toLocaleUpperCase("en-US"))
       && !["JUNGLE", "SUPPORT"].includes(String(victimRole).toLocaleUpperCase("en-US"))
       && Number(kill.distanceUnits) <= 900;
