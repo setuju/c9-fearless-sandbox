@@ -193,6 +193,19 @@ function pickName(pick) {
   return typeof pick === "string" ? pick : String(pick?.character ?? pick?.champion ?? "");
 }
 
+export function resolveInventoryItems(player = {}) {
+  const ids = Array.isArray(player.itemIds)
+    ? player.itemIds
+    : Array.isArray(player.items) ? player.items.map((item) => item?.id).filter((id) => id !== undefined && id !== null) : [];
+  const names = Array.isArray(player.itemNames) ? player.itemNames : [];
+  const itemRecords = new Map((player.items ?? []).map((item) => [String(item?.id ?? ""), item?.name ?? null]));
+  return ids.map((id, index) => {
+    const key = String(id);
+    const name = names[index] ?? itemRecords.get(key) ?? null;
+    return { id: key, name: typeof name === "string" && name.trim() ? name : null };
+  });
+}
+
 export function draftCompositionWinRate(index, picks, championRoles) {
   if (!championRoles) return noRolesResult();
   if (!index?.ready) return unavailableResult(index);
@@ -241,7 +254,7 @@ export function fullItemWinRate(index, finalInventory, championRoles) {
     for (const player of inventory) {
       const teamId = String(player.teamId ?? "");
       if (!teamId) continue;
-      const itemCount = new Set((player.itemIds ?? []).map(String)).size;
+      const itemCount = new Set(resolveInventoryItems(player).map((item) => item.id)).size;
       if (itemCount >= 5) builtByTeam.set(teamId, (builtByTeam.get(teamId) ?? 0) + 1);
     }
     for (const [teamId, playersWithFullBuild] of builtByTeam) {

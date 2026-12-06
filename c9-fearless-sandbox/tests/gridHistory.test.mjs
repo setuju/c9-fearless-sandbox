@@ -163,6 +163,7 @@ test("GRID metadata filters validity and reconstructs ordered observed events wi
     assert.equal(payload.game.winner.name, "Blue, Team");
     assert.deepEqual(payload.timeline.map((event) => event.sequenceNumber), [1, 2, 3, 4, 5, 6, 7]);
     assert.ok(payload.timeline.some((event) => event.kind === "draft" && event.draftSlot === 1));
+    assert.equal(payload.timeline.find((event) => event.kind === "draft" && event.draftSlot === 1).teamId, "11");
     assert.ok(payload.timeline.some((event) => event.kind === "item" && event.item.id === "3071"));
     assert.ok(payload.timeline.some((event) => event.kind === "combat" && event.assistants[0] === "Blue Support"));
     assert.ok(payload.timeline.some((event) => event.kind === "objective"));

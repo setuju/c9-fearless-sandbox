@@ -8,6 +8,7 @@ import {
   fullItemWinRate,
   gankSuccessRate,
   loadEmpiricalIndex,
+  resolveInventoryItems,
 } from "../src/empiricalWinRates.mjs";
 
 const championRoles = { champions: {
@@ -131,6 +132,27 @@ test("gank rate requires mapped roles and positions, includes the 900-unit bound
   assert.ok(result.fallbackLog.includes("Unmapped Champion"));
 });
 
+test("kills with null positions are skipped instead of counted as ganks", () => {
+  const picks = [
+    { playerId: "jg", character: "Vi", teamId: "blue-team" },
+    { playerId: "top", character: "Gnar", teamId: "red-team" },
+  ];
+  const result = gankSuccessRate({ ready: true, games: [] }, [{
+    killerId: "jg", victimId: "top", killerTeamId: "blue-team", victimTeamId: "red-team",
+    killerPos: null, victimPos: { x: 10, y: 10 }, distanceUnits: 0,
+  }], picks, championRoles);
+  assert.equal(result.sampleSize, 0);
+  assert.equal(result.reason, "insufficient_sample");
+});
+
+test("an item UUID without a captured name resolves to a null-name record", () => {
+  assert.deepEqual(resolveInventoryItems({
+    playerId: "player-1",
+    itemIds: ["unknown-uuid"],
+    itemNames: [],
+  }), [{ id: "unknown-uuid", name: null }]);
+});
+
 test("empirical index excludes invalid, unfinished, and winnerless metadata rows", async () => {
   const directory = await mkdtemp(join(tmpdir(), "empirical-index-"));
   try {
@@ -191,6 +213,56 @@ test("empirical composition index uses active roster picks across eligible GRID 
     const result = draftCompositionWinRate(index, targetPicks, championRoles);
     assert.equal(result.sampleSize, 6);
     assert.equal(result.winRate, 4 / 6);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("ban-only games are diagnosed and excluded from composition denominators", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "empirical-ban-only-"));
+  try {
+    await mkdir(join(directory, "meta"));
+    await writeFile(join(directory, "meta", "games.csv"), [
+      "title,series_id,game_id,game_number,best_of,finished,session_valid,winner_team_id,team1_id,team2_id,patch",
+      "lol,series-bo1,ban-only,1,1,true,true,blue,blue,red,16.1",
+    ].join("\n"));
+    await writeFile(join(directory, "meta", "rosters.csv"), "title,game_id,team_id,player_id,character_name,participation_status\n");
+    const index = await loadEmpiricalIndex(directory, { profile: { games: [] } });
+    assert.equal(index.games.length, 1);
+    assert.equal(index.games[0].picks.length, 0);
+    assert.equal(index.skippedDraftIncomplete, 1);
+    const rate = draftCompositionWinRate(index, targetPicks, championRoles);
+    assert.equal(rate.sampleSize, 0);
+    assert.equal(rate.reason, "insufficient_sample");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("best-of-one metadata is retained in the empirical sample", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "empirical-best-of-one-"));
+  try {
+    await mkdir(join(directory, "meta"));
+    await writeFile(join(directory, "meta", "games.csv"), [
+      "title,series_id,game_id,game_number,best_of,finished,session_valid,winner_team_id,team1_id,team2_id,patch",
+      "lol,series-bo1,game-bo1,1,1,true,true,blue,blue,red,16.1",
+    ].join("\n"));
+    const redPicks = ["Zed", "Rammus", "Morgana", "Caitlyn", "Thresh"];
+    const rosterRows = [...targetPicks.map((character, index) => (
+      `lol,game-bo1,blue,blue-${index},${character},active`
+    )), ...redPicks.map((character, index) => (
+      `lol,game-bo1,red,red-${index},${character},active`
+    ))];
+    await writeFile(join(directory, "meta", "rosters.csv"), [
+      "title,game_id,team_id,player_id,character_name,participation_status",
+      ...rosterRows,
+    ].join("\n"));
+    const index = await loadEmpiricalIndex(directory, { profile: { games: [] } });
+    assert.equal(index.games.length, 1);
+    assert.equal(index.games[0].seriesId, "series-bo1");
+    assert.equal(index.games[0].picks.length, 10);
+    const rate = draftCompositionWinRate(index, targetPicks, championRoles);
+    assert.equal(rate.sampleSize, 1);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

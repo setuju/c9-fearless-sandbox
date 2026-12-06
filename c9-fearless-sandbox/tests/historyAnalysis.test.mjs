@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { analyzeGame, analyzeSeries } from "../src/historyAnalysis.mjs";
+import { analyzeGame, analyzeSeries, analyzeWhatIf } from "../src/historyAnalysis.mjs";
 
 const championRoles = { champions: {
   Vi: { roles: ["JUNGLE"], archetypes: ["ENGAGE"], damageType: "AD", threatTags: [] },
@@ -8,6 +9,7 @@ const championRoles = { champions: {
   Ahri: { roles: ["MID"], archetypes: ["MAGE"], damageType: "AP", threatTags: [] },
   Gnar: { roles: ["TOP"], archetypes: ["BRUISER"], damageType: "AD", threatTags: [] },
   Jinx: { roles: ["BOT"], archetypes: ["MARKSMAN"], damageType: "AD", threatTags: [] },
+  Nautilus: { roles: ["SUPPORT"], archetypes: ["ENGAGE"], damageType: "AP", threatTags: [] },
 } };
 
 function baseGame() {
@@ -182,4 +184,31 @@ test("invalid outcomes never receive verified win causes; missing role data is l
   const summary = analyzeSeries({ games: [{ ...baseGame(), sessionValid: false }, { ...baseGame(), finished: false }] }, championRoles);
   assert.equal(summary.excludedInvalid, 1);
   assert.equal(summary.skippedUnfinished, 1);
+});
+
+test("analyzeGame returns what-if alternatives for applicable same-role nearby slots", () => {
+  const game = baseGame();
+  game.picks = game.picks.map((pick) => ({
+    ...pick,
+    slot: pick.role === "SUPPORT" ? 9 : pick.role === "MID" ? 7 : 1,
+  }));
+  const profilesByTeam = new Map([[
+    "blue-team",
+    Array.from({ length: 3 }, (_, index) => ({
+      gameId: `profile-${index}`,
+      winnerTeamId: index === 1 ? "red-team" : "blue-team",
+      picks: [{ teamId: "blue-team", character: "Nautilus", role: "SUPPORT", slot: 9 }],
+    })),
+  ]]);
+  const result = analyzeGame(game, championRoles, profilesByTeam);
+  assert.ok(Array.isArray(result.whatIf));
+  assert.equal(result.whatIf.length, 1);
+  assert.equal(result.whatIf[0].alternatives[0].champion, "Nautilus");
+});
+
+test("history UI exports renderEscort and invokes it from renderMistakeAnalysis", async () => {
+  const source = await readFile(new URL("../public/history.js", import.meta.url), "utf8");
+  assert.match(source, /function renderEscort\(data\)/);
+  assert.match(source, /renderEscort\(data\.gameplayEscort \?\? null\)/);
+  assert.match(source, /window\.C9HistoryAnalysis = Object\.freeze\(\{[^}]*renderEscort/s);
 });
