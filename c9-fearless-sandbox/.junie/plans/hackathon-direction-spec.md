@@ -281,7 +281,7 @@ The added feature contracts and seven baseline edge cases have explicit automate
 - Add the specified GameMaster naming, bounded projections, item fallback, null-position, missing-item-name, incomplete-draft, and best-of-one tests.
 - Re-run focused suites after each test group and retain the current 91-test baseline.
 
-### * Step 26: Verify, document evidence, and deliver
+### ✓ Step 26: Verify, document evidence, and deliver
 All app and Vercel tests pass, required UI/API contracts are checked, and new workflow evidence is appended without overstating tool use.
 
 - Append truthful entries to `.junie/workflow-log.md`; do not overwrite existing history or fabricate agent interactions.
