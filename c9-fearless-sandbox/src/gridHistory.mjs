@@ -293,6 +293,49 @@ function eventPosition(state) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
+function toDDragonChampionKey(name) {
+  if (!name) return null;
+  const specialMap = {
+    wukong: "MonkeyKing",
+    "nunu & willump": "Nunu",
+    "renata glasc": "Renata",
+    "bel'veth": "Belveth",
+    "cho'gath": "Chogath",
+    "kai'sa": "Kaisa",
+    "kha'zix": "Khazix",
+    "kog'maw": "KogMaw",
+    "rek'sai": "RekSai",
+    "vel'koz": "VelKoz",
+    leblanc: "Leblanc",
+  };
+  const lower = String(name).toLocaleLowerCase("en-US");
+  if (specialMap[lower]) return specialMap[lower];
+  return String(name).replace(/[^a-zA-Z0-9]/g, "") || null;
+}
+
+function eventCoachCue({ kind, type, label, player, character, target, item, side, distanceUnits }) {
+  const actor = player ?? "Team";
+  if (kind === "draft") {
+    if (type.includes("banned")) {
+      return `${target ?? "Champion"} banned — check if this denies the opponent's comfort pool or opens a counter window.`;
+    }
+    return `${character ?? target ?? "Champion"} locked for ${side ?? "team"} — verify role fit and whether this removes an opponent comfort pick.`;
+  }
+  if (kind === "combat") {
+    const range = distanceUnits !== null && distanceUnits < 900
+      ? "close range — likely a gank"
+      : "mid-range — check if this was a rot/gank";
+    return `${player ?? character ?? "Player"} killed ${target ?? "opponent"} (${range}) — assess follow-up objective access.`;
+  }
+  if (kind === "objective") return `${actor} secured ${label} — convert into a cross-map trade, vision setup, or reset.`;
+  if (kind === "structure") return `${actor} destroyed ${label} — convert the resulting map pressure into a safe reset, vision, or cross-map trade.`;
+  if (kind === "item") return `${player ?? character ?? "Player"} purchased ${item?.name ?? target ?? "an item"} — track whether this accelerates a power spike.`;
+  if (kind === "level") return `${player ?? character ?? "Player"} gained a level — respect the next ability breakpoint.`;
+  if (kind === "ability") return `${player ?? character ?? "Player"} used ${target ?? "an ability"} — note cooldown spent for follow-up trades.`;
+  if (kind === "result") return `${label} — the game state has changed; reassess priorities.`;
+  return "Event observed — assess map state before the next decision.";
+}
+
 function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
   const actor = entityState(event.actor);
   const target = entityState(event.target);
@@ -337,6 +380,19 @@ function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
           : kind === "level" ? `${playerName ?? characterName ?? "Player"} gained a level`
             : kind === "ability" ? `${playerName ?? characterName ?? "Player"} used ${targetName ?? event.action?.name ?? "an ability"}`
             : baseType.replace(/-/g, " ");
+  const coachCue = eventCoachCue({
+    kind,
+    type: baseType,
+    label,
+    player: playerName,
+    character: characterName,
+    target: targetName,
+    item: itemEvent ? { name: targetName } : null,
+    side,
+    distanceUnits: kind === "combat" && actorPosition && targetPosition
+      ? Math.hypot(actorPosition.x - targetPosition.x, actorPosition.y - targetPosition.y)
+      : null,
+  });
   const game = actorGame.id ? actorGame : targetGame;
   return {
     sequenceNumber: Number(envelope.sequenceNumber) || 0,
@@ -351,6 +407,7 @@ function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
     playerId: String(actor.id ?? "") || null,
     teamId: actorRoster?.teamId ?? (isDraft && draftTeamId !== null ? String(draftTeamId) : null),
     character: characterName,
+    championKey: toDDragonChampionKey(isDraft ? targetName : characterName),
     role: actorRoster?.inferredRole ?? null,
     roleSource: actorRoster?.roleSource ?? "lane/role not present in this event",
     target: targetName,
@@ -372,6 +429,7 @@ function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
       name: targetName,
       quantity: target.quantity ?? target.item?.quantity ?? null,
     } : null,
+    coachCue,
     assistants: [...new Set([event.assistants, event.assists, event.action?.assists]
       .filter(Array.isArray)
       .flat()

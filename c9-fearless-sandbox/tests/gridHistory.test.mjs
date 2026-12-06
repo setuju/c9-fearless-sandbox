@@ -34,7 +34,7 @@ function envelope(sequenceNumber, event) {
   });
 }
 
-async function createGridFixture() {
+async function createGridFixture(extraEvents = []) {
   const root = await mkdtemp(join(tmpdir(), "grid-history-test-"));
   await mkdir(join(root, "meta"), { recursive: true });
   await mkdir(join(root, "lol"), { recursive: true });
@@ -114,9 +114,28 @@ async function createGridFixture() {
       seriesStateDelta: { games: [{ id: "unrelated-game-id", sequenceNumber: 99 }] },
     }),
   ];
-  const compressed = execFileSync("zstd", ["-q", "-c"], { input: `${events.join("\n")}\n` });
+  const compressed = execFileSync("zstd", ["-q", "-c"], { input: `${[...events, ...extraEvents].join("\n")}\n` });
   await writeFile(join(root, "lol", `events_${seriesId}_grid.jsonl.zst`), compressed);
   return root;
+}
+
+async function withGridFixture(extraEvents, callback) {
+  const root = await createGridFixture(extraEvents);
+  const previous = process.env.STL_DATA_DIR;
+  process.env.STL_DATA_DIR = root;
+  clearGridHistoryCacheForTests();
+  try {
+    const payload = await reconstructGridGame(validGameId, {
+      Aatrox: { roles: ["TOP"] },
+      Ahri: { roles: ["MID"] },
+    });
+    await callback(payload);
+  } finally {
+    clearGridHistoryCacheForTests();
+    if (previous === undefined) delete process.env.STL_DATA_DIR;
+    else process.env.STL_DATA_DIR = previous;
+    await rm(root, { recursive: true, force: true });
+  }
 }
 
 test("partial GRID deltas preserve omitted fields and previously known entities", () => {
@@ -248,4 +267,66 @@ test("GRID status degrades explicitly when local files are not configured", asyn
     else process.env.STL_DATA_DIR = previous;
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("timeline events normalize Data Dragon champion keys while preserving display names", async () => {
+  const events = [
+    envelope(9, {
+      type: "team-picked-character",
+      actor: { type: "team", state: { id: "11", side: "blue" } },
+      target: { type: "character", state: { id: "leesin", name: "Lee Sin" } },
+      seriesStateDelta: { games: [{ id: validGameId, sequenceNumber: 1 }] },
+    }),
+    envelope(10, {
+      type: "team-banned-character",
+      actor: { type: "team", state: { id: "22", side: "red" } },
+      target: { type: "character", state: { id: "kaisa", name: "Kai'Sa" } },
+      seriesStateDelta: { games: [{ id: validGameId, sequenceNumber: 1 }] },
+    }),
+  ];
+  await withGridFixture(events, ({ timeline }) => {
+    const leeSin = timeline.find((event) => event.target === "Lee Sin");
+    const kaisa = timeline.find((event) => event.target === "Kai'Sa");
+    assert.equal(leeSin.championKey, "LeeSin");
+    assert.equal(kaisa.target, "Kai'Sa");
+    assert.equal(kaisa.championKey, "Kaisa");
+  });
+});
+
+test("timeline coach cues are available for each supported event kind", async () => {
+  const events = [
+    envelope(9, {
+      type: "player-completed-increaseLevel",
+      actor: { type: "player", state: { id: "player-1", name: "Blue Player", side: "blue", game: { id: validGameId } } },
+      seriesStateDelta: { games: [{ id: validGameId, sequenceNumber: 1 }] },
+    }),
+    envelope(10, {
+      type: "player-used-ability",
+      actor: { type: "player", state: { id: "player-1", name: "Blue Player", side: "blue", game: { id: validGameId } } },
+      target: { type: "ability", state: { name: "Aatrox Q" } },
+      seriesStateDelta: { games: [{ id: validGameId, sequenceNumber: 1 }] },
+    }),
+  ];
+  await withGridFixture(events, ({ timeline }) => {
+    for (const kind of ["draft", "combat", "objective", "structure", "item", "level", "ability", "result"]) {
+      const event = timeline.find((entry) => entry.kind === kind);
+      assert.ok(event, `fixture should include ${kind}`);
+      assert.equal(typeof event.coachCue, "string");
+      assert.ok(event.coachCue.length > 0);
+    }
+  });
+});
+
+test("close-range kill cue calls out close range", async () => {
+  const event = envelope(9, {
+    type: "player-killed-player",
+    actor: { type: "player", state: { id: "player-1", name: "Blue Player", side: "blue", game: { id: validGameId, position: { x: 100, y: 100 } } } },
+    target: { type: "player", state: { id: "player-2", name: "Red Player", side: "red", game: { position: { x: 110, y: 120 } } } },
+    seriesStateDelta: { games: [{ id: validGameId, sequenceNumber: 1 }] },
+  });
+  await withGridFixture([event], ({ timeline }) => {
+    const kill = timeline.find((entry) => entry.sequenceNumber === 9);
+    assert.ok(kill.distanceUnits < 900);
+    assert.match(kill.coachCue, /close range/);
+  });
 });
