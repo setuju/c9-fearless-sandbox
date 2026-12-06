@@ -1,6 +1,6 @@
 import { COUNTER_ITEM_MAP, recommendItemsForChampion } from "./itemRecommender.mjs";
 import { scoreCounterCandidate } from "./counterEngine.mjs";
-import { ROLES, picksForSide } from "./draftEngine.mjs";
+import { DRAFT_SEQUENCE, ROLES, picksForSide } from "./draftEngine.mjs";
 import { getExclusiveGroup } from "./items.mjs";
 import { analyzeEscort } from "./escortAnalysis.mjs";
 
@@ -272,7 +272,7 @@ function makeCoachCorner(primary, opposing, championCatalog, itemCatalogAvailabl
     itemContext: `${roleItemContext("SUPPORT")} ${roleItemContext("MID")} ${roleItemContext("TOP")} These are recommendations only; actual purchases and timing are unavailable.`,
   };
   const escortEvidence = options.enrichedFixture
-    ? analyzeEscort(primary.picks, options.opponentTeamId ?? null, options.enrichedFixture, draftEscort, championCatalog)
+    ? analyzeEscort(primary.picks, options.opponentTeamId ?? null, options.enrichedFixture, draftEscort, championCatalog, options.itemCatalog)
     : {
       ...draftEscort,
       recommendation: primaryPlan.toLocaleLowerCase("en-US").includes("top") ? "TopFirst" : "MidFirst",
@@ -305,6 +305,221 @@ function makeCoachCorner(primary, opposing, championCatalog, itemCatalogAvailabl
     enemyDraftCounterplay: enemyCounterplay,
     gameplayEscort,
   };
+}
+
+const INTENT_DEFAULTS = Object.freeze({ preferredEscort: "Auto", priorityLane: "Auto", playstyle: "Auto" });
+const INTENT_WEIGHTS = Object.freeze({ escort: 0.35, priorityLane: 0.35, playstyle: 0.3 });
+const PLAYSTYLE_ARCHETYPES = Object.freeze({
+  early: ["ENGAGE", "DIVE", "EARLY", "AGGRESSIVE"],
+  mid: ["TEAMFIGHT", "UTILITY"],
+  late: ["HYPERCARRY", "SCALING", "CONTROL_MAGE"],
+});
+const PRIORITY_LANE_ARCHETYPES = Object.freeze({
+  TOP: ["BRUISER", "DUELIST", "JUGGERNAUT", "SPLITPUSH", "TANK", "FRONTLINE", "ENGAGE", "DIVER", "SCALING", "EARLY_GAME", "TEAMFIGHT"],
+  JUNGLE: ["BRUISER", "DIVER", "ENGAGE", "TANK", "EARLY_GAME", "TEAMFIGHT", "ROAM"],
+  MID: ["ASSASSIN", "BURST_MAGE", "CONTROL_MAGE", "MAGE", "MOBILE_MAGE", "POKE", "ROAM", "SCALING", "TEAMFIGHT"],
+  BOT: ["HYPERCARRY", "MARKSMAN", "MOBILE_MARKSMAN", "SCALING", "UTILITY_ADC", "LANE_BULLY", "POKE", "TEAMFIGHT"],
+  SUPPORT: ["ENCHANTER", "ENGAGE", "PEEL", "ROAM", "TANK", "UTILITY_SUPPORT", "POKE", "TEAMFIGHT"],
+});
+
+function safeCoachIntent(value) {
+  const intent = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const escort = ["Auto", "MidFirst", "TopFirst"].includes(intent.preferredEscort)
+    ? intent.preferredEscort : INTENT_DEFAULTS.preferredEscort;
+  const lane = ["Auto", "TOP", "JUNGLE", "MID", "BOT"].includes(intent.priorityLane)
+    ? intent.priorityLane : INTENT_DEFAULTS.priorityLane;
+  const playstyle = ["Auto", "early", "mid", "late"].includes(intent.playstyle)
+    ? intent.playstyle : INTENT_DEFAULTS.playstyle;
+  return { preferredEscort: escort, priorityLane: lane, playstyle };
+}
+
+function escortDestination(escort) {
+  const value = String(escort?.destination ?? escort?.recommendation ?? "").toLocaleLowerCase("en-US");
+  if (value === "topfirst" || value.includes("top")) return "TopFirst";
+  if (value === "midfirst" || value.includes("mid")) return "MidFirst";
+  return "MidFirst";
+}
+
+function pickMetadataFit(pick, championCatalog) {
+  const profile = entryFor(championCatalog, pick.champion);
+  const roles = Array.isArray(profile.roles) ? profile.roles : [];
+  if (!roles.length) return 50;
+  if (!roles.includes(pick.role)) return 0;
+  const archetypes = Array.isArray(profile.archetypes) ? profile.archetypes : [];
+  if (!archetypes.length) return 50;
+  return archetypes.some((archetype) => PRIORITY_LANE_ARCHETYPES[pick.role]?.includes(archetype)) ? 100 : 50;
+}
+
+export function buildIntentAlignment(session = {}, championCatalog = {}, gameplayEscort = null) {
+  const intent = safeCoachIntent(session.coachIntent);
+  const side = session.userSide === "red" ? "red" : "blue";
+  const picks = picksForSide(session, side);
+  const knownCatalog = championCatalog && typeof championCatalog === "object"
+    && !Array.isArray(championCatalog) && Object.keys(championCatalog).length > 0;
+  const fallbackLog = [...new Set(picks
+    .filter((pick) => !Object.keys(championCatalog ?? {}).some((name) => (
+      name.toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "")
+        === String(pick.champion ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "")
+    )))
+    .map((pick) => String(pick.champion ?? "Unknown champion")))];
+  const recommendedEscort = escortDestination(gameplayEscort);
+  const priorityPicks = intent.priorityLane === "Auto"
+    ? [] : picks.filter((pick) => pick.role === intent.priorityLane);
+  const comfortScore = priorityPicks.length
+    ? average(priorityPicks.map((pick) => pickMetadataFit(pick, championCatalog)))
+    : 0;
+  const prioritySupported = intent.priorityLane === "Auto"
+    || (priorityPicks.length >= 1 && comfortScore >= 50);
+  const selectedPlaystyleTags = PLAYSTYLE_ARCHETYPES[intent.playstyle] ?? [];
+  const archetypesFound = [...new Set(picks.flatMap((pick) => entryFor(championCatalog, pick.champion).archetypes ?? []))]
+    .sort((left, right) => left.localeCompare(right, "en-US"));
+  const playstyleCount = intent.playstyle === "Auto"
+    ? 0
+    : picks.filter((pick) => (entryFor(championCatalog, pick.champion).archetypes ?? [])
+      .some((archetype) => selectedPlaystyleTags.includes(archetype))).length;
+  const playstyleSupported = intent.playstyle === "Auto" || playstyleCount >= 2;
+  const escortSupported = intent.preferredEscort === "Auto" || intent.preferredEscort === recommendedEscort;
+  const breakdown = {
+    escort: {
+      preferred: intent.preferredEscort === "Auto" ? null : intent.preferredEscort,
+      recommended: recommendedEscort,
+      supported: escortSupported,
+      contribution: intent.preferredEscort === "Auto" ? 100 : escortSupported ? 100 : 30,
+      note: intent.preferredEscort === "Auto"
+        ? "No escort preference was specified; the draft recommendation is shown as guidance."
+        : escortSupported
+          ? `The draft's ${recommendedEscort} escort recommendation matches your preference.`
+          : `The draft supports ${recommendedEscort}, not the preferred ${intent.preferredEscort}.`,
+    },
+    priorityLane: {
+      lane: intent.priorityLane === "Auto" ? null : intent.priorityLane,
+      comfortScore: intent.priorityLane === "Auto" ? 100 : comfortScore,
+      picksInLane: priorityPicks.length,
+      supported: prioritySupported,
+      contribution: intent.priorityLane === "Auto" ? 100 : prioritySupported ? comfortScore : comfortScore * 0.5,
+      note: intent.priorityLane === "Auto"
+        ? "No priority lane was specified."
+        : priorityPicks.length === 0
+          ? `No pick is assigned to ${intent.priorityLane}.`
+          : `Curated role/archetype fit proxy for ${intent.priorityLane} picks; this is not player comfort.`
+    },
+    playstyle: {
+      preferred: intent.playstyle === "Auto" ? null : intent.playstyle,
+      archetypesFound,
+      count: playstyleCount,
+      supported: playstyleSupported,
+      contribution: intent.playstyle === "Auto"
+        ? 100 : playstyleSupported ? Math.min(100, playstyleCount * 34) : playstyleCount * 17,
+      note: intent.playstyle === "Auto"
+        ? "No playstyle preference was specified."
+        : `${playstyleCount} pick${playstyleCount === 1 ? "" : "s"} match the mapped ${intent.playstyle} archetypes.`,
+    },
+  };
+
+  const conflicts = [];
+  if (intent.preferredEscort !== "Auto" && !escortSupported) {
+    conflicts.push({
+      field: "escort",
+      message: `You prefer ${intent.preferredEscort} but the draft supports ${recommendedEscort}; consider a ${intent.preferredEscort === "TopFirst" ? "top-priority" : "mid-priority"} pick in a follow-up draft.`,
+    });
+  }
+  if (intent.priorityLane !== "Auto" && !prioritySupported) {
+    conflicts.push({
+      field: "priorityLane",
+      message: priorityPicks.length
+        ? `You prioritized ${intent.priorityLane}, but its picks have a ${Math.round(comfortScore)}% metadata role-fit proxy; consider role-compatible picks.`
+        : `You prioritized ${intent.priorityLane}, but no pick is assigned there; consider securing a ${intent.priorityLane} pick.`,
+    });
+  }
+  if (intent.playstyle !== "Auto" && !playstyleSupported) {
+    conflicts.push({
+      field: "playstyle",
+      message: `You prefer ${intent.playstyle} play, but only ${playstyleCount} pick matches its mapped archetypes; consider adding a complementary pick.`,
+    });
+  }
+
+  const notes = [
+    "Coach intent alignment is a deterministic heuristic, not empirical match data.",
+    "Priority-lane fit uses curated role metadata and is not player-level comfort.",
+    ...(fallbackLog.length ? [`Unmapped champions used neutral metadata: ${fallbackLog.join(", ")}.`] : []),
+  ];
+  if (!knownCatalog) notes.push("no_champion_roles");
+  if (!knownCatalog) {
+    for (const field of Object.keys(breakdown)) {
+      breakdown[field].supported = true;
+      breakdown[field].contribution = 100;
+      breakdown[field].note = "no_champion_roles";
+    }
+    conflicts.length = 0;
+  }
+
+  const activeFields = [
+    ["escort", intent.preferredEscort !== "Auto"],
+    ["priorityLane", intent.priorityLane !== "Auto"],
+    ["playstyle", intent.playstyle !== "Auto"],
+  ].filter(([, active]) => active);
+  const totalWeight = activeFields.reduce((sum, [field]) => sum + INTENT_WEIGHTS[field], 0);
+  const score = totalWeight
+    ? activeFields.reduce((sum, [field]) => sum + breakdown[field].contribution * INTENT_WEIGHTS[field], 0) / totalWeight
+    : 100;
+
+  return {
+    score: Number(Math.max(0, Math.min(100, score)).toFixed(1)),
+    source: "heuristic",
+    breakdown,
+    conflicts,
+    notes,
+    fallbackLog,
+  };
+}
+
+export function projectPartialDraft(session = {}, championCatalog = {}, itemCatalog = {}) {
+  const actions = Array.isArray(session.actions) ? session.actions : [];
+  const actionsRecorded = Math.min(DRAFT_SEQUENCE.length, actions.length);
+  const isComplete = session.finished === true && actions.length === DRAFT_SEQUENCE.length;
+  const completeAnalysis = isComplete
+    ? buildPostDraftAnalysis(session, championCatalog, itemCatalog)
+    : null;
+  const itemCatalogEntries = itemCatalog?.items ?? itemCatalog ?? {};
+  const itemCatalogAvailable = itemCatalog?.itemCatalogAvailable !== false
+    && Object.keys(itemCatalogEntries).length > 0;
+  const blue = teamFactors(session, "blue", championCatalog, itemCatalogEntries, itemCatalogAvailable);
+  const red = teamFactors(session, "red", championCatalog, itemCatalogEntries, itemCatalogAvailable);
+  const primary = session.userSide === "red" ? red : blue;
+  const opposing = session.userSide === "red" ? blue : red;
+  const bluePicks = picksForSide(session, "blue");
+  const redPicks = picksForSide(session, "red");
+  const enoughGankPicks = [bluePicks, redPicks].every((picks) => (
+    picks.some((pick) => pick.role === "JUNGLE")
+      && picks.some((pick) => pick.role !== "JUNGLE")
+  ));
+  const draftWinPct = completeAnalysis?.draftWinPct ?? percentageFor(primary.draftScore, opposing.draftScore);
+  const fullItemWinPct = completeAnalysis?.fullItemWinPct ?? null;
+  const gankingWinPct = completeAnalysis?.gankingWinPct
+    ?? (enoughGankPicks ? percentageFor(primary.gankSetup, opposing.gankSetup) : null);
+  const response = {
+    partial: true,
+    actionsRecorded,
+    isComplete,
+    liveProjection: {
+      draftWinPct,
+      fullItemWinPct,
+      gankingWinPct,
+      source: "heuristic",
+      note: isComplete
+        ? "Complete draft projection uses the same deterministic heuristic as post-draft analysis."
+        : `Partial projection at action ${actionsRecorded} of ${DRAFT_SEQUENCE.length}`,
+    },
+  };
+  if (session.coachIntent !== undefined) {
+    const intent = buildIntentAlignment(session, championCatalog);
+    response.intentPreview = {
+      score: intent.score,
+      supported: intent.conflicts.length === 0,
+      nearestConflict: intent.conflicts[0]?.message ?? null,
+    };
+  }
+  return response;
 }
 
 export function buildPostDraftAnalysis(session, championCatalog = {}, itemCatalog = {}, options = {}) {
@@ -344,7 +559,9 @@ export function buildPostDraftAnalysis(session, championCatalog = {}, itemCatalo
     `Full-item heuristic inputs: core coverage ${Math.round(primary.itemBuild.coreCoverage * 100)}%, champion scaling fit ${Math.round(primary.itemBuild.scalingFit * 100)}%, mapped enemy-threat coverage ${Math.round(primary.itemBuild.enemyThreatCoverage * 100)}%, team synergy ${Math.round(primary.itemBuild.teamSynergyCoverage * 100)}%, and exclusive-item coherence ${Math.round(primary.itemBuild.buildCoherence * 100)}%. ${primary.itemBuild.unmappedThreatCount} enemy threat tags have no curated item mapping and are excluded.`,
     `Gank-setup signal ${Math.round(primary.gankSetup * 100)}% reflects mapped control/mobility tags and role presence only; no game events are being observed.`,
   ];
-  const coachesCorner = makeCoachCorner(primary, opposing, championCatalog, itemCatalogAvailable, options);
+  const coachesCorner = makeCoachCorner(primary, opposing, championCatalog, itemCatalogAvailable, { ...options, itemCatalog });
+  const intentAlignment = buildIntentAlignment(session, championCatalog, coachesCorner.gameplayEscort);
+  coachesCorner.intentAlignment = intentAlignment;
   const heuristicSource = { source: "heuristic", sampleSize: null };
   return {
     finished: true,
@@ -378,6 +595,7 @@ export function buildPostDraftAnalysis(session, championCatalog = {}, itemCatalo
     tipsAndTricks,
     gameAnalysis,
     coachesCorner,
+    intentAlignment,
     methodology: "Deterministic 0–100 comparison: draft combines role coverage (20%), mapped frontline (15%), engage/setup (10%), AD/AP balance (15%), and role-weighted counter fit (40%); counter fit uses the existing role-specific lane, mapped threat, team-synergy, and neutral-comfort weights. Full-item projection combines draft composition (55%) with recommendation signals (45%), weighting core coverage (30%), curated champion scaling fit (25%), mapped enemy threat coverage (25%), team-synergy suggestions (10%), and exclusive-item coherence (10%). Ganking compares jungle presence, mapped setup/control, mobility, and lane follow-up. Percentages are centered at 50 and scaled from side-to-side heuristic score differences.",
     limitations,
     dataLimitations: {

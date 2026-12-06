@@ -1,3 +1,5 @@
+import { recommendItemsForChampion } from "./itemRecommender.mjs";
+
 function normalizeName(value) {
   return String(value ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
 }
@@ -40,6 +42,72 @@ function fallbackResult(comp, fallbackEscort, sampleSize, fallbackReason) {
   };
 }
 
+function emptyItemBuild(note, champion = null) {
+  return { champion, coreItems: [], counterItems: [], teamSynergyItems: [], note };
+}
+
+function representativeSupportMatch(matches) {
+  const grouped = new Map();
+  for (const match of matches) {
+    const champion = String(match.supportPick?.character ?? match.supportPick?.champion ?? "");
+    const key = normalizeName(champion);
+    if (!key) continue;
+    const group = grouped.get(key) ?? { champion, matches: [] };
+    group.matches.push(match);
+    grouped.set(key, group);
+  }
+  return [...grouped.values()].sort((left, right) => right.matches.length - left.matches.length
+    || left.champion.localeCompare(right.champion, "en-US"))[0]?.matches[0] ?? null;
+}
+
+function itemBuildForEscort(matches, direction, championCatalog, itemCatalog, itemCatalogAvailable) {
+  const match = representativeSupportMatch(matches);
+  const supportChampion = match?.supportPick?.character ?? match?.supportPick?.champion ?? null;
+  if (!itemCatalogAvailable) {
+    return emptyItemBuild("Item catalog unavailable; no item recommendation can be computed.", supportChampion);
+  }
+  if (!match || !supportChampion) {
+    return emptyItemBuild(`No ${direction}-first positional sample is available for a representative support build.`);
+  }
+  const picks = match.game.picks ?? [];
+  const supportTeamId = String(match.supportPick.teamId ?? match.teamId);
+  const allies = picks.filter((pick) => String(pick.teamId) === supportTeamId
+    && normalizeName(pick.character ?? pick.champion) !== normalizeName(supportChampion))
+    .map((pick) => pick.character ?? pick.champion).filter(Boolean);
+  const enemies = picks.filter((pick) => String(pick.teamId) !== supportTeamId);
+  const opposingSupport = enemies.find((pick) => roleForPick(pick, championCatalog) === "SUPPORT");
+  const recommendation = recommendItemsForChampion({
+    championName: supportChampion,
+    role: "SUPPORT",
+    laneOpponentName: opposingSupport?.character ?? opposingSupport?.champion ?? null,
+    allyChampions: allies,
+    enemyChampions: enemies.map((pick) => pick.character ?? pick.champion).filter(Boolean),
+    championCatalog: roleMap(championCatalog),
+    itemCatalog,
+  });
+  const compact = (items) => (items ?? []).map(({ id, name }) => ({ id: String(id), name }));
+  return {
+    champion: supportChampion,
+    coreItems: compact(recommendation.coreItems),
+    counterItems: compact(recommendation.counterItems),
+    teamSynergyItems: compact(recommendation.teamSynergyItems),
+    note: `Heuristic ${direction}-first item context for the most frequent support pick; these are recommendations, not observed purchase history.`,
+  };
+}
+
+function buildItemSupport(midMatches, topMatches, championCatalog, itemCatalog) {
+  const catalog = itemCatalog?.items ?? itemCatalog ?? {};
+  const itemCatalogAvailable = itemCatalog?.itemCatalogAvailable !== false
+    && catalog && typeof catalog === "object" && Object.keys(catalog).length > 0;
+  const itemAvailabilityWarning = itemCatalogAvailable ? null : "item catalog unavailable";
+  return {
+    source: itemCatalogAvailable ? "heuristic" : "unavailable",
+    midFirst: itemBuildForEscort(midMatches, "mid-first", championCatalog, catalog, itemCatalogAvailable),
+    topFirst: itemBuildForEscort(topMatches, "top-first", championCatalog, catalog, itemCatalogAvailable),
+    itemAvailabilityWarning,
+  };
+}
+
 function gameTeamPicks(game) {
   const grouped = new Map();
   for (const pick of game.picks ?? []) {
@@ -78,7 +146,7 @@ function firstRoamDestination(game, playerId) {
   return null;
 }
 
-export function analyzeEscort(comp, opponentTeamId, enrichedFixture, fallbackEscort = null, championCatalog = {}) {
+export function analyzeEscort(comp, opponentTeamId, enrichedFixture, fallbackEscort = null, championCatalog = {}, itemCatalog = {}) {
   const games = enrichedFixture?.profile?.games ?? enrichedFixture?.games ?? [];
   const profileTeamId = typeof opponentTeamId === "string"
     ? opponentTeamId
@@ -95,15 +163,31 @@ export function analyzeEscort(comp, opponentTeamId, enrichedFixture, fallbackEsc
     }
     const destination = firstRoamDestination(game, matched.supportPick.playerId);
     if (!destination) continue;
-    matches.push({ destination, won: String(game.winnerTeamId) === matched.teamId });
+    matches.push({
+      destination,
+      won: String(game.winnerTeamId) === matched.teamId,
+      supportPick: matched.supportPick,
+      teamId: matched.teamId,
+      game,
+    });
   }
 
   const midMatches = matches.filter((match) => match.destination === "MidFirst");
   const topMatches = matches.filter((match) => match.destination === "TopFirst");
   const sampleSize = matches.length;
   if (sampleSize < 5) {
-    return fallbackResult(comp, fallbackEscort, sampleSize,
+    const fallback = fallbackResult(comp, fallbackEscort, sampleSize,
       sampleSize === 0 && matchedWithoutPosition > 0 ? "no_position_data" : "insufficient_sample");
+    const catalog = itemCatalog?.items ?? itemCatalog ?? {};
+    const itemCatalogAvailable = itemCatalog?.itemCatalogAvailable !== false
+      && catalog && typeof catalog === "object" && Object.keys(catalog).length > 0;
+    fallback.itemSupport = {
+      source: "unavailable",
+      midFirst: emptyItemBuild("Positional sample is too small to compare item context."),
+      topFirst: emptyItemBuild("Positional sample is too small to compare item context."),
+      itemAvailabilityWarning: itemCatalogAvailable ? null : "item catalog unavailable",
+    };
+    return fallback;
   }
 
   const midRate = midMatches.length
@@ -117,13 +201,23 @@ export function analyzeEscort(comp, opponentTeamId, enrichedFixture, fallbackEsc
   else if (topRate === null) recommendation = "MidFirst";
   else if (midRate === topRate) recommendation = midMatches.length >= topMatches.length ? "MidFirst" : "TopFirst";
   else recommendation = midRate > topRate ? "MidFirst" : "TopFirst";
+  const itemSupport = buildItemSupport(midMatches, topMatches, championCatalog, itemCatalog);
+  const itemSummary = (build) => !build.champion
+    ? "no matched route sample"
+    : build.coreItems.length
+      ? build.coreItems.map((item) => item.name ?? item.id).join(", ")
+      : "no core item recommendations returned";
+  const itemPath = itemSupport.source === "heuristic"
+    ? ` Item path: support's mid-first builds emphasise ${itemSummary(itemSupport.midFirst)}; top-first builds emphasise ${itemSummary(itemSupport.topFirst)}. These are current catalog recommendations, not historical purchases.`
+    : " Item path is unavailable because the item catalog is unavailable.";
   return {
     recommendation,
     sampleSize,
     winRateWhenMidFirst: midRate,
     winRateWhenTopFirst: topRate,
     source: "empirical",
-    rationale: `Observed first support-lane destination in ${sampleSize} draft-matched valid GRID games; Mid-first ${midMatches.length ? `${(midRate * 100).toFixed(0)}% (${midMatches.length} games)` : "has no classified samples"}, Top-first ${topMatches.length ? `${(topRate * 100).toFixed(0)}% (${topMatches.length} games)` : "has no classified samples"}. This is descriptive association, not a causal recommendation.`,
+    rationale: `Observed first support-lane destination in ${sampleSize} draft-matched valid GRID games; Mid-first ${midMatches.length ? `${(midRate * 100).toFixed(0)}% (${midMatches.length} games)` : "has no classified samples"}, Top-first ${topMatches.length ? `${(topRate * 100).toFixed(0)}% (${topMatches.length} games)` : "has no classified samples"}. This is descriptive association, not a causal recommendation.${itemPath}`,
+    itemSupport,
     stateBoundary: "Historical support positions are observed telemetry; current wave, vision, health, cooldowns, and objective state are not available.",
   };
 }

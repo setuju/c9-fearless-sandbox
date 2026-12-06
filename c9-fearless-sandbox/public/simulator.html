@@ -30,20 +30,59 @@
           <p class="intro-copy">Play through the tournament pick/ban order with GameMaster or control both sides in Manual Draftpick mode. Picks, recommendations, and matchup context are independent of the GRID history fixture.</p>
         </section>
 
-        <section class="simulator-controls panel" aria-label="Draft controls">
+        <section class="simulator-controls panel" aria-label="Coach perspective">
+          <div class="simulator-controls-main">
+            <div id="side-controls">
+              <p class="eyebrow">Coach perspective</p>
+              <div class="side-selector" role="group" aria-label="Choose your side">
+                <button id="play-blue" class="button side-button is-selected" type="button" aria-pressed="true">Play Blue</button>
+                <button id="play-red" class="button side-button" type="button" aria-pressed="false">Play Red</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="intent-card panel" aria-labelledby="intent-title">
+          <header class="panel-header">
+            <p class="eyebrow">Coach intent</p>
+            <h2 id="intent-title">Set your plan before the draft</h2>
+          </header>
+          <div class="intent-grid">
+            <label>Escort preference
+              <select id="intent-escort" class="intent-select">
+                <option value="Auto">Auto (let the tool decide)</option>
+                <option value="MidFirst">Mid first</option>
+                <option value="TopFirst">Top lane</option>
+              </select>
+            </label>
+            <label>Priority lane
+              <select id="intent-lane" class="intent-select">
+                <option value="Auto">Auto</option>
+                <option value="TOP">Top</option>
+                <option value="JUNGLE">Jungle</option>
+                <option value="MID">Mid</option>
+                <option value="BOT">Bot</option>
+              </select>
+            </label>
+            <label>Playstyle
+              <select id="intent-playstyle" class="intent-select">
+                <option value="Auto">Auto</option>
+                <option value="early">Early (aggressive)</option>
+                <option value="mid">Mid (teamfight)</option>
+                <option value="late">Late (scaling)</option>
+              </select>
+            </label>
+          </div>
+          <p class="intent-boundary">Intent alignment is a heuristic planning aid, not empirical match data or player comfort.</p>
+        </section>
+
+        <section class="simulator-controls panel" aria-label="Draft mode">
           <div class="simulator-controls-main">
             <div>
               <p class="eyebrow">Draft mode</p>
               <div class="side-selector" role="group" aria-label="Choose draft mode">
                 <button id="mode-gamemaster" class="button side-button is-selected" type="button" aria-pressed="true">GameMaster</button>
                 <button id="mode-manual" class="button side-button" type="button" aria-pressed="false">Manual Draftpick</button>
-              </div>
-            </div>
-            <div id="side-controls">
-              <p class="eyebrow">Coach perspective</p>
-              <div class="side-selector" role="group" aria-label="Choose your side">
-                <button id="play-blue" class="button side-button is-selected" type="button" aria-pressed="true">Play Blue</button>
-                <button id="play-red" class="button side-button" type="button" aria-pressed="false">Play Red</button>
               </div>
             </div>
             <div class="simulator-control-actions">
@@ -64,6 +103,21 @@
           </div>
           <span id="draft-progress" class="draft-progress">0 / 20</span>
         </section>
+
+        <aside id="live-projection" class="live-projection panel" aria-live="polite" hidden>
+          <p class="eyebrow">Live projection · Heuristic, not match prediction</p>
+          <div class="live-bar">
+            <span>Draft heuristic</span>
+            <div class="progress-track"><span id="live-draft-bar"></span></div>
+            <strong id="live-draft-pct">—</strong>
+          </div>
+          <div class="live-projection-details">
+            <span>Full item <strong id="live-item-pct">Not enough draft picks</strong></span>
+            <span>Gank setup <strong id="live-gank-pct">Not enough draft picks</strong></span>
+            <span>Intent alignment <strong id="live-intent-score">—</strong></span>
+          </div>
+          <div id="live-conflict" class="live-conflict" hidden></div>
+        </aside>
 
         <div class="matchup-bar" id="matchup-bar" aria-live="polite">
           <div class="matchup-side matchup-blue">
@@ -179,6 +233,16 @@
               <section><h3>Minion &amp; wave fundamentals</h3><ul id="corner-minions"></ul></section>
               <section><h3>Jungle monsters &amp; objectives</h3><ul id="corner-monsters"></ul></section>
             </div>
+            <section class="intent-alignment" aria-labelledby="intent-alignment-title">
+              <div class="intent-alignment-heading">
+                <h3 id="intent-alignment-title">Coach intent alignment</h3>
+                <strong id="intent-alignment-score">—</strong>
+                <small id="intent-alignment-source">Source: Heuristic</small>
+              </div>
+              <ul id="intent-alignment-breakdown"></ul>
+              <ul id="intent-alignment-conflicts" class="intent-conflicts"></ul>
+              <p id="intent-alignment-notes" class="microcopy"></p>
+            </section>
             <section class="escort-guidance" aria-labelledby="escort-title">
               <h3 id="escort-title">Support gameplay escort</h3>
               <p><strong id="escort-recommendation"></strong> <span id="escort-support"></span></p>

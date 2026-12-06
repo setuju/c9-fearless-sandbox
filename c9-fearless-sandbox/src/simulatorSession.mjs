@@ -14,7 +14,44 @@ import {
 const require = createRequire(import.meta.url);
 const defaultChampionCatalog = getSimulatorPickProfiles(require("./champion-roles.json").champions);
 const defaultEnrichedFixture = require("./fixture-multi.json");
-const SESSION_VERSION = 2;
+const SESSION_VERSION = 3;
+const DEFAULT_COACH_INTENT = Object.freeze({
+  preferredEscort: "Auto",
+  priorityLane: "Auto",
+  playstyle: "Auto",
+});
+
+function normalizedIntentValue(field, value, fallback) {
+  if (value === undefined || value === null || String(value).trim() === "") return fallback;
+  const text = String(value).trim();
+  const normalized = text.toLocaleLowerCase("en-US");
+  if (field === "preferredEscort") {
+    if (normalized === "auto") return "Auto";
+    if (normalized === "midfirst") return "MidFirst";
+    if (normalized === "topfirst") return "TopFirst";
+  } else if (field === "priorityLane") {
+    const lane = text.toLocaleUpperCase("en-US");
+    if (lane === "AUTO") return "Auto";
+    if (["TOP", "JUNGLE", "MID", "BOT"].includes(lane)) return lane;
+  } else {
+    if (normalized === "auto") return "Auto";
+    if (["early", "mid", "late"].includes(normalized)) return normalized;
+  }
+  throw sessionError("Choose valid coach intent preferences.");
+}
+
+function normalizeCoachIntent(intent, previous = DEFAULT_COACH_INTENT) {
+  if (intent === undefined || intent === null) return { ...previous };
+  if (typeof intent !== "object" || Array.isArray(intent)) {
+    throw sessionError("Choose valid coach intent preferences.");
+  }
+  const current = { ...DEFAULT_COACH_INTENT, ...previous };
+  return {
+    preferredEscort: normalizedIntentValue("preferredEscort", intent.preferredEscort, current.preferredEscort),
+    priorityLane: normalizedIntentValue("priorityLane", intent.priorityLane, current.priorityLane),
+    playstyle: normalizedIntentValue("playstyle", intent.playstyle, current.playstyle),
+  };
+}
 
 function normalizedMode(mode) {
   const value = String(mode ?? "gamemaster").toLocaleLowerCase("en-US").replace(/[^a-z]/g, "");
@@ -45,12 +82,14 @@ function tokenFor(session) {
     userSide: session.userSide,
     mode: session.mode,
     actions: session.actions,
+    coachIntent: normalizeCoachIntent(session.coachIntent),
   };
   return Buffer.from(JSON.stringify(state)).toString("base64url");
 }
 
 function tokenState(session) {
   session.finished = session.cursor >= DRAFT_SEQUENCE.length;
+  session.coachIntent = normalizeCoachIntent(session.coachIntent);
   session.gameMasterSide = session.mode === "gamemaster"
     ? session.userSide === "blue" ? "red" : "blue"
     : null;
@@ -65,7 +104,7 @@ function tokenState(session) {
 }
 
 function validateTokenState(state, championCatalog) {
-  if (![1, SESSION_VERSION].includes(state?.version) || typeof state.id !== "string"
+  if (![1, 2, SESSION_VERSION].includes(state?.version) || typeof state.id !== "string"
     || !["blue", "red"].includes(state.userSide) || !Array.isArray(state.actions)
     || state.actions.length > DRAFT_SEQUENCE.length) {
     throw sessionError("Draft session is invalid or expired.");
@@ -99,6 +138,7 @@ function validateTokenState(state, championCatalog) {
     mode: state.version === 1 ? "gamemaster" : normalizedMode(state.mode),
     actions: state.actions,
     cursor: state.actions.length,
+    coachIntent: normalizeCoachIntent(state.coachIntent),
   });
 }
 
@@ -240,6 +280,7 @@ export function createSimulatorSession(options = {}) {
     id: randomUUID(),
     userSide,
     mode,
+    coachIntent: normalizeCoachIntent(options.coachIntent),
     actions: [],
     cursor: 0,
   });
@@ -263,8 +304,17 @@ function applyRoleChange(session, action, championCatalog) {
 export function applySimulatorAction(session, action = {}, options = {}) {
   const championCatalog = options.championCatalog ?? defaultChampionCatalog;
   const itemCatalog = options.itemCatalog ?? {};
+  const hasIntentUpdate = Object.hasOwn(action, "coachIntent");
+  const updatedIntent = hasIntentUpdate
+    ? normalizeCoachIntent(action.coachIntent, session.coachIntent)
+    : normalizeCoachIntent(session.coachIntent);
+  if (action.actionType === "intent") {
+    session.coachIntent = updatedIntent;
+    return resolveGameMasterTurns(session, championCatalog, itemCatalog);
+  }
   if (action.actionType === "role") {
     applyRoleChange(session, action, championCatalog);
+    session.coachIntent = updatedIntent;
     return resolveGameMasterTurns(session, championCatalog, itemCatalog);
   }
 
@@ -293,6 +343,7 @@ export function applySimulatorAction(session, action = {}, options = {}) {
     }
   }
 
+  session.coachIntent = updatedIntent;
   recordAction(session, step, champion, role);
   return resolveGameMasterTurns(session, championCatalog, itemCatalog);
 }
@@ -323,6 +374,7 @@ export function toPublicSimulatorSession(session, championCatalog = defaultChamp
     sequence: DRAFT_SEQUENCE,
     userSide: current.userSide,
     mode: current.mode,
+    coachIntent: { ...current.coachIntent },
     modeLabel: current.mode === "manual" ? "Manual Draftpick" : "GameMaster",
     partnerLabel: current.mode === "manual" ? "Manual Draftpick" : "GameMaster",
     gameMasterSide: current.gameMasterSide,

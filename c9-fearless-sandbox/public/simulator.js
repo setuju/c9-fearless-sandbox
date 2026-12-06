@@ -2,6 +2,9 @@ const roles = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
 const elements = {
   playBlue: document.querySelector("#play-blue"),
   playRed: document.querySelector("#play-red"),
+  intentEscort: document.querySelector("#intent-escort"),
+  intentLane: document.querySelector("#intent-lane"),
+  intentPlaystyle: document.querySelector("#intent-playstyle"),
   gameMasterMode: document.querySelector("#mode-gamemaster"),
   manualMode: document.querySelector("#mode-manual"),
   startDraft: document.querySelector("#start-draft"),
@@ -13,6 +16,13 @@ const elements = {
   turnTitle: document.querySelector("#turn-title"),
   turnDescription: document.querySelector("#turn-description"),
   progress: document.querySelector("#draft-progress"),
+  liveProjection: document.querySelector("#live-projection"),
+  liveDraftBar: document.querySelector("#live-draft-bar"),
+  liveDraftPercent: document.querySelector("#live-draft-pct"),
+  liveItemPercent: document.querySelector("#live-item-pct"),
+  liveGankPercent: document.querySelector("#live-gank-pct"),
+  liveIntentScore: document.querySelector("#live-intent-score"),
+  liveConflict: document.querySelector("#live-conflict"),
   blueSideLabel: document.querySelector("#blue-side-label"),
   redSideLabel: document.querySelector("#red-side-label"),
   blueBanCount: document.querySelector("#blue-ban-count"),
@@ -62,6 +72,11 @@ const elements = {
   escortItemContext: document.querySelector("#escort-item-context"),
   escortSource: document.querySelector("#escort-source"),
   escortStateBoundary: document.querySelector("#escort-state-boundary"),
+  intentAlignmentScore: document.querySelector("#intent-alignment-score"),
+  intentAlignmentSource: document.querySelector("#intent-alignment-source"),
+  intentAlignmentBreakdown: document.querySelector("#intent-alignment-breakdown"),
+  intentAlignmentConflicts: document.querySelector("#intent-alignment-conflicts"),
+  intentAlignmentNotes: document.querySelector("#intent-alignment-notes"),
   summaryStatus: document.querySelector("#draft-summary-status"),
   itemDrawer: document.querySelector("#item-drawer"),
   itemDetailClose: document.querySelector("#item-detail-close"),
@@ -80,8 +95,10 @@ const elements = {
 let championCatalog = {};
 let itemCatalog = {};
 let session = null;
+let livePreview = null;
 let selectedSide = "blue";
 let selectedMode = "gamemaster";
+let selectedCoachIntent = { preferredEscort: "Auto", priorityLane: "Auto", playstyle: "Auto" };
 let selectedRole = "ALL";
 let previewName = null;
 let busy = false;
@@ -165,6 +182,9 @@ function setBusy(isBusy) {
   document.querySelectorAll("#champion-grid button, .role-swap-select").forEach((control) => {
     control.disabled = isBusy;
   });
+  document.querySelectorAll(".intent-select").forEach((control) => {
+    control.disabled = isBusy;
+  });
 }
 
 async function loadCatalogs() {
@@ -193,7 +213,7 @@ async function startDraft() {
   try {
     const started = await request("/api/simulator/sessions", {
       method: "POST",
-      body: JSON.stringify({ userSide: selectedSide, mode: selectedMode }),
+      body: JSON.stringify({ userSide: selectedSide, mode: selectedMode, coachIntent: selectedCoachIntent }),
     });
     if (started.mode === "gamemaster" && started.actions?.length) {
       elements.turnTitle.textContent = "GameMaster is drafting…";
@@ -202,13 +222,90 @@ async function startDraft() {
       elements.turnMarker.classList.remove("is-thinking");
     }
     session = started;
+    livePreview = null;
+    selectedCoachIntent = { ...started.coachIntent };
     render();
+    await refreshLiveProjection();
   } catch (error) {
     showError(error.message);
   } finally {
     setBusy(false);
     render();
   }
+}
+
+async function updateCoachIntent() {
+  selectedCoachIntent = {
+    preferredEscort: elements.intentEscort.value,
+    priorityLane: elements.intentLane.value,
+    playstyle: elements.intentPlaystyle.value,
+  };
+  if (!session) return;
+  hideError();
+  setBusy(true);
+  try {
+    session = await request("/api/simulator/intent", {
+      method: "POST",
+      body: JSON.stringify({ sessionId: session.sessionId, coachIntent: selectedCoachIntent }),
+    });
+    livePreview = null;
+    render();
+    await refreshLiveProjection();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function refreshLiveProjection() {
+  if (!session || session.finished) {
+    livePreview = null;
+    renderLiveProjection();
+    return;
+  }
+  try {
+    livePreview = await request("/api/simulator/preview", {
+      method: "POST",
+      body: JSON.stringify({ sessionId: session.sessionId }),
+    });
+    renderLiveProjection();
+  } catch (error) {
+    livePreview = null;
+    elements.liveProjection.hidden = false;
+    elements.liveDraftPercent.textContent = "—";
+    elements.liveDraftBar.style.width = "0%";
+    elements.liveConflict.textContent = `Live projection unavailable: ${error.message}`;
+    elements.liveConflict.hidden = false;
+  }
+}
+
+function renderLiveProjection() {
+  elements.liveProjection.hidden = !session || session.finished;
+  if (elements.liveProjection.hidden) return;
+  const projection = livePreview?.liveProjection;
+  if (!projection) {
+    elements.liveDraftPercent.textContent = "—";
+    elements.liveDraftBar.style.width = "0%";
+    elements.liveItemPercent.textContent = "Not enough draft picks";
+    elements.liveGankPercent.textContent = "Not enough draft picks";
+    elements.liveIntentScore.textContent = "—";
+    elements.liveConflict.hidden = true;
+    return;
+  }
+  const draftPct = Math.max(0, Math.min(100, Number(projection.draftWinPct)));
+  elements.liveDraftPercent.textContent = `${draftPct.toFixed(1)}%`;
+  elements.liveDraftBar.style.width = `${draftPct}%`;
+  elements.liveItemPercent.textContent = projection.fullItemWinPct === null
+    ? "Not enough draft picks" : `${projection.fullItemWinPct}%`;
+  elements.liveGankPercent.textContent = projection.gankingWinPct === null
+    ? "Not enough draft picks" : `${projection.gankingWinPct}%`;
+  elements.liveIntentScore.textContent = livePreview.intentPreview
+    ? `${livePreview.intentPreview.score}/100 · heuristic`
+    : "Not set";
+  const conflict = livePreview.intentPreview?.nearestConflict;
+  elements.liveConflict.textContent = conflict ?? "";
+  elements.liveConflict.hidden = !conflict;
 }
 
 async function submitAction(actionType, championName, role = null, side = null) {
@@ -233,7 +330,9 @@ async function submitAction(actionType, championName, role = null, side = null) 
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
     session = updated;
+    livePreview = null;
     render();
+    await refreshLiveProjection();
   } catch (error) {
     showError(error.message);
     render();
@@ -622,6 +721,21 @@ function renderPostDraftAnalysis() {
   elements.escortItemContext.textContent = corner.gameplayEscort.itemContext;
   elements.escortSource.textContent = `${corner.gameplayEscort.source === "empirical" ? "Empirical GRID telemetry" : "Heuristic draft-only fallback"}${Number.isFinite(corner.gameplayEscort.sampleSize) ? ` · sample n=${corner.gameplayEscort.sampleSize}` : ""}${corner.gameplayEscort.fallbackReason ? ` · ${corner.gameplayEscort.fallbackReason.replaceAll("_", " ")}` : ""}`;
   elements.escortStateBoundary.textContent = corner.gameplayEscort.stateBoundary;
+  const alignment = analysis.intentAlignment ?? corner.intentAlignment;
+  elements.intentAlignmentScore.textContent = `${Math.round(alignment?.score ?? 100)} / 100`;
+  elements.intentAlignmentSource.textContent = `Source: ${alignment?.source === "empirical" ? "Empirical" : "Heuristic"}`;
+  const breakdown = alignment?.breakdown ?? {};
+  const descriptions = [
+    ["Escort", breakdown.escort],
+    ["Priority lane", breakdown.priorityLane],
+    ["Playstyle", breakdown.playstyle],
+  ].filter(([, value]) => value).map(([label, value]) => (
+    `${label}: ${value.note} · ${value.supported ? "supported" : "conflict"} · ${Math.round(value.contribution ?? 0)}% contribution`
+  ));
+  renderTextList(elements.intentAlignmentBreakdown, descriptions);
+  const conflicts = alignment?.conflicts?.map((conflict) => conflict.message) ?? [];
+  renderTextList(elements.intentAlignmentConflicts, conflicts.length ? conflicts : ["No intent conflicts detected."]);
+  elements.intentAlignmentNotes.textContent = alignment?.notes?.join(" ") ?? "Alignment is a heuristic planning aid.";
 }
 
 function render() {
@@ -642,6 +756,7 @@ function render() {
   if (session?.finished) elements.summaryStatus.textContent = "Copy draft summary is ready.";
   renderPostDraftAnalysis();
   renderMatchupBar();
+  renderLiveProjection();
 }
 
 function buildDraftSummary() {
@@ -775,6 +890,9 @@ function closeItemDrawer() {
 
 elements.playBlue.addEventListener("click", () => setSelectedSide("blue"));
 elements.playRed.addEventListener("click", () => setSelectedSide("red"));
+for (const control of [elements.intentEscort, elements.intentLane, elements.intentPlaystyle]) {
+  control.addEventListener("change", updateCoachIntent);
+}
 elements.gameMasterMode.addEventListener("click", () => setSelectedMode("gamemaster"));
 elements.manualMode.addEventListener("click", () => setSelectedMode("manual"));
 elements.startDraft.addEventListener("click", startDraft);

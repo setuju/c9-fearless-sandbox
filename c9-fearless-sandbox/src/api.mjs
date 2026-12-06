@@ -6,6 +6,7 @@ import { buildTeamItems } from "./teamItems.mjs";
 import { recommendItemsForChampion } from "./itemRecommender.mjs";
 import { scoreCounterCandidate } from "./counterEngine.mjs";
 import { getSimulatorPickProfiles, ROLES } from "./draftEngine.mjs";
+import { projectPartialDraft } from "./draftAnalytics.mjs";
 import { getGridHistoryStatus, listGridGames, reconstructGridGame } from "./gridHistory.mjs";
 import {
   applySimulatorAction,
@@ -64,12 +65,43 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       const session = createSimulatorSession({
         userSide: body?.userSide,
         mode: body?.mode,
+        coachIntent: body?.coachIntent,
         championCatalog: simulatorCatalog,
         itemCatalog: itemData.items,
       });
       return {
         status: 201,
         payload: toPublicSimulatorSession(session, simulatorCatalog, itemData.items),
+      };
+    }
+
+    if (pathname === "/api/simulator/intent") {
+      if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
+      const itemData = await getItemData();
+      const session = restoreSimulatorSession(body?.sessionId, simulatorCatalog);
+      const updated = applySimulatorAction(session, {
+        actionType: "intent",
+        coachIntent: body?.coachIntent,
+      }, {
+        championCatalog: simulatorCatalog,
+        itemCatalog: itemData.items,
+      });
+      return {
+        status: 200,
+        payload: toPublicSimulatorSession(updated, simulatorCatalog, itemData.items),
+      };
+    }
+
+    if (pathname === "/api/simulator/preview") {
+      if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
+      if (typeof body?.sessionId !== "string" || !body.sessionId) {
+        return { status: 400, payload: { error: "session not found" } };
+      }
+      const session = restoreSimulatorSession(body.sessionId, simulatorCatalog);
+      const itemData = await getItemData();
+      return {
+        status: 200,
+        payload: projectPartialDraft(session, simulatorCatalog, itemData.items),
       };
     }
 
