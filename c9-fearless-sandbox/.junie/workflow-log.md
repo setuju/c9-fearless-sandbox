@@ -103,3 +103,33 @@ These five entries record the five implementation workstreams requested in the s
 **Test result:** `npm test` passed 123/123, `npm run test:vercel` passed 63/63, syntax and whitespace checks passed, and local simulator/history endpoints returned HTTP 200.
 
 **Decision:** Accepted. No GRID dataset files, caches, or extracts were added; workflow evidence is explicitly segmented by requested workstream rather than represented as five separate agent sessions.
+
+## 2026-12-06T17:00:00 — Junie · Timeline event enrichment (single task workstream)
+
+**Prompt:** “Add these fields to the returned object” for `championKey` and `coachCue`, including the specified Data Dragon aliases and deterministic event-kind messages.
+
+**Diff summary:** Added Data Dragon key normalization for player/draft champions and plain-text coaching cues for draft, combat, objective, structure, item, level, ability, and result events; existing timeline fields and shapes remain intact.
+
+**Test result:** `node --test tests/gridHistory.test.mjs tests/historyUI.test.mjs` passed 21/21, including apostrophe aliases and the close-range kill cue.
+
+**Decision:** Accepted. The existing feed parser, streaming path, and event normalization outputs were preserved additively.
+
+## 2026-12-06T17:00:00 — Junie · Infographic timeline renderer (single task workstream)
+
+**Prompt:** “Replace the entire `timeline.map(...)` block with a card-based renderer” with champion art, readable stats, item icons/placeholders, minimap markers, and a coach cue.
+
+**Diff summary:** Added `public/history-timeline.mjs` and connected `history.js` to render semantic cards with sanitized splash keys, drawer callbacks, item-name fallbacks, null-safe stats, and a coordinate-clamped minimap; changed the timeline container to a `<div>`.
+
+**Test result:** UI renderer tests cover card structure, art, item grids/drawer callbacks, missing data, boundaries, and large inventories; the focused combined run passed 21/21.
+
+**Decision:** Accepted. Unknown item UUIDs are never displayed, and missing telemetry does not generate placeholder measurements.
+
+## 2026-12-06T17:00:00 — Junie · Theme and integration verification (single task workstream)
+
+**Prompt:** “Cloud9 Blue is the accent. `#00AEEF`” and “Minimum font size: 13px for any data the coach reads,” with tests for card styling and no raw JSON output.
+
+**Diff summary:** Replaced the lime accent with Cloud9 Blue, removed the tiny raw timeline rules, added responsive readable card styles, and exposed the new module through local static routing.
+
+**Test result:** `npm test` passed 141/141 and `npm run test:vercel` passed 66/66; the ephemeral local HTTP smoke returned 200 for `/history`, `/history-timeline.mjs`, and `/styles.css`.
+
+**Decision:** Accepted. The supplied reference HTML path was absent, so the layout follows the card specifications in the prompt rather than claiming a pixel-matched reference reproduction.
