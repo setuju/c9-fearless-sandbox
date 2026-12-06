@@ -143,3 +143,23 @@ These five entries record the five implementation workstreams requested in the s
 **Test result:** Focused GRID/UI checks passed 21/21; `npm test` passed 141/141 and `npm run test:vercel` passed 66/66. Headless Chrome on CDP port 9223 verified a 1.778 card ratio, loaded splash, reference fonts, dense-item label containment, and 922 rendered timeline cards; screenshots were saved under `/tmp/junie-session-261204-105253-9f0u/` after comparing the app and canonical reference side by side. Port 4173 was unavailable, so the local app was checked on 4174.
 
 **Decision:** Accepted. The inspected event carried 21 inventory entries versus the reference example's 18, so all entries remain visible in a compact fourth row; KDA and an HP fraction remain omitted because those fields are absent from the normalized event data.
+
+## 2026-12-07T00:34 — Junie · Step 27 CDP verification continuation
+
+**Prompt:** “Continue Step 27 on session-261204-105253-9f0u against http://127.0.0.1:9223”; dynamically select the history page from `/json/list`, wait for `#grid-game-select` options, choose Karmine Corp, capture `history-event-final.png`, and compare with the supplied infographic reference.
+
+**Diff summary:** No application, stylesheet, or test changes were made. Started the local app on port 4173, selected a page target by URL, waited for 1,697 game options, and selected a Karmine Corp vs G2 Esports game; the replay produced 922 timeline cards and the inspected item card reported a 16:9 ratio. The first screenshot crop captured the profile area rather than the event card; subsequent `Runtime.evaluate` and `Page.captureScreenshot` requests timed out on both the original and a fresh page target, so the requested screenshot path is not a valid event-card capture and no completed side-by-side comparison is claimed.
+
+**Test result:** `npm test` passed 141/141; `npm run test:vercel` passed 66/66; `node --check public/history-timeline.mjs` and `git diff --check` passed. Local `/history`, `/api/grid/status`, and `/api/grid/games` responded successfully.
+
+**Decision:** Blocked pending a responsive CDP page target. Preserved the existing committed visual implementation and did not commit this continuation or unrelated changes.
+
+## 2026-12-07T02:58:01+07:00 — Junie · Deterministic Step 27 verification
+
+**Prompt:** “Resolve CDP Screenshot Timeout & Continue Visual Verification Pipeline”; add a single-command `verify:step27` flow that captures a history event card, persists a DOM snapshot, and reports the requested visual oracles with safe retry/fallback behavior.
+
+**Diff summary:** Added `scripts/verify-step27.mjs`, an npm script, and an artifacts ignore rule. The verifier launches isolated headless Chromium with a 30-second CDP timeout, loads a real Karmine Corp–G2 replay from the local API, renders a focused real close-range event through the history client, captures the card, and saves structured DOM/oracle reports. Screenshot clipping now accounts for document scroll offsets; outputs are ignored to keep replay-derived artifacts local.
+
+**Test result:** `npm run verify:step27` exited 0 and printed `STEP 27 PASSED`; the PNG is 363,035 bytes and the DOM snapshot is 27,921 bytes. Aspect ratio, splash, item icons, minimap marker, cue, and capture-window console checks passed; the font check is explicitly partial because Cinzel did not load within five seconds (JetBrains Mono did). `npm test` passed 141/141, `npm run test:vercel` passed 66/66, and syntax/diff checks passed.
+
+**Decision:** Accepted. The previous screenshot hang was not reproduced in the isolated browser; the fresh browser and single-card rendering avoid the overloaded 922-card capture path. The earlier wrong crop was traced to using viewport-relative card coordinates as document-space screenshot coordinates, and corrected with the page scroll offset. Compared the saved card against the supplied infographic; remaining data-driven differences are the absent HP/KDA fields and two item-name placeholders, with no broken item images.
