@@ -8,3 +8,5 @@ dist/
 *.duckdb
 grid-starter/
 # keep .idea, .junie, .air intentionally
+lol_match_event_infographic_generator.html
+c9-fearless-sandbox/.vercel/
