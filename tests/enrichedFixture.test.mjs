@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 const fixturePath = new URL("../src/fixture-multi.json", import.meta.url);
-const builderPath = new URL("../../scripts/build-multi-series-fixture.ts", import.meta.url);
+const builderPath = new URL("../scripts/build-multi-series-fixture.ts", import.meta.url);
 const fixtureText = readFileSync(fixturePath, "utf8");
 const fixture = JSON.parse(fixtureText);
 

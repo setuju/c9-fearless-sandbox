@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { scoreForecastDetailed, loadChampionRoles } from "../src/scoring.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROLES_PATH = join(__dirname, "..", "..", "data", "champion-roles.json");
+const ROLES_PATH = join(__dirname, "..", "data", "champion-roles.json");
 
 let championRoles;
 

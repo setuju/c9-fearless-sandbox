@@ -1,27 +1,23 @@
 {
   "name": "c9-fearless-sandbox",
   "version": "0.1.0",
-  "description": "Coach Stress-Test Sandbox for Fearless Draft — Cloud9 x JetBrains Hackathon 2026",
+  "description": "Fearless Draft coaching platform with GRID replay, empirical win rates, and deterministic CDP verification — Cloud9 × JetBrains Hackathon 2026",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "cd c9-fearless-sandbox && node server.mjs",
-    "start": "cd c9-fearless-sandbox && node server.mjs",
-    "test": "cd c9-fearless-sandbox && npm test",
-    "test:vercel": "cd c9-fearless-sandbox && npm run test:vercel",
-    "test:fixture": "vitest run tests/multi-series-fixture.test.ts",
-    "build:fixture": "cd c9-fearless-sandbox && npm run build:fixture"
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:vercel": "node --test tests/vercel.test.mjs",
+    "test:fixture": "node --import tsx --test tests/multi-series-fixture.test.ts",
+    "build:fixture": "tsx scripts/build-multi-series-fixture.ts",
+    "verify:step27": "node scripts/verify-step27.mjs"
   },
-  "dependencies": {},
   "devDependencies": {
     "@types/node": "^22.10.0",
     "fzstd": "^0.1.1",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true,
-    "esbuild@0.21.5": true
   }
 }
