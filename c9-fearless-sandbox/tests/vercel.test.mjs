@@ -78,6 +78,7 @@ test("catch-all enforces methods, JSON parsing and the request body limit", asyn
     "/api/sessions",
     "/api/forecast",
     "/api/simulator/sessions",
+    "/api/simulator/intent",
     "/api/simulator/action",
     "/api/simulator/ai-turn",
     "/api/simulator/gamemaster-turn",
@@ -328,12 +329,28 @@ test("Vercel simulator routes build a freeform draft and reject an already-banne
     assert.equal(Object.keys(championPayload.champions).length, SIMULATOR_PICK_POOL.length);
     assert.ok(championPayload.champions.Ahri.squareIconUrl.includes("/img/champion/Ahri.png"));
 
-    const startResponse = await callApi(post("https://example.test/api/simulator/sessions", { userSide: "blue" }));
+    const startResponse = await callApi(post("https://example.test/api/simulator/sessions", {
+      userSide: "blue",
+      coachIntent: { playstyle: "early" },
+    }));
     assert.equal(startResponse.status, 201);
     let session = await startResponse.json();
     assert.equal(session.cursor, 0);
     assert.equal(session.turn.action, "ban");
     assert.equal(session.turn.side, "blue");
+    assert.deepEqual(session.coachIntent, {
+      preferredEscort: "Auto",
+      priorityLane: "Auto",
+      playstyle: "early",
+    });
+    const emptyPreviewResponse = await callApi(post("https://example.test/api/simulator/preview", {
+      sessionId: session.sessionId,
+    }));
+    assert.equal(emptyPreviewResponse.status, 200);
+    const emptyPreview = await emptyPreviewResponse.json();
+    assert.equal(emptyPreview.actionsRecorded, 0);
+    assert.equal(emptyPreview.liveProjection.draftWinPct, 50);
+    assert.equal(Number.isFinite(emptyPreview.intentPreview.score), true);
 
     const banResponse = await callApi(post("https://example.test/api/simulator/action", {
       sessionId: session.sessionId,
@@ -345,6 +362,23 @@ test("Vercel simulator routes build a freeform draft and reject an already-banne
     assert.equal(session.cursor, 2);
     assert.equal(session.blueBans[0].champion, "Ahri");
     assert.equal(session.redBans.length, 1);
+    const partialPreviewResponse = await callApi(post("https://example.test/api/simulator/preview", {
+      sessionId: session.sessionId,
+    }));
+    assert.equal(partialPreviewResponse.status, 200);
+    assert.equal((await partialPreviewResponse.json()).actionsRecorded, 2);
+
+    const intentResponse = await callApi(post("https://example.test/api/simulator/intent", {
+      sessionId: session.sessionId,
+      coachIntent: { preferredEscort: "MidFirst" },
+    }));
+    assert.equal(intentResponse.status, 200);
+    session = await intentResponse.json();
+    assert.deepEqual(session.coachIntent, {
+      preferredEscort: "MidFirst",
+      priorityLane: "Auto",
+      playstyle: "early",
+    });
 
     const duplicateBan = await callApi(post("https://example.test/api/simulator/action", {
       sessionId: session.sessionId,

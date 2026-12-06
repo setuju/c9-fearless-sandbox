@@ -176,7 +176,7 @@ test("Manual Draftpick mode rejects duplicate champions and duplicate role assig
   );
 });
 
-test("post-draft analysis is absent until completion and deterministic when complete", () => {
+test("post-draft percentages are finite and within [0, 100], absent before completion, and deterministic", () => {
   let session = createSimulatorSession({ userSide: "blue", mode: "manual", championCatalog });
   assert.deepEqual(buildPostDraftAnalysis(session, championCatalog, {}), { finished: false });
   while (!session.finished) {

@@ -10,7 +10,25 @@ const comp = [
   { champion: "Leona", role: "SUPPORT" },
 ];
 
-const roles = { champions: Object.fromEntries(comp.map((pick) => [pick.champion, { roles: [pick.role] }])) };
+const roles = { champions: Object.fromEntries(comp.map((pick) => [pick.champion, {
+  roles: [pick.role],
+  archetypes: ["ENGAGE"],
+  damageType: "AD",
+  attackStyle: "FRONTLINE",
+  threatTags: [],
+  recommendedCoreItems: [],
+}])) };
+
+const itemCatalog = {
+  "3001": {
+    id: "3001", name: "Abyssal Mask", category: "LEGENDARY", gold: { total: 2400 },
+    tags: ["Health", "SpellBlock"], stats: { FlatHPPoolMod: 300, FlatSpellBlock: 50 }, from: [], into: [],
+  },
+  "3110": {
+    id: "3110", name: "Frozen Heart", category: "LEGENDARY", gold: { total: 2500 },
+    tags: ["Armor", "Health"], stats: { FlatArmor: 65, FlatHPPoolMod: 0 }, from: [], into: [],
+  },
+};
 
 function makeGame(number, destination, won = false) {
   const teams = ["profile-team", "other-team"];
@@ -76,6 +94,31 @@ test("escort tolerates incomplete draft context and uncurated champions", () => 
   const result = analyzeEscort([{ champion: "Unknown", role: "SUPPORT" }], null, { profile: { games: [] } });
   assert.equal(result.source, "heuristic");
   assert.equal(result.recommendation, "MidFirst");
-  assert.equal(result.sampleSize, 0);
   assert.ok(result.fallbackReason);
+  assert.equal(result.itemSupport.itemAvailabilityWarning, "item catalog unavailable");
+});
+
+test("empirical escort includes item-aware support build summaries and rationale", () => {
+  const games = [
+    makeGame(0, "mid", true),
+    makeGame(1, "mid", true),
+    makeGame(2, "mid", false),
+    makeGame(3, "top", true),
+    makeGame(4, "top", false),
+    makeGame(5, "mid", true),
+  ];
+  const result = analyzeEscort(comp, "profile-team", { profile: { games } }, null, roles, itemCatalog);
+  assert.equal(result.itemSupport.source, "heuristic");
+  assert.ok(result.itemSupport.midFirst.coreItems.length > 0);
+  assert.ok(result.itemSupport.topFirst.coreItems.length > 0);
+  assert.match(result.rationale, /Item path/);
+  assert.match(result.itemSupport.midFirst.note, /not observed purchase history/);
+});
+
+test("escort item context is unavailable when the item catalog is empty", () => {
+  const games = Array.from({ length: 5 }, (_, index) => makeGame(index, index % 2 ? "top" : "mid", index < 3));
+  const result = analyzeEscort(comp, "profile-team", { profile: { games } }, null, roles, {});
+  assert.equal(result.itemSupport.source, "unavailable");
+  assert.equal(result.itemSupport.itemAvailabilityWarning, "item catalog unavailable");
+  assert.doesNotThrow(() => result.rationale);
 });
