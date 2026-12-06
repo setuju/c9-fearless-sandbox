@@ -1,3 +1,5 @@
+import { renderEventCard as buildEventCard } from "./history-timeline.mjs";
+
 const elements = {
   setup: document.querySelector("#setup-view"),
   play: document.querySelector("#play-view"),
@@ -386,6 +388,17 @@ function renderWinCauses(data) {
 
 window.C9HistoryAnalysis = Object.freeze({ renderMistakeAnalysis, renderWinCauses, renderWhatIf, renderEscort });
 
+function renderEventCard(event) {
+  return buildEventCard(event, {
+    document,
+    itemCatalog,
+    normalizeItemName: normalizeChampionName,
+    renderChampionIcon,
+    openChampionDetails,
+    openItemDetails,
+  });
+}
+
 function renderGridReplay(payload) {
   const { game, analysis, timeline, stream } = payload;
   lastGridAnalysis = analysis.mistakeAnalysis ?? null;
@@ -416,39 +429,7 @@ function renderGridReplay(payload) {
     elements.gridTeamReviews.append(card);
   }
   elements.gridStreamStats.textContent = `${stream.envelopesRead} envelopes · ${stream.relevantEvents} events · ${analysis.situationalGuidance.length} coaching cues · max line ${Math.round(stream.maxLineCharacters / 1024)} KiB`;
-  elements.gridEventTimeline.replaceChildren(...timeline.map((event) => {
-    const item = document.createElement("li");
-    item.className = `grid-timeline-event is-${event.kind}`;
-    const heading = document.createElement("div");
-    heading.className = "grid-timeline-event-heading";
-    const sequence = document.createElement("span");
-    sequence.textContent = `#${event.sequenceNumber}${event.draftSlot ? ` · draft ${event.draftSlot}` : ""}`;
-    const when = document.createElement("time");
-    when.textContent = event.occurredAt || "timestamp unavailable";
-    heading.append(sequence, when);
-    const label = document.createElement("p");
-    label.textContent = `${event.side ? `${event.side.toLocaleUpperCase("en-US")} · ` : ""}${event.role ? `${event.role} · ` : ""}${event.label}`;
-    const details = document.createElement("p");
-    const stats = Object.entries(event.stats ?? {}).map(([key, value]) => (
-      `${key}: ${Array.isArray(value) || (value && typeof value === "object") ? JSON.stringify(value) : value}`
-    ));
-    details.textContent = [event.player, event.character, event.item?.id ? `item ${event.item.id}` : null, ...stats]
-      .filter(Boolean).join(" · ");
-    item.append(heading, label);
-    if (details.textContent) item.append(details);
-    if (event.assistants?.length) {
-      const assists = document.createElement("p");
-      assists.textContent = `Assistants: ${event.assistants.join(", ")}`;
-      item.append(assists);
-    }
-    for (const cue of event.coachingCues ?? []) {
-      const guidance = document.createElement("p");
-      guidance.className = "grid-event-guidance";
-      guidance.textContent = `Coach cue · ${cue}`;
-      item.append(guidance);
-    }
-    return item;
-  }));
+  elements.gridEventTimeline.replaceChildren(...timeline.map(renderEventCard));
   elements.gridTimelineEmpty.hidden = timeline.length > 0;
 }
 

@@ -9,6 +9,7 @@ const staticFiles = new Map([
   ["/", ["simulator.html", "text/html; charset=utf-8"]],
   ["/history", ["history.html", "text/html; charset=utf-8"]],
   ["/history.js", ["history.js", "text/javascript; charset=utf-8"]],
+  ["/history-timeline.mjs", ["history-timeline.mjs", "text/javascript; charset=utf-8"]],
   ["/simulator.js", ["simulator.js", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
 ]);
