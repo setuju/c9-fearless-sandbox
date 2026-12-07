@@ -278,12 +278,33 @@ function safeStats(game = {}) {
 }
 
 function clockToSeconds(clock) {
+  if (clock && typeof clock === "object") {
+    const seconds = Number(clock.currentSeconds);
+    return Number.isFinite(seconds) && seconds >= 0 ? Math.round(seconds) : null;
+  }
   if (typeof clock !== "string") return null;
   const parts = clock.match(/^(\d{1,3}):(\d{2})(?::(\d{2}))?$/);
   if (!parts) return null;
   return parts[3] === undefined
     ? Number(parts[1]) * 60 + Number(parts[2])
     : Number(parts[1]) * 3600 + Number(parts[2]) * 60 + Number(parts[3]);
+}
+
+function fullStateTeamGoldSnapshot(game) {
+  const timeSec = clockToSeconds(game?.clock ?? game?.game?.clock);
+  if (timeSec === null) return null;
+  const teams = Array.isArray(game?.teams) ? game.teams : [];
+  const totals = { blue: null, red: null };
+  for (const side of ["blue", "red"]) {
+    const matches = teams.filter((team) => String(team?.side ?? "").toLocaleLowerCase("en-US") === side);
+    if (matches.length !== 1) return null;
+    const rawGold = matches[0].totalMoneyEarned;
+    if (rawGold === null || rawGold === undefined || rawGold === "") return null;
+    const gold = Number(rawGold);
+    if (!Number.isFinite(gold) || gold < 0) return null;
+    totals[side] = gold;
+  }
+  return { timeSec, blueGold: totals.blue, redGold: totals.red };
 }
 
 function eventPosition(state) {
@@ -788,6 +809,7 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   child.stderr.on("data", (chunk) => { stderr = `${stderr}${chunk}`.slice(-8192); });
   const streamStats = { uncompressedBytes: 0, maxBufferedCharacters: 0, maxLineCharacters: 0, envelopesRead: 0 };
   const timeline = [];
+  const goldSnapshotsByTime = new Map();
   let selectedGameState = null;
   let selectedGameSnapshotAvailable = false;
   const playerStates = new Map();
@@ -816,6 +838,8 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
             selectedGameState = clone(fullGame);
             selectedGameSnapshotAvailable = true;
             mergeGamePlayers(playerStates, selectedGameState);
+            const goldSnapshot = fullStateTeamGoldSnapshot(selectedGameState);
+            if (goldSnapshot) goldSnapshotsByTime.set(goldSnapshot.timeSec, goldSnapshot);
           }
         } else if (event.seriesStateDelta) {
           for (const changedGame of event.seriesStateDelta.games ?? []) {
@@ -916,6 +940,8 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
     rosterAvailable: roster.available,
     dataAvailability: mistakeAnalysis.dataAvailability,
     roleMetadataLimit: "GRID roster metadata contains no lane field; roles are inferred only when the curated champion map has exactly one role. Flex/ambiguous picks remain unassigned.",
+    goldSnapshots: [...goldSnapshotsByTime.values()].sort((left, right) => left.timeSec - right.timeSec),
+    goldSnapshotSource: "GRID full-state cumulative team gold",
     timeline,
     analysis: review,
     stream: {
@@ -927,7 +953,7 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
       maxJsonlLineCharacters: MAX_JSONL_LINE_CHARACTERS,
       partialStateMerged: selectedGameState !== null,
       fullSnapshotAvailable: selectedGameSnapshotAvailable,
-      memoryNote: "Decompression is streamed with a 32 Mi-character JSONL line cap; retained state is limited to this game's timeline and current game snapshot.",
+      memoryNote: "Decompression is streamed with a 32 Mi-character JSONL line cap; retained state is limited to this game's timeline, current game snapshot, and compact full-state team gold snapshots.",
     },
   };
 }

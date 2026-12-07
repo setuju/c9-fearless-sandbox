@@ -15,6 +15,14 @@
     "limitations": ["Synthetic sample data for UI demonstration only.", "No winner, verified outcome, or empirical rate is represented."],
     "situationalGuidance": []
   },
+  "goldSnapshots": [
+    { "timeSec": 0, "blueGold": 2500, "redGold": 2500 },
+    { "timeSec": 300, "blueGold": 8500, "redGold": 7700 },
+    { "timeSec": 480, "blueGold": 12400, "redGold": 10000 },
+    { "timeSec": 720, "blueGold": 16800, "redGold": 14200 },
+    { "timeSec": 900, "blueGold": 21000, "redGold": 19000 }
+  ],
+  "goldSnapshotSource": "Synthetic illustration only; not measured match data",
   "timeline": [
     { "sequenceNumber": 1, "occurredAt": "2025-03-01T00:00:01.000Z", "kind": "draft", "type": "team-picked-character", "label": "Pick: Aatrox", "side": "blue", "target": "Aatrox", "championKey": "Aatrox", "coachCue": "Synthetic sample event for UI demonstration." },
     { "sequenceNumber": 2, "occurredAt": "2025-03-01T00:00:02.000Z", "kind": "draft", "type": "team-banned-character", "label": "Ban: Ahri", "side": "red", "target": "Ahri", "championKey": "Ahri", "coachCue": "Synthetic sample event for UI demonstration." },
@@ -26,8 +34,8 @@
     { "sequenceNumber": 8, "occurredAt": "2025-03-01T00:05:00.000Z", "timeSec": 300, "kind": "item", "type": "player-purchased-item", "label": "Blue Player purchased item · Long Sword", "side": "blue", "player": "Blue Player", "character": "Aatrox", "stats": { "money": 350, "netWorth": 2200 }, "coachCue": "Synthetic sample event for UI demonstration." },
     { "sequenceNumber": 9, "occurredAt": "2025-03-01T00:06:00.000Z", "timeSec": 360, "kind": "combat", "type": "player-killed-player", "label": "Blue Player killed Red Player", "side": "blue", "player": "Blue Player", "character": "Aatrox", "stats": { "alive": true, "currentHealth": 720, "netWorth": 2500 }, "coachCue": "Synthetic sample event for UI demonstration." },
     { "sequenceNumber": 10, "occurredAt": "2025-03-01T00:08:00.000Z", "timeSec": 480, "kind": "objective", "type": "player-completed-slayDragon", "label": "Blue Player · slayDragon", "side": "blue", "player": "Blue Player", "character": "Sejuani", "coachCue": "Synthetic sample event for UI demonstration." },
-    { "sequenceNumber": 11, "occurredAt": "2025-03-01T00:10:00.000Z", "timeSec": 600, "kind": "structure", "type": "player-completed-destroyTower", "label": "Red Player · destroyTower", "side": "red", "player": "Red Player", "character": "Orianna", "coachCue": "Synthetic sample event for UI demonstration." },
-    { "sequenceNumber": 12, "occurredAt": "2025-03-01T00:12:00.000Z", "timeSec": 720, "kind": "ability", "type": "player-used-ability", "label": "Blue Player used an ability", "side": "blue", "player": "Blue Player", "character": "Aatrox", "coachCue": "Synthetic sample event for UI demonstration." },
+    { "sequenceNumber": 11, "occurredAt": "2025-03-01T00:10:00.000Z", "timeSec": 600, "kind": "objective", "type": "player-completed-slayRiftHerald", "label": "Red Player · slayRiftHerald", "side": "red", "player": "Red Player", "character": "Orianna", "coachCue": "Synthetic sample event for UI demonstration." },
+    { "sequenceNumber": 12, "occurredAt": "2025-03-01T00:12:00.000Z", "timeSec": 720, "kind": "objective", "type": "player-completed-slayVoidgrub", "label": "Blue Player · slayVoidgrub", "side": "blue", "player": "Blue Player", "character": "Aatrox", "coachCue": "Synthetic sample event for UI demonstration." },
     { "sequenceNumber": 13, "occurredAt": "2025-03-01T00:14:00.000Z", "timeSec": 840, "kind": "combat", "type": "player-multikilled-player", "label": "Red Player multikill Red Player", "side": "red", "player": "Red Player", "character": "Orianna", "coachCue": "Synthetic sample event for UI demonstration." },
     { "sequenceNumber": 14, "occurredAt": "2025-03-01T00:16:00.000Z", "timeSec": 960, "kind": "item", "type": "player-purchased-item", "label": "Red Player purchased item · Needlessly Large Rod", "side": "red", "player": "Red Player", "character": "Orianna", "stats": { "money": 1250, "netWorth": 5100 }, "coachCue": "Synthetic sample event for UI demonstration." },
     { "sequenceNumber": 15, "occurredAt": "2025-03-01T00:18:00.000Z", "timeSec": 1080, "kind": "objective", "type": "player-completed-slayBaron", "label": "Blue Player · slayBaron", "side": "blue", "player": "Blue Player", "character": "Sejuani", "coachCue": "Synthetic sample event for UI demonstration." },

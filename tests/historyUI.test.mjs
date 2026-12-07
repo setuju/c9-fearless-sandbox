@@ -265,6 +265,26 @@ test("replay page exposes accessible playback controls and a dismissible mistake
   assert.match(html, /option value="2"[^>]*>2x/);
 });
 
+test("replay summary renders responsive gold and objective SVG chart containers", async () => {
+  const [html, script, styles, server] = await Promise.all([
+    readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/replay.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../src/server.mjs", import.meta.url), "utf8"),
+  ]);
+  assert.ok(html.indexOf('id="replay-summary"') > html.indexOf('id="grid-event-timeline"'));
+  for (const id of ["replay-gold-chart", "replay-gold-empty", "replay-objective-chart", "replay-objective-empty"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /Match Summary &amp; Charts/);
+  assert.match(script, /from "\.\/replay-charts\.mjs"/);
+  assert.match(script, /Insufficient Data/);
+  assert.match(script, /Player net worth and position tracks are not substituted/);
+  assert.match(styles, /\.replay-chart-svg\s*\{[^}]*width:\s*100%/);
+  assert.match(styles, /\.replay-chart-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+  assert.match(server, /\["\/replay-charts\.mjs", \["replay-charts\.mjs", "text\/javascript; charset=utf-8"\]\]/);
+});
+
 test("replay upload and sample controls are separate from the scenario page", async () => {
   const [html, scenario] = await Promise.all([
     readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
@@ -351,6 +371,8 @@ test("sample replay is pre-parsed, synthetic, and explicitly outcome-unverified"
   const sample = JSON.parse(sampleText);
   assert.equal(sample.game.outcomeVerified, false);
   assert.equal(sample.timeline.length, 20);
+  assert.equal(sample.goldSnapshots.length, 5);
+  assert.match(sample.goldSnapshotSource, /synthetic/i);
   assert.deepEqual(sample.analysis.byTeam, []);
   assert.match(sample.analysis.limitations.join(" "), /synthetic|empirical rate/i);
   assert.match(server, /\["\/sample-replay\.json", \["sample-replay\.json", "application\/json; charset=utf-8"\]\]/);

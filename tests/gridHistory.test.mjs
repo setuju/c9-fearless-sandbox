@@ -152,6 +152,55 @@ test("partial GRID deltas preserve omitted fields and previously known entities"
   ]);
 });
 
+test("local replay only emits synchronized team gold from full GRID snapshots", async () => {
+  const snapshots = [
+    envelope(9, {
+      type: "team-picked-character",
+      includesFullState: true,
+      seriesState: { games: [{
+        id: validGameId,
+        sequenceNumber: 1,
+        clock: { currentSeconds: 360 },
+        teams: [
+          { side: "blue", totalMoneyEarned: 5100 },
+          { side: "red", totalMoneyEarned: 4700 },
+        ],
+      }] },
+    }),
+    envelope(10, {
+      type: "team-picked-character",
+      includesFullState: true,
+      seriesState: { games: [{
+        id: validGameId,
+        sequenceNumber: 1,
+        clock: { currentSeconds: 600 },
+        teams: [
+          { side: "blue", totalMoneyEarned: 9100 },
+          { side: "red", totalMoneyEarned: 8500 },
+        ],
+      }] },
+    }),
+    envelope(11, {
+      type: "team-picked-character",
+      includesFullState: true,
+      seriesState: { games: [{
+        id: validGameId,
+        sequenceNumber: 1,
+        clock: { currentSeconds: 720 },
+        teams: [{ side: "blue", totalMoneyEarned: 12000 }, { side: "red", totalMoneyEarned: null }],
+      }] },
+    }),
+  ];
+
+  await withGridFixture(snapshots, (payload) => {
+    assert.deepEqual(payload.goldSnapshots, [
+      { timeSec: 360, blueGold: 5100, redGold: 4700 },
+      { timeSec: 600, blueGold: 9100, redGold: 8500 },
+    ]);
+    assert.equal(payload.goldSnapshotSource, "GRID full-state cumulative team gold");
+  });
+});
+
 test("GRID metadata filters validity and reconstructs ordered observed events with bounded streaming", async () => {
   const root = await createGridFixture();
   const previous = process.env.STL_DATA_DIR;

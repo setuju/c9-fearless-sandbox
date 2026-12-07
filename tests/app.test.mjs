@@ -183,6 +183,7 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
     ["/story.js", /javascript/],
     ["/story.css", /text\/css/],
     ["/story-guidelines.txt", /text\/plain/],
+    ["/replay-charts.mjs", /javascript/],
   ];
   for (const [path, contentType] of storyAssetExpectations) {
     const response = await fetch(`${baseUrl}${path}`);

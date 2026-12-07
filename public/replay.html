@@ -101,6 +101,29 @@
               <div id="grid-event-timeline" class="grid-event-timeline"></div>
               <p id="grid-timeline-empty" class="empty-board" hidden>No relevant timeline events were associated with this game ID.</p>
             </section>
+            <section id="replay-summary" class="replay-summary" aria-labelledby="replay-summary-title">
+              <header class="replay-summary-heading">
+                <p class="eyebrow">Observed match data · no outcome inference</p>
+                <h3 id="replay-summary-title">Match Summary &amp; Charts</h3>
+              </header>
+              <div class="replay-chart-grid">
+                <article class="replay-chart-panel" aria-labelledby="replay-gold-chart-title">
+                  <h4 id="replay-gold-chart-title">Early-Game Gold Delta</h4>
+                  <p class="replay-chart-description">Blue cumulative team gold minus Red, from simultaneous full-state observations during the first 15 minutes.</p>
+                  <p id="replay-gold-source" class="replay-chart-source"></p>
+                  <div id="replay-gold-chart" class="replay-chart-visual"></div>
+                  <p id="replay-gold-empty" class="replay-chart-empty" role="status" hidden></p>
+                </article>
+                <article class="replay-chart-panel" aria-labelledby="replay-objective-chart-title">
+                  <h4 id="replay-objective-chart-title">Objective Trade Matrix</h4>
+                  <p class="replay-chart-description">Observed Drake, Grub, and Herald kills attributed to Blue or Red side.</p>
+                  <div id="replay-objective-chart" class="replay-chart-visual"></div>
+                  <p id="replay-objective-note" class="replay-chart-source"></p>
+                  <p id="replay-objective-empty" class="replay-chart-empty" role="status" hidden></p>
+                </article>
+              </div>
+              <p class="replay-chart-boundary">Observed feed events are not proof that missing events did not happen. These charts are descriptive evidence, not causal analysis or verified match outcomes.</p>
+            </section>
           </div>
         </section>
 

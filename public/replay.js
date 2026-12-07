@@ -1,6 +1,7 @@
 import { renderEventCard } from "./history-timeline.mjs";
 import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJsonl } from "./history-upload.mjs";
 import { createReplayPlayback } from "./replay-playback.mjs";
+import { appendReplayChart, buildGoldDeltaPoints, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
 
 const elements = {
   replayStatus: document.querySelector("#grid-replay-status"),
@@ -26,6 +27,12 @@ const elements = {
   streamStats: document.querySelector("#grid-stream-stats"),
   timeline: document.querySelector("#grid-event-timeline"),
   timelineEmpty: document.querySelector("#grid-timeline-empty"),
+  goldChart: document.querySelector("#replay-gold-chart"),
+  goldChartEmpty: document.querySelector("#replay-gold-empty"),
+  goldChartSource: document.querySelector("#replay-gold-source"),
+  objectiveChart: document.querySelector("#replay-objective-chart"),
+  objectiveChartEmpty: document.querySelector("#replay-objective-empty"),
+  objectiveChartNote: document.querySelector("#replay-objective-note"),
   playTimeline: document.querySelector("#timeline-play"),
   pauseTimeline: document.querySelector("#timeline-pause"),
   stepBackward: document.querySelector("#timeline-step-back"),
@@ -77,6 +84,28 @@ function showError(element, message) {
 function hideError(element) {
   element.textContent = "";
   element.hidden = true;
+}
+
+function renderReplayCharts(payload) {
+  const timeline = Array.isArray(payload.timeline) ? payload.timeline : [];
+  const goldPoints = buildGoldDeltaPoints(payload.goldSnapshots, timeline);
+  const objectiveData = buildObjectiveTradeData(timeline);
+  const goldSvg = renderGoldDeltaSvg(goldPoints);
+  const objectiveSvg = renderObjectiveTradeSvg(objectiveData);
+
+  const goldRendered = appendReplayChart(elements.goldChart, goldSvg);
+  elements.goldChartEmpty.hidden = goldRendered;
+  elements.goldChartEmpty.textContent = goldRendered
+    ? ""
+    : "Insufficient Data — at least two complete, simultaneous full-state cumulative team-gold snapshots during the first 15 minutes are required. Player net worth and position tracks are not substituted.";
+  elements.goldChartSource.textContent = `Source: ${payload.goldSnapshotSource ?? "full-state cumulative team gold unavailable"}. Only synchronized team totals are plotted.`;
+
+  const objectivesRendered = appendReplayChart(elements.objectiveChart, objectiveSvg);
+  elements.objectiveChartEmpty.hidden = objectivesRendered;
+  elements.objectiveChartEmpty.textContent = objectivesRendered
+    ? ""
+    : "Insufficient Data — no side-attributed Drake, Grub, or Herald kill events were available in this replay.";
+  elements.objectiveChartNote.textContent = `${objectiveData.attributedObjectiveCount} observed side-attributed objective kills; ${objectiveData.unattributedObjectiveCount} recognized kill${objectiveData.unattributedObjectiveCount === 1 ? "" : "s"} with unknown side excluded. Absence from the feed is not a verified zero.`;
 }
 
 function updatePlaybackControls(state) {
@@ -462,6 +491,7 @@ async function renderGridReplay(payload) {
     elements.playbackStatus.textContent = "No timestamp-matched mistakes in this replay. Playback is available.";
   }
   elements.timelineEmpty.hidden = timeline.length > 0;
+  renderReplayCharts(payload);
   renderMistakeAnalysis(mistakeAnalysis);
   renderWinCauses(mistakeAnalysis);
 }

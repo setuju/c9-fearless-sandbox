@@ -50,7 +50,7 @@ function seriesGameStates(envelopes) {
         const sequenceNumber = Number(game?.sequenceNumber);
         const key = gameId ?? (Number.isFinite(sequenceNumber) ? `sequence-${sequenceNumber}` : null);
         if (!key) continue;
-        const current = states.get(key) ?? { gameId: gameId ?? key, gameNumber: Number.isFinite(sequenceNumber) ? sequenceNumber : null, startedAt: null, patch: null };
+        const current = states.get(key) ?? { gameId: gameId ?? key, gameNumber: Number.isFinite(sequenceNumber) ? sequenceNumber : null, startedAt: null, patch: null, goldSnapshots: [] };
         current.gameNumber ??= Number.isFinite(sequenceNumber) ? sequenceNumber : null;
         current.startedAt ??= game?.startedAt ?? game?.started_at ?? null;
         current.patch ??= game?.patch ?? null;
@@ -62,7 +62,28 @@ function seriesGameStates(envelopes) {
   return [...states.values()];
 }
 
+function uploadedFullStateGoldSnapshot(game) {
+  const timeSec = toSeconds(game?.clock ?? game?.game?.clock);
+  const teams = Array.isArray(game?.teams) ? game.teams : [];
+  if (timeSec === null) return null;
+  const totals = { blue: null, red: null };
+  for (const side of ["blue", "red"]) {
+    const matches = teams.filter((team) => String(team?.side ?? "").toLocaleLowerCase("en-US") === side);
+    if (matches.length !== 1) return null;
+    const rawGold = matches[0].totalMoneyEarned;
+    if (rawGold === null || rawGold === undefined || rawGold === "") return null;
+    const gold = Number(rawGold);
+    if (!Number.isFinite(gold) || gold < 0) return null;
+    totals[side] = gold;
+  }
+  return { timeSec, blueGold: totals.blue, redGold: totals.red };
+}
+
 function toSeconds(clock) {
+  if (clock && typeof clock === "object") {
+    const seconds = Number(clock.currentSeconds);
+    return Number.isFinite(seconds) && seconds >= 0 ? Math.round(seconds) : null;
+  }
   const parts = String(clock ?? "").match(/^(\d{1,3}):(\d{2})(?::(\d{2}))?$/);
   if (!parts) return null;
   return parts[3] === undefined
@@ -167,7 +188,22 @@ export function buildGridReplayGames(envelopes) {
   let eventIndex = 0;
   for (const envelope of envelopes) {
     for (const event of envelope.events ?? []) {
-      if (!event || !GRID_EVENT_TYPES.test(String(event.type ?? ""))) continue;
+      if (!event || typeof event !== "object") continue;
+      if (event.includesFullState === true) {
+        for (const fullGame of event.seriesState?.games ?? []) {
+          const fullGameId = fullGame?.id === undefined || fullGame?.id === null ? null : String(fullGame.id);
+          const fullSequence = Number(fullGame?.sequenceNumber);
+          const selectedGame = games.find((game) => (fullGameId && game.gameId === fullGameId)
+            || (Number.isFinite(fullSequence) && game.gameNumber === fullSequence));
+          const snapshot = uploadedFullStateGoldSnapshot(fullGame);
+          if (selectedGame && snapshot) {
+            const existingIndex = selectedGame.goldSnapshots.findIndex((entry) => entry.timeSec === snapshot.timeSec);
+            if (existingIndex >= 0) selectedGame.goldSnapshots[existingIndex] = snapshot;
+            else selectedGame.goldSnapshots.push(snapshot);
+          }
+        }
+      }
+      if (!GRID_EVENT_TYPES.test(String(event.type ?? ""))) continue;
       const { ids, sequences } = gameReferences(event);
       const directReferences = new Set([...ids, ...sequences]);
       const deltaReferences = new Set(eventDeltaGames(event).flatMap((game) => [...gameStateReferences(game)]));
@@ -187,7 +223,7 @@ export function buildGridReplayGames(envelopes) {
         const gameId = type === "id" ? value : `sequence-${value}`;
         selected = games.find((game) => game.gameId === gameId);
         if (!selected) {
-          selected = { gameId, gameNumber: type === "sequence" ? Number(value) || null : null, references: new Set([...directReferences, ...deltaReferences]), seriesId: envelope.seriesId ?? null, startedAt: envelope.startedAt ?? null, patch: envelope.patch ?? null };
+          selected = { gameId, gameNumber: type === "sequence" ? Number(value) || null : null, references: new Set([...directReferences, ...deltaReferences]), seriesId: envelope.seriesId ?? null, startedAt: envelope.startedAt ?? null, patch: envelope.patch ?? null, goldSnapshots: [] };
           games.push(selected);
           timelineByGame.set(gameId, []);
         }
@@ -201,7 +237,7 @@ export function buildGridReplayGames(envelopes) {
     }
   }
   return games
-    .map((game) => ({ ...game, timeline: timelineByGame.get(game.gameId) ?? [] }))
+    .map((game) => ({ ...game, goldSnapshots: [...(game.goldSnapshots ?? [])].sort((left, right) => left.timeSec - right.timeSec), timeline: timelineByGame.get(game.gameId) ?? [] }))
     .filter((game) => game.timeline.length > 0)
     .sort((left, right) => (left.gameNumber ?? Number.MAX_SAFE_INTEGER) - (right.gameNumber ?? Number.MAX_SAFE_INTEGER) || left.gameId.localeCompare(right.gameId));
 }
@@ -224,6 +260,8 @@ export function buildUploadedReplay(game, gameCount = 1, stream = {}) {
     },
     analysis: { mistakeAnalysis: null, byTeam: [], limitations, situationalGuidance: [] },
     timeline: game.timeline,
+    goldSnapshots: Array.isArray(game.goldSnapshots) ? game.goldSnapshots : [],
+    goldSnapshotSource: "Uploaded GRID full-state cumulative team gold; unverified feed",
     stream: {
       envelopesRead: Number(stream.envelopesRead) || 0,
       relevantEvents: game.timeline.length,
