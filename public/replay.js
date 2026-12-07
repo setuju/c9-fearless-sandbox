@@ -129,6 +129,58 @@ function updatePlaybackControls(state) {
   elements.playbackStatus.textContent = `${action} · Event ${state.activeIndex + 1} of ${state.count} · ${state.speed}x · ${matchNote}${highlightNote}`;
 }
 
+function formatMistakeEvidence(evidenceJson) {
+  const empty = "No additional evidence details were recorded.";
+  let evidence = evidenceJson;
+  if (typeof evidence === "string") {
+    try {
+      evidence = JSON.parse(evidence);
+    } catch {
+      return empty;
+    }
+  }
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) return empty;
+
+  const present = (value) => value !== null && value !== undefined && String(value).trim() !== "";
+  const units = (value) => (present(value) && Number.isFinite(Number(value)) ? Math.round(Number(value)) : null);
+  const words = (value) => String(value).replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/[_-]+/g, " ").trim();
+  const eventLabel = (value) => words(String(value)
+    .replace(/^(?:player|team|game)-[a-z]+-/, "")
+    .replace(/^(?:slay|destroy|kill|take|secure)(?=[A-Z])/, ""));
+
+  if (present(evidence.killerId)) {
+    const distance = units(evidence.distanceUnits);
+    return distance === null
+      ? "Player was killed by an enemy; the distance was not recorded."
+      : `Player was killed by an enemy from ${distance} units away.`;
+  }
+  if (present(evidence.objectiveType)) {
+    return `Enemy secured ${eventLabel(evidence.objectiveType) || "an objective"} uncontested.`;
+  }
+  if (present(evidence.structureType)) {
+    const radius = units(evidence.radiusUnits);
+    return `Enemy took ${eventLabel(evidence.structureType) || "a structure"} with no defender ${radius === null ? "nearby" : `within ${radius} units`}.`;
+  }
+  if (units(evidence.observedItemEntries) !== null) {
+    const count = units(evidence.observedItemEntries);
+    const summary = count === 0
+      ? "No items were recorded in the inventory."
+      : `Only ${count} distinct item${count === 1 ? " was" : "s were"} recorded in the inventory.`;
+    return typeof evidence.note === "string" && evidence.note.trim() ? `${summary} ${evidence.note.trim()}` : summary;
+  }
+
+  const details = Object.entries(evidence)
+    .filter(([, value]) => ["string", "number", "boolean"].includes(typeof value) && present(value))
+    .map(([key, value]) => {
+      const label = words(key).toLocaleLowerCase("en-US");
+      const text = typeof value === "boolean"
+        ? (value ? "yes" : "no")
+        : typeof value === "number" ? String(Math.round(value * 10) / 10) : value.trim();
+      return `${label.charAt(0).toLocaleUpperCase("en-US")}${label.slice(1)}: ${text}`;
+    });
+  return details.length ? `${details.join("; ")}.` : empty;
+}
+
 function renderActiveMistakes({ index, mistakes }) {
   if (!mistakes?.length) {
     dismissedMistakeIndex = null;
@@ -148,7 +200,7 @@ function renderActiveMistakes({ index, mistakes }) {
     const second = String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0");
     heading.textContent = `${String(mistake.type ?? "Review cue").replaceAll("_", " ")} · ${minute}:${second} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence ?? "confidence unavailable"} confidence`;
     const evidence = document.createElement("p");
-    evidence.textContent = `Observed evidence: ${JSON.stringify(mistake.evidence ?? {})}`;
+    evidence.textContent = `Observed evidence: ${formatMistakeEvidence(mistake.evidence)}`;
     const remediation = document.createElement("p");
     remediation.textContent = `Review suggestion: ${mistake.remediation ?? "Review the surrounding timeline events."}`;
     item.append(heading, evidence, remediation);
@@ -357,7 +409,7 @@ function renderMistakeAnalysis(data) {
       const minute = Number.isFinite(Number(mistake.timeSec)) ? ` · ${Math.floor(Number(mistake.timeSec) / 60)}:${String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0")}` : "";
       heading.textContent = `${String(mistake.type).replaceAll("_", " ")}${minute} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence} confidence`;
       const evidence = document.createElement("p");
-      evidence.textContent = `Observed evidence: ${JSON.stringify(mistake.evidence ?? {})}`;
+      evidence.textContent = `Observed evidence: ${formatMistakeEvidence(mistake.evidence)}`;
       const remediation = document.createElement("p");
       remediation.textContent = `Remediation: ${mistake.remediation}`;
       item.append(heading, evidence, remediation);

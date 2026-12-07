@@ -3,6 +3,11 @@ export const FALLBACK_DATA_DRAGON_VERSION = "16.23.1";
 const DESCRIPTION_SPAN_CLASSES = Object.freeze({ attention: "item-attention", stats: "item-stats" });
 const BOOT_IDS = new Set(["1001", "3006", "3009", "3020", "3047", "3111", "3158", "3170", "3174", "3199"]);
 const TRINKET_IDS = new Set(["3340", "3363", "3364", "3365"]);
+export const TRINKET_ITEMS = Object.freeze({
+  "3340": Object.freeze({ name: "Stealth Ward", image: "3340.png" }),
+  "3364": Object.freeze({ name: "Oracle Lens", image: "3364.png" }),
+  "3363": Object.freeze({ name: "Farsight Alteration", image: "3363.png" }),
+});
 const CONSUMABLE_IDS = new Set(["2003", "2031", "2033", "2049", "2055", "2138", "2139", "2140"]);
 const SUPPORT_ITEM_IDS = new Set(["3107", "3109", "3190", "3222"]);
 
@@ -153,17 +158,18 @@ export function buildItemCatalog(source, version) {
   for (const [rawId, sourceItem] of Object.entries(data)) {
     const id = String(rawId);
     const gold = sourceItem.gold ?? {};
-    if (sourceItem.maps?.["11"] !== true || gold.purchasable !== true || Number(gold.total) <= 0) continue;
+    const trinket = Object.hasOwn(TRINKET_ITEMS, id) ? TRINKET_ITEMS[id] : null;
+    if (!trinket && (sourceItem.maps?.["11"] !== true || gold.purchasable !== true || Number(gold.total) <= 0)) continue;
 
     items[id] = {
       id,
-      name: String(sourceItem.name ?? ""),
-      iconUrl: buildItemImageUrl(id, version),
+      name: trinket?.name ?? String(sourceItem.name ?? ""),
+      iconUrl: trinket ? `${DATA_DRAGON_ROOT}/cdn/${version}/img/item/${trinket.image}` : buildItemImageUrl(id, version),
       category: itemCategory(id, sourceItem, legendaryIds),
       gold: {
-        total: Number(gold.total),
+        total: Number(gold.total ?? 0),
         base: Number(gold.base ?? 0),
-        purchasable: true,
+        purchasable: gold.purchasable === true,
       },
       tags: [...(sourceItem.tags ?? [])],
       tacticalTags: itemTacticalTags(id, sourceItem),
