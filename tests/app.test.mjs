@@ -166,6 +166,12 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
     ["/teams", /id="teams-title">Team Intelligence/],
     ["/history", /Open Scenario Setup/],
     ["/replay", /id="grid-replay-title">Historical game reconstruction/],
+    ["/license", /<html/],
+    ["/privacy", /<html/],
+    ["/terms", /<html/],
+    ["/how-to-use", /<html/],
+    ["/credits", /<html/],
+    ["/contact", /<html/],
   ];
   for (const [path, expectedContent] of pageExpectations) {
     const response = await fetch(`${baseUrl}${path}`);
@@ -184,6 +190,8 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
     ["/story.css", /text\/css/],
     ["/story-guidelines.txt", /text\/plain/],
     ["/replay-charts.mjs", /javascript/],
+    ["/replay-playback.mjs", /javascript/],
+    ["/story-charts.mjs", /javascript/],
   ];
   for (const [path, contentType] of storyAssetExpectations) {
     const response = await fetch(`${baseUrl}${path}`);

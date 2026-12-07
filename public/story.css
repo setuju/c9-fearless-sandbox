@@ -55,6 +55,46 @@
 .story-route-grid a:hover, .story-route-grid a:focus-visible { transform: translateY(-2px); border-color: #00aeef; }
 .story-route-grid strong { color: #7dd8ff; font: 600 14px "DM Mono", monospace; }
 .story-route-grid span { font-size: 13px; line-height: 1.45; }
+.story-dikw-pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.story-dikw-pipeline article, .story-integrity-grid article, .story-agentic-grid article { min-width: 0; padding: 18px; border: 1px solid #354450; border-radius: 7px; background: linear-gradient(145deg, #18212a, #15191f); }
+.story-dikw-pipeline article > span { color: #7dd8ff; font: 500 12px/1.5 "DM Mono", monospace; letter-spacing: .06em; }
+.story-dikw-pipeline h3 { margin: 11px 0 8px; color: #f0f3f7; font: 600 20px/1.3 "Space Grotesk", sans-serif; }
+.story-dikw-pipeline h3 a { color: #84d9fb; text-decoration: none; }
+.story-dikw-pipeline h3 a:hover, .story-dikw-pipeline h3 a:focus-visible { text-decoration: underline; }
+.story-dikw-pipeline p, .story-integrity-grid p, .story-agentic-grid p { margin: 0; color: #bac3ce; font-size: 14px; line-height: 1.65; }
+.story-chart-section { margin-top: 20px; padding: 20px; border: 1px solid #313943; border-radius: 8px; background: #11151a; }
+.story-chart-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.story-chart-heading h3 { margin: 0 0 5px; color: #f1f3f7; font: 600 21px/1.3 "Space Grotesk", sans-serif; }
+.story-chart-heading p { margin: 0; color: #b6c0cb; font-size: 14px; line-height: 1.5; }
+.story-chart-heading > span { color: #91dcff; font: 500 12px/1.5 "DM Mono", monospace; }
+.story-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.story-chart-panel { min-width: 0; overflow: hidden; padding: 15px; border: 1px solid #343c47; border-radius: 6px; background: #171b21; }
+.story-chart-panel h4 { margin: 0 0 7px; color: #eff3f7; font: 600 17px/1.35 "Space Grotesk", sans-serif; }
+.story-chart-panel > p { margin: 0 0 10px; color: #b7c0ca; font-size: 13px; line-height: 1.55; }
+.story-chart-visual { min-width: 0; max-width: 100%; }
+.story-chart-visual .replay-chart-svg { display: block; width: 100%; height: auto; }
+.story-chart-visual .replay-chart-svg text { font-size: 16px; }
+.story-chart-empty { padding: 12px; border: 1px dashed #515966; border-radius: 5px; color: #d3dae4 !important; }
+.story-chart-boundary { margin: 13px 0 0; color: #aeb8c3; font-size: 13px; line-height: 1.55; }
+.story-playback-layout { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr); gap: 16px; align-items: stretch; }
+.story-playback-compare { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 18px; border: 1px solid #343c47; border-radius: 7px; background: #15191f; }
+.story-playback-compare > div { min-width: 0; display: grid; gap: 8px; align-content: center; }
+.story-playback-compare > div > span { color: #7dd8ff; font: 500 12px/1.5 "DM Mono", monospace; letter-spacing: .06em; }
+.story-playback-compare strong { color: #eef2f6; font: 600 17px/1.3 "Space Grotesk", sans-serif; }
+.story-playback-compare p { margin: 0; color: #b8c2cd; font-size: 13px; line-height: 1.55; }
+.story-playback-compare > i { color: #00aeef; font-size: 22px; font-style: normal; }
+.story-code-window { min-width: 0; overflow: hidden; border: 1px solid #343c47; border-radius: 7px; background: #101318; }
+.story-code-window-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 11px 14px; border-bottom: 1px solid #343c47; color: #87dcff; font: 12px/1.5 "DM Mono", monospace; }
+.story-code-window-bar span:last-child { color: #aab5c1; }
+.story-code-window pre, .story-oracle-code { overflow: auto; margin: 0; padding: 16px; color: #d1d8e1; font: 12px/1.75 "DM Mono", monospace; tab-size: 2; white-space: pre; }
+.story-code-window code, .story-oracle-code code { color: inherit; font: inherit; }
+.story-integrity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.story-integrity-grid h3, .story-agentic-grid h3 { margin: 10px 0 8px; color: #f0f3f7; font: 600 18px/1.35 "Space Grotesk", sans-serif; overflow-wrap: anywhere; }
+.story-integrity-grid code, .story-agentic-grid code { color: #9cddfa; font: 500 .95em "DM Mono", monospace; }
+.story-oracle-quotes { margin-top: 15px; padding: 16px 18px; border-left: 2px solid #00aeef; background: #111920; }
+.story-oracle-quotes blockquote { margin: 10px 0 0; color: #d4dbe3; font-size: 14px; line-height: 1.6; }
+.story-agentic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.story-oracle-code { border: 1px solid #343c47; border-radius: 7px; background: #101318; white-space: pre-wrap; overflow-wrap: anywhere; }
 .story-timeline { position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .story-timeline::before { position: absolute; top: 22px; bottom: 22px; left: 21px; width: 1px; background: linear-gradient(#00aeef, #00aeef33); content: ""; }
 .story-timeline li { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 17px; padding: 14px 0 19px; }
@@ -89,6 +129,9 @@
   .story-section { padding: 22px; }
   .story-section-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .story-guardrail-notes { grid-template-columns: 1fr; }
+  .story-dikw-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .story-integrity-grid { grid-template-columns: 1fr; }
+  .story-playback-layout { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {
@@ -102,7 +145,14 @@
   .story-hero h1 { font-size: clamp(36px, 10vw, 50px); }
   .story-lede { font-size: 16px; }
   .story-section { padding: 17px; }
-  .story-architecture-grid, .story-evidence-grid { grid-template-columns: 1fr; }
+  .story-architecture-grid, .story-evidence-grid, .story-chart-grid, .story-agentic-grid { grid-template-columns: 1fr; }
+  .story-dikw-pipeline { grid-template-columns: 1fr; }
+  .story-chart-section { padding: 14px; }
+  .story-chart-panel { padding: 11px; }
+  .story-chart-visual .replay-chart-svg text { font-size: 32px; }
+  .story-playback-compare { grid-template-columns: 1fr; }
+  .story-playback-compare > i { transform: rotate(90deg); justify-self: center; }
+  .story-code-window pre { padding: 12px; font-size: 11px; }
   .story-architecture-card { padding: 16px; }
   .story-timeline li { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
   .story-timeline::before { left: 17px; }

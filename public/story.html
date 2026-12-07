@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/story.css">
     <script type="module" src="/story.js"></script>
+    <script type="module" src="/story-charts.mjs"></script>
   </head>
   <body>
     <div class="app-shell story-shell">
@@ -90,20 +91,118 @@
               <span class="story-card-kicker">AFTER / ROUTED BY JOB</span>
               <h3>Dedicated routes clarify each workflow.</h3>
               <div class="story-route-grid">
+                <a href="/"><strong>/</strong><span>Landing hub and product map</span></a>
+                <a href="/simulator"><strong>/simulator</strong><span>Practice a live draft</span></a>
                 <a href="/teams"><strong>/teams</strong><span>Aggregate team profiles</span></a>
                 <a href="/replay"><strong>/replay</strong><span>Upload + match timeline</span></a>
                 <a href="/scenario"><strong>/scenario</strong><span>Choose a recorded draft</span></a>
-                <a href="/simulator"><strong>/simulator</strong><span>Practice a live draft</span></a>
+                <a href="/story"><strong>/story</strong><span>Document the workflow</span></a>
               </div>
               <p>This is separation by user task, not a claim that the historical controller disappeared: <code>/history</code> still serves profile and forecast work.</p>
             </article>
           </div>
         </section>
 
+        <section class="story-section" id="dikw-pipeline" aria-labelledby="dikw-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">03 / FROM FEED TO DECISION</p>
+              <h2 id="dikw-title">The DIKW Pipeline.</h2>
+            </div>
+            <p class="story-section-aside">A coaching framework for moving from observations to a human decision—not a claim that a chart proves causation.</p>
+          </div>
+          <div class="story-dikw-pipeline" aria-label="Data to Information to Knowledge to Wisdom">
+            <article><span>01 · DATA</span><h3><a href="/replay">/replay</a></h3><p>Raw or uploaded match events are organized into a timeline. Browser uploads are labeled unverified; the sample below is synthetic.</p></article>
+            <article><span>02 · INFORMATION</span><h3><a href="/teams">/teams</a></h3><p>Team profiles present aggregate picks, bans, and objective timing with sample sizes and source boundaries.</p></article>
+            <article><span>03 · KNOWLEDGE</span><h3><a href="/simulator">/simulator</a></h3><p>Draft practice turns team and champion context into a heuristic coaching cue, not an empirical win-rate claim.</p></article>
+            <article><span>04 · WISDOM</span><h3>Coach judgment</h3><p>The coach combines the evidence with the match context and chooses what to do; the platform does not claim that one indicator explains a win.</p></article>
+          </div>
+          <div class="story-chart-section">
+            <div class="story-chart-heading">
+              <div><h3>DIKW in action</h3><p>Illustrative charts rendered by the same SVG engine used on `/replay`.</p></div>
+              <span id="story-chart-status" role="status" aria-live="polite">Loading explicitly synthetic sample…</span>
+            </div>
+            <div class="story-chart-grid">
+              <article class="story-chart-panel" aria-labelledby="story-gold-title">
+                <h4 id="story-gold-title">Early-Game Gold Delta</h4>
+                <p>Simultaneous cumulative team-gold snapshots become a Blue-minus-Red trend. Only impactful observations are retained.</p>
+                <div id="story-gold-chart" class="story-chart-visual"></div>
+                <p id="story-gold-empty" class="story-chart-empty" role="status" hidden></p>
+              </article>
+              <article class="story-chart-panel" aria-labelledby="story-objective-title">
+                <h4 id="story-objective-title">Objective Trade Matrix</h4>
+                <p>Observed side-attributed Drake, Grub, and Herald events are counted; missing feed events are not treated as verified zeros.</p>
+                <div id="story-objective-chart" class="story-chart-visual"></div>
+                <p id="story-objective-empty" class="story-chart-empty" role="status" hidden></p>
+              </article>
+            </div>
+            <p class="story-chart-boundary">Synthetic illustration only — these values demonstrate the chart UI and are not measured match data, empirical rates, or verified outcomes.</p>
+          </div>
+        </section>
+
+        <section class="story-section" id="video-timeline" aria-labelledby="video-timeline-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">04 / REPLAY AS A SCRUBBER</p>
+              <h2 id="video-timeline-title">The Video-Style Timeline.</h2>
+            </div>
+            <p class="story-section-aside">The replay moved from a vertical event list to a horizontal, 16:9, scroll-snapping timeline with playback controls.</p>
+          </div>
+          <div class="story-playback-layout">
+            <div class="story-playback-compare" aria-label="Vertical event list changed to horizontal playback timeline">
+              <div><span>BEFORE</span><strong>Vertical list</strong><p>Scan events one after another down the page.</p></div>
+              <i aria-hidden="true">→</i>
+              <div><span>AFTER</span><strong>Horizontal playback</strong><p>Play, pause, step, change speed, and center the active event card.</p></div>
+            </div>
+            <div class="story-code-window">
+              <div class="story-code-window-bar"><span>public / replay-playback.mjs</span><span id="story-playback-status" role="status" aria-live="polite">Loading source excerpt…</span></div>
+              <pre><code id="story-playback-source">The playback controller excerpt is loading from the source file.</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="story-section" id="data-integrity" aria-labelledby="data-integrity-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">05 / TRUST THE BOUNDARIES</p>
+              <h2 id="data-integrity-title">Data Integrity &amp; Sanitization.</h2>
+            </div>
+            <p class="story-section-aside">Data Sanitization &amp; Context Resolution: dirty or incomplete inputs need explicit handling—not a more confident label.</p>
+          </div>
+          <div class="story-integrity-grid">
+            <article><span class="story-card-kicker">ITEM DESCRIPTIONS</span><h3><code>formatItemDescription</code></h3><p><code>src/items.mjs</code> escapes text, drops script/style content and unknown tags, and maps the supported Data Dragon tags to controlled spans and line breaks before rendering.</p></article>
+            <article><span class="story-card-kicker">RESPAWN CONTEXT</span><h3><code>resolveRespawnPlayer</code></h3><p><code>src/gridHistory.mjs</code> prefers an event-provided player ID. If it is absent, it may infer the closest recorded death within 60 seconds, consumes that match, and labels the identity as inferred; otherwise it says “Context unavailable.”</p></article>
+            <article><span class="story-card-kicker">BROKEN ICONS</span><h3>Graceful image fallback</h3><p>When a replay champion icon fails to load, its <code>onerror</code> handler hides the broken image and inserts initials instead of leaving a broken-image marker.</p></article>
+          </div>
+          <div class="story-oracle-quotes">
+            <p class="story-card-kicker">EDGE CASE ORACLE · REGRESSION BOUNDARIES</p>
+            <blockquote>“Respawn events show the correct player name if context exists, or ‘Context unavailable’ if truly missing.”</blockquote>
+            <blockquote>“Item descriptions MUST NOT show raw &lt;mainText&gt; or &lt;attention&gt; text.”</blockquote>
+            <blockquote>“No raw fake data. All text must reflect our actual development history.”</blockquote>
+          </div>
+        </section>
+
+        <section class="story-section" id="agentic-refactor" aria-labelledby="agentic-refactor-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">06 / CONSTRAINED AUTONOMY</p>
+              <h2 id="agentic-refactor-title">The Agentic Refactor.</h2>
+            </div>
+            <p class="story-section-aside">Repository rules and executable oracles made failures visible and recovery explicit; they reduce risk, they do not make mistakes impossible.</p>
+          </div>
+          <div class="story-agentic-grid">
+            <article><span class="story-card-kicker">THE TEST GATE</span><h3>Checks are part of “done.”</h3><p>The project guide requires both suites to pass, preserves empirical-versus-heuristic labeling, and calls for rollback rather than weakening a failed gate.</p></article>
+            <article><span class="story-card-kicker">A HISTORICAL SNAPSHOT</span><h3>163 passed · 0 failed</h3><p>The horizontal replay timeline task recorded this <code>npm test</code> result. It is a milestone snapshot, not a claim about the current checkout or a guarantee of correctness.</p></article>
+          </div>
+          <pre class="story-oracle-code"><code>After every task: run `npm test` and `npm run test:vercel`. Both must be green.
+
+If any mandatory gate fails: `git reset --hard HEAD &amp;&amp; git clean -fd`, then report the exact failing command and its full output. Do not attempt inline fixes.</code></pre>
+        </section>
+
         <section class="story-section" id="workflow" aria-labelledby="workflow-title">
           <div class="story-section-heading">
             <div>
-              <p class="eyebrow">03 / THE FEEDBACK LOOP</p>
+              <p class="eyebrow">07 / THE FEEDBACK LOOP</p>
               <h2 id="workflow-title">The AI workflow loop.</h2>
             </div>
             <p class="story-section-aside">A composite of recorded project tasks—not a claim that every feature followed one identical sequence.</p>
@@ -121,7 +220,7 @@
         <section class="story-section story-evidence-section" aria-labelledby="evidence-title">
           <div class="story-section-heading">
             <div>
-              <p class="eyebrow">04 / THE RECEIPTS</p>
+              <p class="eyebrow">08 / THE RECEIPTS</p>
               <h2 id="evidence-title">Evidence, with dates left out.</h2>
             </div>
             <p class="story-section-aside">Commit subjects and test summaries are historical records from completed tasks, not a claim about a new run on this page.</p>

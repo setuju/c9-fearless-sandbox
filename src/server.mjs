@@ -11,6 +11,7 @@ const staticFiles = new Map([
   ["/story", ["story.html", "text/html; charset=utf-8"]],
   ["/story.html", ["story.html", "text/html; charset=utf-8"]],
   ["/story.js", ["story.js", "text/javascript; charset=utf-8"]],
+  ["/story-charts.mjs", ["story-charts.mjs", "text/javascript; charset=utf-8"]],
   ["/story.css", ["story.css", "text/css; charset=utf-8"]],
   ["/story-guidelines.txt", ["story-guidelines.txt", "text/plain; charset=utf-8"]],
   ["/simulator", ["simulator.html", "text/html; charset=utf-8"]],
