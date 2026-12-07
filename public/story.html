@@ -161,10 +161,55 @@
           </div>
         </section>
 
+        <section class="story-section" id="humanizing-machine-data" aria-labelledby="humanizing-machine-data-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">05 / EVIDENCE, IN HUMAN TERMS</p>
+              <h2 id="humanizing-machine-data-title">Humanizing Machine Data.</h2>
+            </div>
+            <p class="story-section-aside">Readable summaries make a review cue easier to scan without turning an observed event into proof of cause.</p>
+          </div>
+          <div class="story-agentic-grid">
+            <article>
+              <span class="story-card-kicker">RAW EVIDENCE</span>
+              <h3>Structured fields from the replay</h3>
+              <pre class="story-oracle-code"><code>{"killerId":"24908","distanceUnits":621}</code></pre>
+            </article>
+            <article>
+              <span class="story-card-kicker">COACH-READABLE SUMMARY</span>
+              <h3><code>formatMistakeEvidence</code></h3>
+              <p>The replay formatter turns recognized fields into concise text, for example: “Player was killed by an enemy from 621 units away.” It also handles objective and structure evidence; these summaries describe rule-based cues, not causal findings.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="story-section" id="youtube-style-scrubber" aria-labelledby="youtube-style-scrubber-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">06 / SEEK AND FOCUS</p>
+              <h2 id="youtube-style-scrubber-title">The YouTube-Style Scrubber.</h2>
+            </div>
+            <p class="story-section-aside">Time labels and event filters make long replays easier to navigate while keeping controls tied to the visible timeline.</p>
+          </div>
+          <p class="story-section-intro">The <code>mm:ss</code> labels show the current and total game time. Dragging the range input seeks to the nearest event; playback updates the thumb, and filtering changes which events playback and seeking navigate.</p>
+          <div class="story-code-window">
+            <div class="story-code-window-bar"><span>public / replay.html · scrubber and filters</span><span>UI excerpt</span></div>
+            <pre><code>&lt;details id="timeline-filter"&gt;
+  &lt;summary&gt;Filter Events&lt;/summary&gt;
+  &lt;label&gt;&lt;input type="checkbox" checked&gt; Kills (Heroes)&lt;/label&gt;
+  &lt;label&gt;&lt;input type="checkbox"&gt; Item Purchases (buy)&lt;/label&gt;
+&lt;/details&gt;
+&lt;label for="timeline-scrubber"&gt;Seek&lt;/label&gt;
+&lt;input type="range" id="timeline-scrubber" min="0" max="100" value="0"&gt;
+&lt;span id="current-time"&gt;00:00&lt;/span&gt; / &lt;span id="total-time"&gt;00:00&lt;/span&gt;</code></pre>
+          </div>
+          <p class="story-section-intro">Draft picks, hero kills, objectives, and level-ups are checked by default. Item purchases, sells, and losses are optional filters, so coaches can reduce timeline noise without losing the ability to review those events.</p>
+        </section>
+
         <section class="story-section" id="data-integrity" aria-labelledby="data-integrity-title">
           <div class="story-section-heading">
             <div>
-              <p class="eyebrow">05 / TRUST THE BOUNDARIES</p>
+              <p class="eyebrow">07 / TRUST THE BOUNDARIES</p>
               <h2 id="data-integrity-title">Data Integrity &amp; Sanitization.</h2>
             </div>
             <p class="story-section-aside">Data Sanitization &amp; Context Resolution: dirty or incomplete inputs need explicit handling—not a more confident label.</p>
@@ -185,7 +230,7 @@
         <section class="story-section" id="agentic-refactor" aria-labelledby="agentic-refactor-title">
           <div class="story-section-heading">
             <div>
-              <p class="eyebrow">06 / CONSTRAINED AUTONOMY</p>
+              <p class="eyebrow">08 / CONSTRAINED AUTONOMY</p>
               <h2 id="agentic-refactor-title">The Agentic Refactor.</h2>
             </div>
             <p class="story-section-aside">Repository rules and executable oracles made failures visible and recovery explicit; they reduce risk, they do not make mistakes impossible.</p>
@@ -202,7 +247,7 @@ If any mandatory gate fails: `git reset --hard HEAD &amp;&amp; git clean -fd`, t
         <section class="story-section" id="workflow" aria-labelledby="workflow-title">
           <div class="story-section-heading">
             <div>
-              <p class="eyebrow">07 / THE FEEDBACK LOOP</p>
+              <p class="eyebrow">09 / THE FEEDBACK LOOP</p>
               <h2 id="workflow-title">The AI workflow loop.</h2>
             </div>
             <p class="story-section-aside">A composite of recorded project tasks—not a claim that every feature followed one identical sequence.</p>
@@ -220,7 +265,7 @@ If any mandatory gate fails: `git reset --hard HEAD &amp;&amp; git clean -fd`, t
         <section class="story-section story-evidence-section" aria-labelledby="evidence-title">
           <div class="story-section-heading">
             <div>
-              <p class="eyebrow">08 / THE RECEIPTS</p>
+              <p class="eyebrow">10 / THE RECEIPTS</p>
               <h2 id="evidence-title">Evidence, with dates left out.</h2>
             </div>
             <p class="story-section-aside">Commit subjects and test summaries are historical records from completed tasks, not a claim about a new run on this page.</p>
