@@ -20,14 +20,15 @@ test("landing hub, simulator, and GRID history have working navigation and acces
   assert.match(hub, /href="\/" class="nav-link" aria-current="page">Home/);
   assert.match(hub, /href="\/simulator" class="nav-link">Simulator/);
   assert.match(hub, /href="\/simulator" aria-label="Simulator:/);
-  assert.match(hub, /href="\/history#profile-title" aria-label="Team Intelligence:/);
+  assert.match(hub, /href="\/teams" aria-label="Team Intelligence:/);
   assert.match(hub, /href="\/history#grid-replay-title" aria-label="GRID Replay:/);
   assert.match(hub, /href="\/history#setup-view" aria-label="Scenario Setup:/);
   assert.match(simulator, /href="\/" class="nav-link">Home/);
   assert.match(simulator, /href="\/simulator" class="nav-link" aria-current="page">Simulator/);
+  assert.match(simulator, /href="\/teams" class="nav-link">Teams/);
   assert.match(history, /href="\/" class="nav-link">Home/);
   assert.match(history, /href="\/history#grid-replay-title" class="nav-link" aria-current="page">Replay/);
-  assert.match(history, /href="\/history#profile-title" class="nav-link">Teams/);
+  assert.match(history, /href="\/teams" class="nav-link">Teams/);
   assert.match(history, /href="\/history#setup-view" class="nav-link">Scenario/);
   assert.match(simulator, /id="play-blue"/);
   assert.match(simulator, /id="play-red"/);
@@ -85,9 +86,11 @@ test("landing hub, simulator, and GRID history have working navigation and acces
   assert.match(server, /\["\/simulator", \["simulator\.html"/);
   assert.match(server, /\["\/simulator\.html", \["simulator\.html"/);
   assert.match(server, /\["\/history", \["history\.html"/);
+  assert.match(server, /\["\/teams", \["teams\.html"/);
   assert.match(vercel, /"source": "\/", "destination": "\/index\.html"/);
   assert.match(vercel, /"source": "\/simulator", "destination": "\/simulator\.html"/);
   assert.match(vercel, /"destination": "\/history\.html"/);
+  assert.match(vercel, /"source": "\/teams", "destination": "\/teams\.html"/);
 });
 
 test("user-facing draft partner strings use GameMaster instead of AI", async () => {

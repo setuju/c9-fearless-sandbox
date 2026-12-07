@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { createSession, restoreSession, submitForecast, toPublicSession } from "./session.mjs";
 import { buildProfileSummary } from "./profile.mjs";
 import { buildChampionCatalog, buildChampionDetail, buildSimulatorChampionCatalog } from "./champions.mjs";
@@ -16,11 +17,19 @@ import {
   toPublicSimulatorSession,
 } from "./simulatorSession.mjs";
 
+const require = createRequire(import.meta.url);
+const teamIndex = require("./team-index.json");
+
 export async function handleApiRequest(method, pathname, body, dataset, query = {}) {
   try {
     if (pathname === "/api/health") {
       if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
       return { status: 200, payload: { status: "ok", timestamp: new Date().toISOString() } };
+    }
+
+    if (pathname === "/api/teams") {
+      if (method !== "GET") return { status: 405, payload: { error: "Method not allowed." } };
+      return { status: 200, payload: teamIndex };
     }
 
     if (pathname === "/api/grid/status") {

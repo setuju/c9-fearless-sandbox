@@ -11,6 +11,7 @@
     "test:vercel": "node --test tests/vercel.test.mjs",
     "test:fixture": "node --import tsx --test tests/multi-series-fixture.test.ts",
     "build:fixture": "tsx scripts/build-multi-series-fixture.ts",
+    "build:team-index": "tsx scripts/build-team-index.ts",
     "verify:step27": "node scripts/verify-step27.mjs"
   },
   "devDependencies": {

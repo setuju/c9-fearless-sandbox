@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="Compare aggregate GRID draft patterns and objective timing for Karmine Corp and Cloud9 Kia.">
+    <title>Team Intelligence · C9 Coach Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/teams.js"></script>
+  </head>
+  <body>
+    <div class="app-shell teams-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">C9 COACH LAB<span>TEAM INTELLIGENCE · GRID AGGREGATES</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot"></span> OBSERVED PATTERNS</span>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/teams" class="nav-link" aria-current="page">Teams</a>
+        <a href="/history#grid-replay-title" class="nav-link">Replay</a>
+        <a href="/history#setup-view" class="nav-link">Scenario</a>
+      </nav>
+
+      <main>
+        <section class="teams-hero" aria-labelledby="teams-title">
+          <p class="eyebrow">EMPIRICAL GRID AGGREGATES · HEURISTIC ROLE TAGS</p>
+          <h1 id="teams-title">Team Intelligence</h1>
+          <p>Compare the draft signatures and recorded objective tempo of Karmine Corp and Cloud9 Kia. These are sample-level observations—not win rates, predictions, or proof of why a team won.</p>
+        </section>
+
+        <p id="teams-status" class="profile-state" role="status">Loading aggregate team profiles…</p>
+        <p id="teams-error" class="error-message" role="alert" hidden></p>
+        <section id="team-comparison" class="team-comparison" aria-label="Team profile comparison" aria-live="polite"></section>
+
+        <section class="team-winners-logic panel" aria-labelledby="winners-logic-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">EVIDENCE-LED SCOUTING</p>
+              <h2 id="winners-logic-title">Winner’s Logic</h2>
+            </div>
+            <span class="team-evidence-badge">Aggregate observation · not causal proof</span>
+          </div>
+          <div id="winner-logic-content" class="winner-logic-grid"></div>
+          <p class="team-data-boundary">Repeated picks and average first-objective times can guide review questions, but these aggregates do not measure objective control or establish a cause of match outcomes. Flexible champion tags are heuristic and may appear in more than one role.</p>
+        </section>
+      </main>
+
+      <footer class="teams-footer">
+        <span>EMPIRICAL COUNTS ARE SAMPLE-BOUNDED · ROLE TAGS ARE HEURISTIC</span>
+        <a href="/history">Open GRID replay <span aria-hidden="true">→</span></a>
+      </footer>
+    </div>
+  </body>
+</html>

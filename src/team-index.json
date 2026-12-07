@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "label": "Empirical GRID aggregate",
+    "description": "Finished, session-valid games with available GRID event feeds; no raw events or player rows are included."
+  },
+  "roleTagBasis": "Heuristic curated champion-role map; flexible champions are counted under each mapped role, not an observed lane assignment.",
+  "rateBasis": "Observed champion actions per eligible team game; these are not win rates or predictions.",
+  "minimumSeriesForInterpretation": 5,
+  "teams": [
+    {
+      "name": "Karmine Corp",
+      "totalSeriesPlayed": 64,
+      "eligibleGames": 160,
+      "topPicksByRole": {
+        "TOP": [
+          {
+            "champion": "Rumble",
+            "count": 29,
+            "ratePerGame": 0.1812
+          },
+          {
+            "champion": "Gnar",
+            "count": 20,
+            "ratePerGame": 0.125
+          },
+          {
+            "champion": "Jayce",
+            "count": 18,
+            "ratePerGame": 0.1125
+          }
+        ],
+        "JUNGLE": [
+          {
+            "champion": "Vi",
+            "count": 24,
+            "ratePerGame": 0.15
+          },
+          {
+            "champion": "Xin Zhao",
+            "count": 23,
+            "ratePerGame": 0.1437
+          },
+          {
+            "champion": "Wukong",
+            "count": 16,
+            "ratePerGame": 0.1
+          }
+        ],
+        "MID": [
+          {
+            "champion": "Azir",
+            "count": 27,
+            "ratePerGame": 0.1688
+          },
+          {
+            "champion": "Corki",
+            "count": 23,
+            "ratePerGame": 0.1437
+          },
+          {
+            "champion": "Viktor",
+            "count": 19,
+            "ratePerGame": 0.1187
+          }
+        ],
+        "BOT": [
+          {
+            "champion": "Corki",
+            "count": 23,
+            "ratePerGame": 0.1437
+          },
+          {
+            "champion": "Ezreal",
+            "count": 19,
+            "ratePerGame": 0.1187
+          },
+          {
+            "champion": "Varus",
+            "count": 18,
+            "ratePerGame": 0.1125
+          }
+        ],
+        "SUPPORT": [
+          {
+            "champion": "Alistar",
+            "count": 19,
+            "ratePerGame": 0.1187
+          },
+          {
+            "champion": "Rakan",
+            "count": 17,
+            "ratePerGame": 0.1062
+          },
+          {
+            "champion": "Leona",
+            "count": 16,
+            "ratePerGame": 0.1
+          }
+        ]
+      },
+      "topBansByRole": {
+        "TOP": [
+          {
+            "champion": "Gwen",
+            "count": 27,
+            "ratePerGame": 0.1688
+          },
+          {
+            "champion": "Rumble",
+            "count": 20,
+            "ratePerGame": 0.125
+          },
+          {
+            "champion": "K'Sante",
+            "count": 15,
+            "ratePerGame": 0.0938
+          }
+        ],
+        "JUNGLE": [
+          {
+            "champion": "Vi",
+            "count": 48,
+            "ratePerGame": 0.3
+          },
+          {
+            "champion": "Maokai",
+            "count": 24,
+            "ratePerGame": 0.15
+          },
+          {
+            "champion": "Nocturne",
+            "count": 19,
+            "ratePerGame": 0.1187
+          }
+        ],
+        "MID": [
+          {
+            "champion": "Orianna",
+            "count": 21,
+            "ratePerGame": 0.1313
+          },
+          {
+            "champion": "Taliyah",
+            "count": 21,
+            "ratePerGame": 0.1313
+          },
+          {
+            "champion": "Azir",
+            "count": 18,
+            "ratePerGame": 0.1125
+          }
+        ],
+        "BOT": [
+          {
+            "champion": "Varus",
+            "count": 42,
+            "ratePerGame": 0.2625
+          },
+          {
+            "champion": "Ezreal",
+            "count": 12,
+            "ratePerGame": 0.075
+          },
+          {
+            "champion": "Caitlyn",
+            "count": 11,
+            "ratePerGame": 0.0688
+          }
+        ],
+        "SUPPORT": [
+          {
+            "champion": "Nautilus",
+            "count": 47,
+            "ratePerGame": 0.2938
+          },
+          {
+            "champion": "Maokai",
+            "count": 24,
+            "ratePerGame": 0.15
+          },
+          {
+            "champion": "Nami",
+            "count": 10,
+            "ratePerGame": 0.0625
+          }
+        ]
+      },
+      "tempoFingerprint": {
+        "firstVoidgrub": {
+          "averageSeconds": 549.4,
+          "sampleSize": 101
+        },
+        "firstDragon": {
+          "averageSeconds": 749.1,
+          "sampleSize": 135
+        }
+      }
+    },
+    {
+      "name": "Cloud9 Kia",
+      "totalSeriesPlayed": 53,
+      "eligibleGames": 142,
+      "topPicksByRole": {
+        "TOP": [
+          {
+            "champion": "Renekton",
+            "count": 21,
+            "ratePerGame": 0.1479
+          },
+          {
+            "champion": "Ambessa",
+            "count": 20,
+            "ratePerGame": 0.1408
+          },
+          {
+            "champion": "Gnar",
+            "count": 20,
+            "ratePerGame": 0.1408
+          }
+        ],
+        "JUNGLE": [
+          {
+            "champion": "Vi",
+            "count": 18,
+            "ratePerGame": 0.1268
+          },
+          {
+            "champion": "Sejuani",
+            "count": 15,
+            "ratePerGame": 0.1056
+          },
+          {
+            "champion": "Wukong",
+            "count": 15,
+            "ratePerGame": 0.1056
+          }
+        ],
+        "MID": [
+          {
+            "champion": "Corki",
+            "count": 24,
+            "ratePerGame": 0.169
+          },
+          {
+            "champion": "Taliyah",
+            "count": 16,
+            "ratePerGame": 0.1127
+          },
+          {
+            "champion": "Aurora",
+            "count": 15,
+            "ratePerGame": 0.1056
+          }
+        ],
+        "BOT": [
+          {
+            "champion": "Corki",
+            "count": 24,
+            "ratePerGame": 0.169
+          },
+          {
+            "champion": "Ezreal",
+            "count": 22,
+            "ratePerGame": 0.1549
+          },
+          {
+            "champion": "Varus",
+            "count": 14,
+            "ratePerGame": 0.0986
+          }
+        ],
+        "SUPPORT": [
+          {
+            "champion": "Alistar",
+            "count": 17,
+            "ratePerGame": 0.1197
+          },
+          {
+            "champion": "Nautilus",
+            "count": 15,
+            "ratePerGame": 0.1056
+          },
+          {
+            "champion": "Bard",
+            "count": 13,
+            "ratePerGame": 0.0915
+          }
+        ]
+      },
+      "topBansByRole": {
+        "TOP": [
+          {
+            "champion": "Jayce",
+            "count": 22,
+            "ratePerGame": 0.1549
+          },
+          {
+            "champion": "Rumble",
+            "count": 19,
+            "ratePerGame": 0.1338
+          },
+          {
+            "champion": "Ambessa",
+            "count": 15,
+            "ratePerGame": 0.1056
+          }
+        ],
+        "JUNGLE": [
+          {
+            "champion": "Nocturne",
+            "count": 23,
+            "ratePerGame": 0.162
+          },
+          {
+            "champion": "Vi",
+            "count": 20,
+            "ratePerGame": 0.1408
+          },
+          {
+            "champion": "Lee Sin",
+            "count": 12,
+            "ratePerGame": 0.0845
+          }
+        ],
+        "MID": [
+          {
+            "champion": "Orianna",
+            "count": 25,
+            "ratePerGame": 0.1761
+          },
+          {
+            "champion": "Jayce",
+            "count": 22,
+            "ratePerGame": 0.1549
+          },
+          {
+            "champion": "Azir",
+            "count": 15,
+            "ratePerGame": 0.1056
+          }
+        ],
+        "BOT": [
+          {
+            "champion": "Varus",
+            "count": 36,
+            "ratePerGame": 0.2535
+          },
+          {
+            "champion": "Kalista",
+            "count": 14,
+            "ratePerGame": 0.0986
+          },
+          {
+            "champion": "Ezreal",
+            "count": 9,
+            "ratePerGame": 0.0634
+          }
+        ],
+        "SUPPORT": [
+          {
+            "champion": "Nautilus",
+            "count": 13,
+            "ratePerGame": 0.0915
+          },
+          {
+            "champion": "Galio",
+            "count": 9,
+            "ratePerGame": 0.0634
+          },
+          {
+            "champion": "Rakan",
+            "count": 7,
+            "ratePerGame": 0.0493
+          }
+        ]
+      },
+      "tempoFingerprint": {
+        "firstVoidgrub": {
+          "averageSeconds": 528.5,
+          "sampleSize": 91
+        },
+        "firstDragon": {
+          "averageSeconds": 690.2,
+          "sampleSize": 126
+        }
+      }
+    }
+  ]
+}

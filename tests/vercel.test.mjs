@@ -161,6 +161,7 @@ test("Vercel config routes nested APIs and preserves static-page rewrites and he
   });
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/" && destination === "/index.html"));
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/simulator" && destination === "/simulator.html"));
+  assert.ok(config.rewrites.some(({ source, destination }) => source === "/teams" && destination === "/teams.html"));
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/history" && destination === "/history.html"));
   const headers = config.headers.flatMap((rule) => rule.headers);
   assert.ok(headers.some(({ key, value }) => key === "X-Content-Type-Options" && value === "nosniff"));
@@ -219,6 +220,16 @@ test("Vercel profile endpoint returns summaries only and excludes the scenario",
   assert.equal("games" in profile.profile, false);
   assert.equal("seriesId" in profile, false);
   assert.equal(JSON.stringify(profile).includes(dataset.seriesId), false);
+});
+
+test("Vercel team endpoint returns the aggregate index without row-level GRID records", async () => {
+  const response = await callApi(apiGet("/api/teams"));
+  assert.equal(response.status, 200);
+  const index = await response.json();
+  assert.deepEqual(index.teams.map((team) => team.name), ["Karmine Corp", "Cloud9 Kia"]);
+  assert.equal("events" in index, false);
+  assert.equal("games" in index, false);
+  assert.equal("seriesId" in index, false);
 });
 
 test("Vercel champions endpoint returns cached assets and profile-derived counts", async () => {

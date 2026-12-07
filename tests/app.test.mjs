@@ -161,6 +161,7 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
     ["/index.html", /Fearless Draft<br><span>Coaching Platform/],
     ["/simulator", /id="play-blue"/],
     ["/simulator.html", /id="play-blue"/],
+    ["/teams", /id="teams-title">Team Intelligence/],
     ["/history", /id="grid-replay-title">Historical game reconstruction/],
   ];
   for (const [path, expectedContent] of pageExpectations) {
@@ -178,6 +179,12 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
   const health = await healthResponse.json();
   assert.equal(health.status, "ok");
   assert.equal(new Date(health.timestamp).toISOString(), health.timestamp);
+
+  const teamResponse = await fetch(`${baseUrl}/api/teams`);
+  assert.equal(teamResponse.status, 200);
+  const teamIndex = await teamResponse.json();
+  assert.deepEqual(teamIndex.teams.map((team) => team.name), ["Karmine Corp", "Cloud9 Kia"]);
+  assert.equal("events" in teamIndex, false);
 
   const gamesResponse = await fetch(`${baseUrl}/api/games`);
   const games = await gamesResponse.json();
