@@ -585,6 +585,14 @@ h1 span { color: var(--accent); }
 .grid-replay-controls select { width: 100%; min-height: 39px; padding: 9px 11px; border: 1px solid var(--stroke); border-radius: 4px; background: #111317; color: #f3f2ef; }
 .grid-invalid-toggle { display: flex; align-items: center; gap: 7px; padding: 10px 0; color: var(--warning); font-size: 9px; }
 .grid-invalid-toggle input { accent-color: var(--warning); }
+.grid-upload-section { margin-top: 17px; padding-top: 15px; border-top: 1px solid var(--stroke); }
+.grid-upload-intro { margin: 0 0 10px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.grid-upload-controls { display: grid; grid-template-columns: minmax(240px, 1fr) auto; gap: 12px; align-items: end; }
+.grid-upload-controls input[type="file"] { width: 100%; min-height: 39px; padding: 8px; border: 1px solid var(--stroke); border-radius: 4px; background: #111317; color: #f3f2ef; font: 11px "DM Mono", monospace; }
+.grid-upload-controls .button { min-height: 39px; }
+.grid-upload-divider { margin: 12px 0; color: var(--subtle); font: 10px "DM Mono", monospace; text-align: center; }
+.grid-upload-game-label { max-width: 520px; margin-bottom: 10px; }
+.grid-upload-game-label select { width: 100%; min-height: 39px; padding: 9px 11px; border: 1px solid var(--stroke); border-radius: 4px; background: #111317; color: #f3f2ef; }
 .grid-replay-result { display: grid; gap: 14px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--stroke); }
 .grid-replay-result h3 { margin: 0 0 5px; font: 600 15px "Space Grotesk", sans-serif; }
 .grid-result-heading { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
@@ -671,6 +679,7 @@ h1 span { color: var(--accent); }
 
 @media (max-width: 760px) {
   .grid-replay-controls { grid-template-columns: 1fr; }
+  .grid-upload-controls { grid-template-columns: 1fr; }
   .grid-team-reviews { grid-template-columns: 1fr; }
   .grid-result-heading { flex-direction: column; }
   .event-card { padding: 14px; }

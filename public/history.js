@@ -1,4 +1,5 @@
 import { renderEventCard as buildEventCard } from "./history-timeline.mjs";
+import { buildGridReplayGames, buildUploadedReplay, decodeGridFile, parseGridJsonl } from "./history-upload.mjs";
 
 const elements = {
   setup: document.querySelector("#setup-view"),
@@ -114,6 +115,12 @@ const elements = {
   gridGameSelect: document.querySelector("#grid-game-select"),
   gridIncludeInvalid: document.querySelector("#grid-include-invalid"),
   gridLoadGame: document.querySelector("#grid-load-game"),
+  gridFileUpload: document.querySelector("#grid-file-upload"),
+  gridUploadGameLabel: document.querySelector("#grid-upload-game-label"),
+  gridUploadGameSelect: document.querySelector("#grid-upload-game-select"),
+  gridUploadStatus: document.querySelector("#grid-upload-status"),
+  gridUploadError: document.querySelector("#grid-upload-error"),
+  loadSampleButton: document.querySelector("#load-sample-btn"),
   gridGameValidity: document.querySelector("#grid-game-validity"),
   gridReplayResult: document.querySelector("#grid-replay-result"),
   gridResultTitle: document.querySelector("#grid-result-title"),
@@ -143,6 +150,8 @@ let itemDrawerReturnFocus = null;
 let teamItemsTimer = null;
 let gridGames = [];
 let lastGridAnalysis = null;
+let uploadedGridGames = [];
+let uploadedGridStream = null;
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -450,6 +459,77 @@ async function loadGridReplay() {
     elements.gridReplayStatus.textContent = "Could not reconstruct this game.";
   } finally {
     renderGridGameSelection();
+  }
+}
+
+function renderUploadedGridGame() {
+  const index = Number(elements.gridUploadGameSelect.value) || 0;
+  const game = uploadedGridGames[index];
+  if (!game) return;
+  const payload = buildUploadedReplay(game, uploadedGridGames.length, uploadedGridStream);
+  renderGridReplay(payload);
+  elements.gridUploadStatus.textContent = `${payload.sourceNote} ${game.timeline.length} events shown; outcome and empirical rates are unverified.`;
+}
+
+async function uploadGridFile() {
+  const [file] = elements.gridFileUpload.files ?? [];
+  if (!file) return;
+  hideError(elements.gridUploadError);
+  elements.gridFileUpload.disabled = true;
+  elements.loadSampleButton.disabled = true;
+  elements.gridUploadStatus.textContent = `Reading and decompressing ${file.name} in this browser…`;
+  try {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const text = await decodeGridFile(file.name, bytes);
+    const envelopes = parseGridJsonl(text);
+    uploadedGridGames = buildGridReplayGames(envelopes);
+    if (!uploadedGridGames.length) throw new Error("No game-linked GRID events were found in this file.");
+    let maxLineCharacters = 0;
+    for (const line of text.split(/\r?\n/)) maxLineCharacters = Math.max(maxLineCharacters, line.length);
+    uploadedGridStream = { envelopesRead: envelopes.length, maxLineCharacters };
+    elements.gridUploadGameSelect.replaceChildren(...uploadedGridGames.map((game, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `Game ${game.gameNumber ?? index + 1} · ${game.timeline.length} events`;
+      return option;
+    }));
+    elements.gridUploadGameLabel.hidden = uploadedGridGames.length < 2;
+    elements.gridUploadGameSelect.value = "0";
+    renderUploadedGridGame();
+  } catch (error) {
+    uploadedGridGames = [];
+    uploadedGridStream = null;
+    elements.gridUploadGameLabel.hidden = true;
+    elements.gridUploadStatus.textContent = "Could not load this GRID file.";
+    showError(elements.gridUploadError, error.message || "Invalid file format.");
+  } finally {
+    elements.gridFileUpload.disabled = false;
+    elements.loadSampleButton.disabled = false;
+  }
+}
+
+async function loadSampleReplay() {
+  hideError(elements.gridUploadError);
+  elements.gridFileUpload.disabled = true;
+  elements.loadSampleButton.disabled = true;
+  elements.gridUploadStatus.textContent = "Loading the synthetic sample replay…";
+  try {
+    const payload = await request("/sample-replay.json");
+    if (!payload.game || !Array.isArray(payload.timeline) || !payload.analysis || !payload.stream) {
+      throw new Error("The sample replay has an invalid format.");
+    }
+    uploadedGridGames = [];
+    uploadedGridStream = null;
+    elements.gridUploadGameLabel.hidden = true;
+    renderGridReplay(payload);
+    elements.gridUploadStatus.textContent = "Loaded synthetic sample replay. The 20 events are illustrative only; no match outcome or empirical rate is represented.";
+  } catch (error) {
+    elements.gridUploadStatus.textContent = "Could not load the sample replay.";
+    showError(elements.gridUploadError, error.message || "Sample data is unavailable.");
+  } finally {
+    elements.gridFileUpload.disabled = false;
+    elements.loadSampleButton.disabled = false;
   }
 }
 
@@ -1456,6 +1536,9 @@ elements.gridIncludeInvalid.addEventListener("change", () => {
   loadGridGames().catch((error) => showError(elements.gridReplayError, error.message));
 });
 elements.gridLoadGame.addEventListener("click", loadGridReplay);
+elements.gridFileUpload.addEventListener("change", uploadGridFile);
+elements.gridUploadGameSelect.addEventListener("change", renderUploadedGridGame);
+elements.loadSampleButton.addEventListener("click", loadSampleReplay);
 elements.forecastForm.addEventListener("submit", submitForecast);
 elements.championSearch.addEventListener("input", renderChampionPicker);
 elements.championDetailClose.addEventListener("click", closeChampionDetails);

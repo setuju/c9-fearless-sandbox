@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { buildGridReplayGames, buildUploadedReplay, decodeGridFile, parseGridJsonl } from "../public/history-upload.mjs";
 import { renderEventCard } from "../public/history-timeline.mjs";
 
 class TestElement {
@@ -247,4 +248,90 @@ test("history timeline is a card container with no raw JSON renderer or tiny typ
     }
   }
   assert.match(server, /\["\/history-timeline\.mjs", \["history-timeline\.mjs"/);
+});
+
+test("history upload and sample controls remain available beside local replay", async () => {
+  const html = await readFile(new URL("../public/history.html", import.meta.url), "utf8");
+  assert.match(html, /id="grid-file-upload"[^>]*type="file"[^>]*accept="\.zst,\.jsonl"/);
+  assert.match(html, /id="load-sample-btn"[^>]*>Load Sample Replay<\/button>/);
+  assert.match(html, /— OR —/);
+  assert.match(html, /Upload a GRID series file \(\.jsonl\.zst\) to reconstruct\./);
+  assert.match(html, /id="grid-game-select"/);
+});
+
+test("uploaded GRID events are grouped by game references without mixing games", () => {
+  const jsonl = [
+    {
+      seriesId: "series-1",
+      sequenceNumber: 1,
+      occurredAt: "2025-03-01T00:00:01.000Z",
+      events: [{
+        type: "team-picked-character",
+        actor: { type: "team", state: { side: "blue" } },
+        target: { type: "character", state: { name: "Aatrox" } },
+        seriesStateDelta: { games: [{ id: "game-a", sequenceNumber: 1 }] },
+      }],
+    },
+    {
+      seriesId: "series-1",
+      sequenceNumber: 2,
+      occurredAt: "2025-03-01T00:00:02.000Z",
+      events: [{
+        type: "player-killed-player",
+        actor: { type: "player", state: { id: "player-a", name: "Blue Player", side: "blue", game: { id: "game-a", clock: "00:03:00" } } },
+        target: { type: "player", state: { name: "Red Player" } },
+      }],
+    },
+    {
+      seriesId: "series-1",
+      sequenceNumber: 3,
+      occurredAt: "2025-03-01T00:00:03.000Z",
+      events: [{
+        type: "team-banned-character",
+        actor: { type: "team", state: { side: "red" } },
+        target: { type: "character", state: { name: "Ahri" } },
+        seriesStateDelta: { games: [{ id: "game-b", sequenceNumber: 2 }] },
+      }],
+    },
+  ].map(JSON.stringify).join("\n");
+  const envelopes = parseGridJsonl(jsonl);
+  const games = buildGridReplayGames(envelopes);
+  assert.equal(games.length, 2);
+  assert.deepEqual(games.map(({ gameId, timeline }) => [gameId, timeline.length]), [["game-a", 2], ["game-b", 1]]);
+  assert.equal(games[0].timeline[0].kind, "draft");
+  assert.equal(games[0].timeline[1].kind, "combat");
+  assert.equal(buildUploadedReplay(games[0]).game.outcomeVerified, false);
+});
+
+test("uploaded JSONL rejects empty, malformed, and structurally invalid input", () => {
+  assert.throws(() => parseGridJsonl(" \n"), /empty|no GRID events/i);
+  assert.throws(() => parseGridJsonl("{broken"), /line 1/i);
+  assert.throws(() => parseGridJsonl('{"events":[]}'), /no GRID events/i);
+});
+
+test("browser file decoder accepts JSONL and decompresses a Zstandard raw-block frame", async () => {
+  const contents = '{"seriesId":"series-1","sequenceNumber":1,"events":[]}';
+  const bytes = new TextEncoder().encode(contents);
+  const frame = new Uint8Array(4 + 2 + 3 + bytes.length);
+  frame.set([0x28, 0xb5, 0x2f, 0xfd, 0x20, bytes.length], 0);
+  const blockHeader = (bytes.length << 3) | 1;
+  frame.set([blockHeader & 0xff, (blockHeader >> 8) & 0xff, (blockHeader >> 16) & 0xff], 6);
+  frame.set(bytes, 9);
+  assert.equal(await decodeGridFile("series.jsonl", bytes), contents);
+  assert.equal(await decodeGridFile("series.jsonl.zst", frame), contents);
+  await assert.rejects(decodeGridFile("series.jsonl.zst", new Uint8Array([0, 1, 2])), /decompress/i);
+});
+
+test("sample replay is pre-parsed, synthetic, and explicitly outcome-unverified", async () => {
+  const [sampleText, server] = await Promise.all([
+    readFile(new URL("../public/sample-replay.json", import.meta.url), "utf8"),
+    readFile(new URL("../src/server.mjs", import.meta.url), "utf8"),
+  ]);
+  const sample = JSON.parse(sampleText);
+  assert.equal(sample.game.outcomeVerified, false);
+  assert.equal(sample.timeline.length, 20);
+  assert.deepEqual(sample.analysis.byTeam, []);
+  assert.match(sample.analysis.limitations.join(" "), /synthetic|empirical rate/i);
+  assert.match(server, /\["\/sample-replay\.json", \["sample-replay\.json", "application\/json; charset=utf-8"\]\]/);
+  assert.match(server, /\["\/fzstd\.mjs", \["fzstd\.mjs", "text\/javascript; charset=utf-8"\]\]/);
 });
