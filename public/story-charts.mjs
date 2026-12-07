@@ -28,7 +28,7 @@ export async function renderStoryCharts({
 
     const goldPoints = buildGoldDeltaPoints(payload.goldSnapshots, payload.timeline);
     const objectiveData = buildObjectiveTradeData(payload.timeline);
-    const goldRendered = appendChart(goldChart, renderGoldDeltaSvg(goldPoints), documentRef);
+    const goldRendered = appendChart(goldChart, renderGoldDeltaSvg(goldPoints, payload.timeline), documentRef);
     const objectivesRendered = appendChart(objectiveChart, renderObjectiveTradeSvg(objectiveData), documentRef);
     goldEmpty.hidden = goldRendered;
     goldEmpty.textContent = goldRendered ? "" : "Insufficient sample snapshots for the gold chart.";

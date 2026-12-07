@@ -968,6 +968,7 @@ h1 span { color: var(--accent); }
 .replay-chart-svg .chart-zero-line { stroke: #cbd4df80; stroke-dasharray: 4 5; stroke-width: 1.2; }
 .replay-chart-svg .gold-chart-line { fill: none; stroke: #00aeef; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
 .replay-chart-svg .gold-chart-point { fill: #89ddff; stroke: #10232c; stroke-width: 2; }
+.replay-chart-svg .gold-chart-objective-marker { fill: #f0c75e; stroke: #34280e; stroke-width: 1.5; }
 .replay-chart-svg .objective-bar-blue { fill: #00aeef; }
 .replay-chart-svg .objective-bar-red { fill: #ff6575; }
 .replay-chart-svg .objective-bar-count { fill: #f2f4f7; }

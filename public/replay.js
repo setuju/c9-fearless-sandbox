@@ -119,14 +119,14 @@ function renderReplayCharts(payload) {
   const timeline = Array.isArray(payload.timeline) ? payload.timeline : [];
   const goldPoints = buildGoldDeltaPoints(payload.goldSnapshots, timeline);
   const objectiveData = buildObjectiveTradeData(timeline);
-  const goldSvg = renderGoldDeltaSvg(goldPoints);
+  const goldSvg = renderGoldDeltaSvg(goldPoints, timeline);
   const objectiveSvg = renderObjectiveTradeSvg(objectiveData);
 
   const goldRendered = appendReplayChart(elements.goldChart, goldSvg);
   elements.goldChartEmpty.hidden = goldRendered;
   elements.goldChartEmpty.textContent = goldRendered
     ? ""
-    : "Insufficient Data — at least two complete, simultaneous full-state cumulative team-gold snapshots during the first 15 minutes are required. Player net worth and position tracks are not substituted.";
+    : "Insufficient Data — at least two complete, simultaneous full-state cumulative team-gold snapshots during the game are required. Player net worth and position tracks are not substituted.";
   elements.goldChartSource.textContent = `Source: ${payload.goldSnapshotSource ?? "full-state cumulative team gold unavailable"}. Only synchronized team totals are plotted.`;
 
   const objectivesRendered = appendReplayChart(elements.objectiveChart, objectiveSvg);

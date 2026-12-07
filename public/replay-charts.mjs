@@ -1,4 +1,3 @@
-const EARLY_GAME_LIMIT_SECONDS = 15 * 60;
 const IMPACTFUL_GOLD_SWING = 1500;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -28,13 +27,21 @@ function objectiveCategory(type) {
   return null;
 }
 
+function majorObjectiveLabel(event) {
+  const type = String(event?.type ?? "").toLocaleLowerCase("en-US");
+  if (event?.kind !== "objective" && !/slay/.test(type)) return null;
+  if (/baron/.test(type)) return "Baron";
+  if (/dragon|drake/.test(type)) return "Drake";
+  return null;
+}
+
 export function buildGoldDeltaPoints(snapshots, objectiveEvents = []) {
   const byTime = new Map();
   for (const snapshot of Array.isArray(snapshots) ? snapshots : []) {
     const timeSec = finiteNonNegative(snapshot?.timeSec);
     const blueGold = finiteNonNegative(snapshot?.blueGold);
     const redGold = finiteNonNegative(snapshot?.redGold);
-    if (timeSec === null || timeSec > EARLY_GAME_LIMIT_SECONDS || blueGold === null || redGold === null) continue;
+    if (timeSec === null || blueGold === null || redGold === null) continue;
     byTime.set(timeSec, { timeSec, blueGold, redGold, goldDelta: blueGold - redGold });
   }
   const points = [...byTime.values()].sort((left, right) => left.timeSec - right.timeSec);
@@ -43,7 +50,7 @@ export function buildGoldDeltaPoints(snapshots, objectiveEvents = []) {
   const objectiveTimes = new Set((Array.isArray(objectiveEvents) ? objectiveEvents : [])
     .filter((event) => event?.kind === "objective" || /slay/i.test(String(event?.type ?? "")))
     .map((event) => finiteNonNegative(event?.timeSec))
-    .filter((timeSec) => timeSec !== null && timeSec <= EARLY_GAME_LIMIT_SECONDS));
+    .filter((timeSec) => timeSec !== null));
 
   return points.filter((point, index) => index === 0
     || index === points.length - 1
@@ -79,16 +86,21 @@ export function buildObjectiveTradeData(timeline) {
   return { categories, observedObjectiveCount, unattributedObjectiveCount, attributedObjectiveCount };
 }
 
-export function renderGoldDeltaSvg(points) {
+export function renderGoldDeltaSvg(points, objectiveEvents = []) {
   if (!Array.isArray(points) || points.length < 2) return null;
   const safePoints = points.map((point) => ({
     timeSec: finiteNonNegative(point?.timeSec),
     goldDelta: Number(point?.goldDelta),
   }));
   if (safePoints.some((point) => point.timeSec === null
-    || point.timeSec > EARLY_GAME_LIMIT_SECONDS
     || !Number.isFinite(point.goldDelta))
     || new Set(safePoints.map((point) => point.timeSec)).size < 2) return null;
+  const objectiveMarkers = (Array.isArray(objectiveEvents) ? objectiveEvents : [])
+    .map((event) => ({
+      label: majorObjectiveLabel(event),
+      timeSec: finiteNonNegative(event?.timeSec),
+    }))
+    .filter((event) => event.label && event.timeSec !== null);
   const width = 720;
   const height = 320;
   const left = 168;
@@ -97,7 +109,7 @@ export function renderGoldDeltaSvg(points) {
   const bottom = 82;
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
-  const maxTime = Math.max(60, ...safePoints.map((point) => point.timeSec));
+  const maxTime = Math.max(...safePoints.map((point) => point.timeSec), ...objectiveMarkers.map((event) => event.timeSec));
   const deltas = safePoints.map((point) => point.goldDelta);
   const rawMin = Math.min(0, ...deltas);
   const rawMax = Math.max(0, ...deltas);
@@ -118,8 +130,14 @@ export function renderGoldDeltaSvg(points) {
     const minute = (point.timeSec / 60).toFixed(1).replace(/\.0$/, "");
     return `<circle class="gold-chart-point" cx="${x(point.timeSec).toFixed(2)}" cy="${y(point.goldDelta).toFixed(2)}" r="5"><title>${minute} min: ${formatGold(point.goldDelta)} gold</title></circle>`;
   }).join("");
+  const objectiveMarkerSvg = objectiveMarkers.map(({ label, timeSec }) => {
+    const minute = (timeSec / 60).toFixed(1).replace(/\.0$/, "");
+    const markerX = x(timeSec).toFixed(2);
+    const markerY = height - bottom;
+    return `<path class="gold-chart-objective-marker" d="M ${(x(timeSec) - 4).toFixed(2)} ${(markerY - 7).toFixed(2)} L ${(x(timeSec) + 4).toFixed(2)} ${(markerY - 7).toFixed(2)} L ${markerX} ${(markerY + 1).toFixed(2)} Z"><title>${label} objective · ${minute} min</title></path>`;
+  }).join("");
 
-  return `<svg class="replay-chart-svg" xmlns="${SVG_NS}" viewBox="0 0 720 320" role="img" aria-label="Early-game blue-minus-red cumulative gold delta from simultaneous full-state snapshots" preserveAspectRatio="xMidYMid meet"><title>Early-Game Gold Delta</title>${grid}<text class="chart-axis-label" x="${left}" y="${top - 10}">Gold Δ</text><line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height - bottom}"/><line class="chart-axis" x1="${left}" y1="${height - bottom}" x2="${width - right}" y2="${height - bottom}"/><line class="chart-zero-line" x1="${left}" y1="${y(0).toFixed(2)}" x2="${width - right}" y2="${y(0).toFixed(2)}"/><polyline class="gold-chart-line" points="${polyline}"/>${timeTicks}${markers}<text class="chart-axis-label" x="${left + plotWidth / 2}" y="${height - 12}" text-anchor="middle">Game time (minutes)</text></svg>`;
+  return `<svg class="replay-chart-svg" xmlns="${SVG_NS}" viewBox="0 0 720 320" role="img" aria-label="Full-game blue-minus-red cumulative gold delta from simultaneous full-state snapshots, with timed Drake and Baron markers" preserveAspectRatio="xMidYMid meet"><title>Full-Game Gold Delta</title>${grid}<text class="chart-axis-label" x="${left}" y="${top - 10}">Gold Δ</text><line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height - bottom}"/><line class="chart-axis" x1="${left}" y1="${height - bottom}" x2="${width - right}" y2="${height - bottom}"/><line class="chart-zero-line" x1="${left}" y1="${y(0).toFixed(2)}" x2="${width - right}" y2="${y(0).toFixed(2)}"/><polyline class="gold-chart-line" points="${polyline}"/>${timeTicks}${markers}${objectiveMarkerSvg}<text class="chart-axis-label" x="${left + plotWidth / 2}" y="${height - 12}" text-anchor="middle">Game time (minutes)</text></svg>`;
 }
 
 export function renderObjectiveTradeSvg(data) {

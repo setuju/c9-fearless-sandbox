@@ -140,7 +140,7 @@ test("Story charts render both panels from explicitly synthetic sample data", as
   assert.equal(result, true);
   assert.deepEqual(requests, ["/sample-replay.json"]);
   assert.match(nodes.get("#story-chart-status").textContent, /Synthetic sample loaded/);
-  assert.match(nodes.get("#story-gold-chart").svg, /Early-Game Gold Delta/);
+  assert.match(nodes.get("#story-gold-chart").svg, /Full-Game Gold Delta/);
   assert.match(nodes.get("#story-objective-chart").svg, /Observed Objective Trades/);
   assert.equal(nodes.get("#story-gold-empty").hidden, true);
   assert.equal(nodes.get("#story-objective-empty").hidden, true);

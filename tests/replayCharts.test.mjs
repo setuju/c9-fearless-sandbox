@@ -8,7 +8,7 @@ import {
   renderObjectiveTradeSvg,
 } from "../public/replay-charts.mjs";
 
-test("gold delta filters small swings, retains objective observations, and limits the early game", () => {
+test("gold delta filters small swings, retains objective observations, and spans the full game", () => {
   const snapshots = [
     { timeSec: 0, blueGold: 500, redGold: 400 },
     { timeSec: 60, blueGold: 1200, redGold: 900 },
@@ -28,6 +28,7 @@ test("gold delta filters small swings, retains objective observations, and limit
     [120, 2100],
     [180, 2300],
     [360, 4800],
+    [901, 2000],
   ]);
 });
 
@@ -69,6 +70,9 @@ test("SVG charts are responsive, accessible, and generated from numeric or fixed
   const gold = renderGoldDeltaSvg([
     { timeSec: 0, blueGold: 500, redGold: 400, goldDelta: 100 },
     { timeSec: 600, blueGold: 12000, redGold: 9000, goldDelta: 3000 },
+  ], [
+    { kind: "objective", type: "player-completed-slayDragon", timeSec: 1200 },
+    { kind: "objective", type: "player-completed-slayBaron", timeSec: 1800 },
   ]);
   const objectives = renderObjectiveTradeSvg(buildObjectiveTradeData([
     { kind: "objective", type: "player-completed-slayDragon", side: "blue" },
@@ -78,6 +82,11 @@ test("SVG charts are responsive, accessible, and generated from numeric or fixed
   assert.match(gold, /role="img"/);
   assert.match(gold, /preserveAspectRatio="xMidYMid meet"/);
   assert.match(gold, /class="chart-time-tick"/);
+  assert.match(gold, /<title>Full-Game Gold Delta<\/title>/);
+  assert.match(gold, /class="gold-chart-objective-marker"/);
+  assert.match(gold, /<title>Drake objective · 20 min<\/title>/);
+  assert.match(gold, /<title>Baron objective · 30 min<\/title>/);
+  assert.match(gold, /class="chart-time-tick"><line x1="698\.00"/);
   assert.match(objectives, /viewBox="0 0 720 320"/);
   assert.match(objectives, /role="img"/);
   assert.doesNotMatch(`${gold}${objectives}`, /<script|onload=/i);
