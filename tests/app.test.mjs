@@ -159,6 +159,7 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
   const pageExpectations = [
     ["/", /Fearless Draft<br><span>Coaching Platform/],
     ["/index.html", /Fearless Draft<br><span>Coaching Platform/],
+    ["/story", /id="story-title">Built with JetBrains AI: <span>The Story of Sky's The Limit\./],
     ["/simulator", /id="play-blue"/],
     ["/simulator.html", /id="play-blue"/],
     ["/scenario", /id="scenario-game-select"/],
@@ -177,6 +178,17 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
   assert.equal(scenarioScriptResponse.status, 200);
   assert.match(scenarioScriptResponse.headers.get("Content-Type") ?? "", /javascript/);
   assert.match(await scenarioScriptResponse.text(), /scenario=\$\{encodeURIComponent\(scenario\)\}/);
+
+  const storyAssetExpectations = [
+    ["/story.js", /javascript/],
+    ["/story.css", /text\/css/],
+    ["/story-guidelines.txt", /text\/plain/],
+  ];
+  for (const [path, contentType] of storyAssetExpectations) {
+    const response = await fetch(`${baseUrl}${path}`);
+    assert.equal(response.status, 200, `${path} should resolve`);
+    assert.match(response.headers.get("Content-Type") ?? "", contentType);
+  }
 
   const healthResponse = await fetch(`${baseUrl}/api/health`);
   assert.equal(healthResponse.status, 200);

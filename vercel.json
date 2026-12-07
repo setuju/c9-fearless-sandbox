@@ -3,6 +3,7 @@
   "framework": null,
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/[...route]" },
+    { "source": "/story", "destination": "/story.html" },
     { "source": "/teams", "destination": "/teams.html" },
     { "source": "/replay", "destination": "/replay.html" },
     { "source": "/history", "destination": "/history.html" },

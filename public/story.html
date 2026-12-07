@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="A case study of how JetBrains AI helped build C9 Coach Lab with explicit quality gates, evidence, and safe rollback.">
+    <title>AI Workflow Story · C9 Coach Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/story.css">
+    <script type="module" src="/story.js"></script>
+  </head>
+  <body>
+    <div class="app-shell story-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">C9 COACH LAB<span>AI-ASSISTED BUILD NOTES</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot" aria-hidden="true"></span> PROCESS, WITH RECEIPTS</span>
+      </header>
+
+      <nav class="top-nav story-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/teams" class="nav-link">Teams</a>
+        <a href="/replay" class="nav-link">Replay</a>
+        <a href="/scenario" class="nav-link">Scenario</a>
+        <a href="/story" class="nav-link" aria-current="page">Story</a>
+      </nav>
+
+      <main class="story-main">
+        <section class="story-hero" aria-labelledby="story-title">
+          <div class="story-hero-copy">
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> THE BUILD, NOT THE HYPE</p>
+            <h1 id="story-title">Built with JetBrains AI: <span>The Story of Sky's The Limit.</span></h1>
+            <p class="story-lede">A working draft-coaching platform, built through bounded prompts, executable checks, honest failure reports, and changes small enough to safely undo.</p>
+            <a class="story-hero-link" href="#workflow">Follow the workflow <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="story-hero-signal" aria-label="Prompt to verified change">
+            <span>PROMPT</span><i aria-hidden="true"></i><span>PATCH</span><i aria-hidden="true"></i><span>PROOF</span>
+            <strong>Human intent <b>×</b> machine verification</strong>
+          </div>
+        </section>
+
+        <section class="story-section story-prompt-section" aria-labelledby="prompt-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">01 / THE GUARDRAILS</p>
+              <h2 id="prompt-title">The System Prompt <span>(The Secret Weapon)</span></h2>
+            </div>
+            <a class="story-source-link" href="/story-guidelines.txt" download>Open exact plain-text source <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="story-section-intro">This is the repository's actual <code>.junie/AGENTS.md</code>, reproduced from a synchronized text asset. The checklist makes tests, clean-tree checks, and safe recovery part of the task contract; it is a guardrail, not a guarantee that generated code cannot fail.</p>
+          <div class="story-guide-panel">
+            <div class="story-guide-bar"><span><i aria-hidden="true"></i> .junie / AGENTS.md</span><span id="story-guide-status" role="status" aria-live="polite">Loading repository guide…</span></div>
+            <pre class="story-guide-source"><code id="story-guide-output" aria-label="Exact repository workflow guide"></code></pre>
+            <noscript><p class="story-guide-fallback">JavaScript is required to render the synchronized guide. <a href="/story-guidelines.txt">Read the plain-text source.</a></p></noscript>
+          </div>
+          <div class="story-guardrail-notes">
+            <article><span class="story-note-index">01</span><h3>Test gate</h3><p>Run the unit and Vercel suites before calling a change done. Their expected counts evolved with coverage, so this page labels each result by its recorded task.</p></article>
+            <article><span class="story-note-index">02</span><h3>Safe rollback</h3><p>When an acceptance assertion failed, the theme attempt was rolled back rather than papered over with a weaker assertion.</p></article>
+            <article><span class="story-note-index">03</span><h3>Evidence boundary</h3><p>A passing suite is evidence for its tested paths—not proof of perfection, nor proof that every historical change was developed test-first.</p></article>
+          </div>
+        </section>
+
+        <section class="story-section" aria-labelledby="architecture-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">02 / THE SHAPE OF THE APP</p>
+              <h2 id="architecture-title">Architecture, before and after.</h2>
+            </div>
+            <p class="story-section-aside">Responsibilities gained clearer homes as the product grew.</p>
+          </div>
+          <div class="story-architecture-grid">
+            <article class="story-architecture-card story-architecture-before">
+              <span class="story-card-kicker">BEFORE / CONCENTRATED</span>
+              <h3>Historical work shared one surface.</h3>
+              <div class="story-monolith" aria-label="Historical page and script concentrated several responsibilities">
+                <span>history.html</span>
+                <strong>history.js</strong>
+                <ul><li>Replay upload + timeline</li><li>Scenario selection + forecast</li><li>Profiles + analysis</li></ul>
+              </div>
+              <p>One page and controller carried the replay and historical-practice flows together, making changes harder to isolate.</p>
+            </article>
+            <article class="story-architecture-card story-architecture-after">
+              <span class="story-card-kicker">AFTER / ROUTED BY JOB</span>
+              <h3>Dedicated routes clarify each workflow.</h3>
+              <div class="story-route-grid">
+                <a href="/teams"><strong>/teams</strong><span>Aggregate team profiles</span></a>
+                <a href="/replay"><strong>/replay</strong><span>Upload + match timeline</span></a>
+                <a href="/scenario"><strong>/scenario</strong><span>Choose a recorded draft</span></a>
+                <a href="/simulator"><strong>/simulator</strong><span>Practice a live draft</span></a>
+              </div>
+              <p>This is separation by user task, not a claim that the historical controller disappeared: <code>/history</code> still serves profile and forecast work.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="story-section" id="workflow" aria-labelledby="workflow-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">03 / THE FEEDBACK LOOP</p>
+              <h2 id="workflow-title">The AI workflow loop.</h2>
+            </div>
+            <p class="story-section-aside">A composite of recorded project tasks—not a claim that every feature followed one identical sequence.</p>
+          </div>
+          <ol class="story-timeline">
+            <li><span class="story-step-number">01</span><div><span class="story-step-label">PROMPT</span><h3>Define the outcome and the stop conditions.</h3><p>Feature requests named the route or UI goal alongside acceptance checks, test gates, and explicit boundaries for empirical versus heuristic claims.</p></div></li>
+            <li><span class="story-step-number">02</span><div><span class="story-step-label">JUNIE GENERATES</span><h3>Inspect the real project, then make a focused change.</h3><p>Junie worked within the existing Node app and added pages, routes, and tests; actual commits preserve those increments in the project history.</p></div></li>
+            <li class="story-step-failure"><span class="story-step-number">03</span><div><span class="story-step-label">EDGE CASE ORACLE FAILS</span><h3>A CSS contract caught a mismatch.</h3><p>One theme attempt ended at <strong>145 passed, 1 failed</strong>: a test expected the literal accent token <code>--accent: #00AEEF</code>, but the stylesheet referenced a variable instead.</p></div></li>
+            <li class="story-step-rollback"><span class="story-step-number">04</span><div><span class="story-step-label">SAFE ROLLBACK</span><h3>Restore the known-good state; report the failure.</h3><p>The failed theme change was rolled back. The failing assertion was reported rather than weakened or hidden.</p></div></li>
+            <li><span class="story-step-number">05</span><div><span class="story-step-label">REFINED PROMPT</span><h3>Anchor the next change to verified structure.</h3><p>Later work clarified what already existed—for example, preserving the simulator at its real path—and kept the next feature's scope and route expectations explicit.</p></div></li>
+            <li class="story-step-success"><span class="story-step-number">06</span><div><span class="story-step-label">SUCCESS / RECORDED SNAPSHOT</span><h3>Run the gates and report exactly what passed.</h3><p>A later scenario-delivery snapshot recorded <strong>154 unit tests and 11 Vercel tests passing</strong>, with browser checks for valid, invalid, and default simulator paths.</p></div></li>
+          </ol>
+        </section>
+
+        <section class="story-section story-evidence-section" aria-labelledby="evidence-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">04 / THE RECEIPTS</p>
+              <h2 id="evidence-title">Evidence, with dates left out.</h2>
+            </div>
+            <p class="story-section-aside">Commit subjects and test summaries are historical records from completed tasks, not a claim about a new run on this page.</p>
+          </div>
+          <div class="story-evidence-grid">
+            <article class="story-evidence-card">
+              <span class="story-card-kicker">REAL COMMIT SUBJECTS</span>
+              <ul class="story-commit-list">
+                <li><code>af9d43b</code><span>feat(scenario): add dedicated scenario lobby</span></li>
+                <li><code>f959ab7</code><span>refactor(replay): move GRID replay to dedicated page</span></li>
+                <li><code>bb4acb3</code><span>feat: create stunning landing page hub; route /simulator to preserve draft board</span></li>
+              </ul>
+            </article>
+            <article class="story-evidence-card">
+              <span class="story-card-kicker">RECORDED TEST OUTPUTS</span>
+              <ul class="story-test-list">
+                <li class="story-test-failed"><strong>145 pass · 1 fail</strong><span>Theme acceptance gate; the mismatch was rolled back.</span></li>
+                <li><strong>146 pass · 0 fail</strong><span>Earlier landing-hub task snapshot (`npm test`).</span></li>
+                <li><strong>154 pass · 0 fail</strong><span>Scenario task snapshot (`npm test`).</span></li>
+                <li><strong>11 pass · 0 fail</strong><span>Scenario task snapshot (`npm run test:vercel`).</span></li>
+              </ul>
+            </article>
+          </div>
+          <p class="story-evidence-footnote">Counts varied as tests were added. These snapshots document specific earlier tasks; run the repository's current commands for the current result.</p>
+        </section>
+      </main>
+
+      <footer class="story-footer">
+        <a href="/">← Back to the coaching hub</a>
+        <a href="/story-guidelines.txt">Repository guide, plain text</a>
+        <span>BUILT WITH EVIDENCE · NOT AUTOPILOT</span>
+      </footer>
+    </div>
+  </body>
+</html>

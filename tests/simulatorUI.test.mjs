@@ -27,6 +27,7 @@ test("landing hub, simulator, scenario, and replay have working navigation and a
   assert.match(hub, /href="\/teams" aria-label="Team Intelligence:/);
   assert.match(hub, /href="\/replay" aria-label="GRID Replay:/);
   assert.match(hub, /href="\/scenario" aria-label="Scenario Setup:/);
+  assert.match(hub, /href="\/story">Workflow Story/);
   assert.match(simulator, /href="\/" class="nav-link">Home/);
   assert.match(simulator, /href="\/simulator" class="nav-link" aria-current="page">Simulator/);
   assert.match(simulator, /href="\/teams" class="nav-link">Teams/);
@@ -123,7 +124,7 @@ test("landing hub, simulator, scenario, and replay have working navigation and a
 
 test("user-facing draft partner strings use GameMaster instead of AI", async () => {
   const publicDir = new URL("../public/", import.meta.url);
-  const publicFiles = (await readdir(publicDir)).filter((file) => /\.(?:html|js)$/.test(file));
+  const publicFiles = (await readdir(publicDir)).filter((file) => file !== "story.html" && /\.(?:html|js)$/.test(file));
   const sourceFiles = [
     ...publicFiles.map((file) => join(publicDir.pathname, file)),
     new URL("../src/api.mjs", import.meta.url),
