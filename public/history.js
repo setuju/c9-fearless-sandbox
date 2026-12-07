@@ -1,11 +1,8 @@
 const elements = {
   setup: document.querySelector("#setup-view"),
   play: document.querySelector("#play-view"),
-  gameSelect: document.querySelector("#game-select"),
   coachTeam: document.querySelector("#coach-team"),
   hiddenTeam: document.querySelector("#hidden-team"),
-  gameCount: document.querySelector("#game-count"),
-  startButton: document.querySelector("#start-button"),
   newRunButton: document.querySelector("#new-run-button"),
   setupError: document.querySelector("#setup-error"),
   profileTitle: document.querySelector("#profile-title"),
@@ -107,7 +104,6 @@ const elements = {
   itemDetailExclusion: document.querySelector("#item-detail-exclusion"),
 };
 
-let games = [];
 let session = null;
 let profileData = null;
 let championCatalog = new Map();
@@ -152,25 +148,6 @@ async function loadItemCatalog() {
       itemCatalogPromise = null;
     });
   return itemCatalogPromise;
-}
-
-async function loadGames() {
-  try {
-    const data = await request("/api/games");
-    games = data.games;
-    elements.gameSelect.replaceChildren(...games.map((game) => {
-      const option = document.createElement("option");
-      option.value = String(game.number);
-      option.textContent = `Game ${game.number} · ${game.actionCount} actions`;
-      return option;
-    }));
-    elements.gameSelect.disabled = games.length === 0;
-    elements.startButton.disabled = games.length === 0;
-    elements.gameCount.textContent = `${data.gameCount} games · 1 series`;
-  } catch (error) {
-    elements.gameCount.textContent = "Data unavailable";
-    showError(elements.setupError, error.message);
-  }
 }
 
 async function loadProfile() {
@@ -925,18 +902,15 @@ function handleDrawerKeydown(event) {
   }
 }
 
-async function startRun() {
-  elements.startButton.disabled = true;
+async function startRun(gameNumber) {
   hideError(elements.setupError);
   try {
     session = await request("/api/sessions", {
       method: "POST",
-      body: JSON.stringify({
-        gameNumber: Number(elements.gameSelect.value),
-      }),
+      body: JSON.stringify({ gameNumber }),
     });
     renderMatchup(session);
-    elements.setup.hidden = true;
+    if (elements.setup) elements.setup.hidden = true;
     elements.play.hidden = false;
     elements.seriesId.textContent = session.seriesId;
     elements.gameNumber.textContent = String(session.gameNumber).padStart(2, "0");
@@ -945,7 +919,6 @@ async function startRun() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (error) {
     showError(elements.setupError, error.message);
-    elements.startButton.disabled = false;
   }
 }
 
@@ -1149,23 +1122,8 @@ function hideError(element) {
   element.hidden = true;
 }
 
-elements.startButton.addEventListener("click", startRun);
 elements.newRunButton.addEventListener("click", () => {
-  clearTimeout(teamItemsTimer);
-  session = null;
-  elements.character.value = "";
-  elements.championSearch.value = "";
-  elements.play.hidden = true;
-  elements.setup.hidden = false;
-  elements.startButton.disabled = false;
-  hideError(elements.setupError);
-  renderDraftState(null);
-  elements.coachItems.replaceChildren();
-  elements.opponentItems.replaceChildren();
-  elements.teamItemsStatus.textContent = "Start a draft run to see item recommendations.";
-  hideError(elements.teamItemsError);
-  renderChampionPicker();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.location.assign("/scenario");
 });
 elements.forecastForm.addEventListener("submit", submitForecast);
 elements.championSearch.addEventListener("input", renderChampionPicker);
@@ -1182,7 +1140,15 @@ document.addEventListener("keydown", (event) => {
   handleItemDrawerKeydown(event);
 });
 
-loadGames();
+const scenarioParameter = new URLSearchParams(window.location.search).get("scenario");
+if (scenarioParameter !== null) {
+  const scenarioMatch = scenarioParameter.match(/^game_([1-9]\d*)$/);
+  if (scenarioMatch && Number.isSafeInteger(Number(scenarioMatch[1]))) {
+    void startRun(Number(scenarioMatch[1]));
+  } else {
+    showError(elements.setupError, "This scenario link is invalid. Choose a recorded game from Scenario Setup.");
+  }
+}
 loadProfile();
 loadChampions();
 loadItemCatalog();

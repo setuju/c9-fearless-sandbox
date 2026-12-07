@@ -161,6 +161,7 @@ test("Vercel config routes nested APIs and preserves static-page rewrites and he
   });
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/" && destination === "/index.html"));
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/simulator" && destination === "/simulator.html"));
+  assert.ok(config.rewrites.some(({ source, destination }) => source === "/scenario" && destination === "/scenario.html"));
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/teams" && destination === "/teams.html"));
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/replay" && destination === "/replay.html"));
   assert.ok(config.rewrites.some(({ source, destination }) => source === "/history" && destination === "/history.html"));

@@ -4,14 +4,16 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 test("landing hub, simulator, scenario, and replay have working navigation and accessible controls", async () => {
-  const [hub, simulator, history, replay, simulatorClient, historyClient, replayClient, server, vercel] = await Promise.all([
+  const [hub, simulator, history, replay, scenario, simulatorClient, historyClient, replayClient, scenarioClient, server, vercel] = await Promise.all([
     readFile(new URL("../public/index.html", import.meta.url), "utf8"),
     readFile(new URL("../public/simulator.html", import.meta.url), "utf8"),
     readFile(new URL("../public/history.html", import.meta.url), "utf8"),
     readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/scenario.html", import.meta.url), "utf8"),
     readFile(new URL("../public/simulator.js", import.meta.url), "utf8"),
     readFile(new URL("../public/history.js", import.meta.url), "utf8"),
     readFile(new URL("../public/replay.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/scenario.js", import.meta.url), "utf8"),
     readFile(new URL("../src/server.mjs", import.meta.url), "utf8"),
     readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   ]);
@@ -24,14 +26,21 @@ test("landing hub, simulator, scenario, and replay have working navigation and a
   assert.match(hub, /href="\/simulator" aria-label="Simulator:/);
   assert.match(hub, /href="\/teams" aria-label="Team Intelligence:/);
   assert.match(hub, /href="\/replay" aria-label="GRID Replay:/);
-  assert.match(hub, /href="\/history#setup-view" aria-label="Scenario Setup:/);
+  assert.match(hub, /href="\/scenario" aria-label="Scenario Setup:/);
   assert.match(simulator, /href="\/" class="nav-link">Home/);
   assert.match(simulator, /href="\/simulator" class="nav-link" aria-current="page">Simulator/);
   assert.match(simulator, /href="\/teams" class="nav-link">Teams/);
   assert.match(history, /href="\/" class="nav-link">Home/);
   assert.match(history, /href="\/replay" class="nav-link">Replay/);
   assert.match(history, /href="\/teams" class="nav-link">Teams/);
-  assert.match(history, /href="\/history#setup-view" class="nav-link" aria-current="page">Scenario/);
+  assert.match(history, /href="\/scenario" class="nav-link">Scenario/);
+  assert.match(scenario, /href="\/scenario" class="nav-link" aria-current="page">Scenario/);
+  assert.match(scenario, /id="scenario-game-select"/);
+  assert.match(scenario, /Preparing against:<\/strong> <span id="scenario-opponent">Karmine Corp/);
+  assert.match(scenario, /id="enter-scenario"[^>]*disabled>Enter the room/);
+  assert.match(scenario, /src="\/scenario\.js"/);
+  assert.doesNotMatch(history, /id="game-select"|id="start-button"/);
+  assert.match(history, /href="\/scenario"[^>]*>Open Scenario Setup/);
   assert.match(simulator, /id="play-blue"/);
   assert.match(simulator, /id="play-red"/);
   assert.match(simulator, /id="intent-escort"/);
@@ -85,16 +94,28 @@ test("landing hub, simulator, scenario, and replay have working navigation and a
   assert.match(simulatorClient, /\/api\/simulator\/score/);
   assert.match(simulatorClient, /ArrowUp/);
   assert.match(simulatorClient, /navigator\.clipboard\.writeText/);
+  assert.match(simulatorClient, /scenarioQuery\.has\("scenario"\)/);
+  assert.match(simulatorClient, /scenario\?\.match/);
+  assert.match(simulatorClient, /Number\.isSafeInteger\(gameNumber\)/);
+  assert.match(simulatorClient, /Recorded game \$\{gameNumber\} is unavailable/);
+  assert.match(simulatorClient, /await import\("\/history\.js"\)/);
+  assert.match(simulatorClient, /if \(scenarioRequested\)[\s\S]*?else \{[\s\S]*?setSelectedSide\("blue"\)/);
+  assert.match(historyClient, /void startRun\(Number\(scenarioMatch\[1\]\)\)/);
+  assert.match(historyClient, /body: JSON\.stringify\(\{ gameNumber \}\)/);
+  assert.match(scenarioClient, /window\.location\.assign\(`\/simulator\?scenario=\$\{encodeURIComponent\(scenario\)\}`\)/);
   assert.match(server, /\["\/", \["index\.html"/);
   assert.match(server, /\["\/index\.html", \["index\.html"/);
   assert.match(server, /\["\/simulator", \["simulator\.html"/);
   assert.match(server, /\["\/simulator\.html", \["simulator\.html"/);
+  assert.match(server, /\["\/scenario", \["scenario\.html"/);
+  assert.match(server, /\["\/scenario\.js", \["scenario\.js"/);
   assert.match(server, /\["\/history", \["history\.html"/);
   assert.match(server, /\["\/replay", \["replay\.html"/);
   assert.match(server, /\["\/replay\.js", \["replay\.js"/);
   assert.match(server, /\["\/teams", \["teams\.html"/);
   assert.match(vercel, /"source": "\/", "destination": "\/index\.html"/);
   assert.match(vercel, /"source": "\/simulator", "destination": "\/simulator\.html"/);
+  assert.match(vercel, /"source": "\/scenario", "destination": "\/scenario\.html"/);
   assert.match(vercel, /"destination": "\/history\.html"/);
   assert.match(vercel, /"source": "\/replay", "destination": "\/replay\.html"/);
   assert.match(vercel, /"source": "\/teams", "destination": "\/teams\.html"/);

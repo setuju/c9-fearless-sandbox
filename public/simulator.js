@@ -1,3 +1,6 @@
+const scenarioQuery = new URLSearchParams(window.location.search);
+const scenarioRequested = scenarioQuery.has("scenario");
+const scenarioParameter = scenarioQuery.get("scenario");
 const roles = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
 const elements = {
   playBlue: document.querySelector("#play-blue"),
@@ -888,39 +891,81 @@ function closeItemDrawer() {
   drawerReturnFocus?.focus();
 }
 
-elements.playBlue.addEventListener("click", () => setSelectedSide("blue"));
-elements.playRed.addEventListener("click", () => setSelectedSide("red"));
-for (const control of [elements.intentEscort, elements.intentLane, elements.intentPlaystyle]) {
-  control.addEventListener("change", updateCoachIntent);
-}
-elements.gameMasterMode.addEventListener("click", () => setSelectedMode("gamemaster"));
-elements.manualMode.addEventListener("click", () => setSelectedMode("manual"));
-elements.startDraft.addEventListener("click", startDraft);
-elements.copyDraft.addEventListener("click", copyDraft);
-elements.search.addEventListener("input", renderGrid);
-elements.roleFilters.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-role]");
-  if (button) updateRoleFilter(button.dataset.role);
-});
-elements.grid.addEventListener("keydown", (event) => {
-  const button = event.target.closest("button.champion-grid-cell");
-  if (!button || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-  event.preventDefault();
-  const buttons = [...elements.grid.querySelectorAll("button.champion-grid-cell")];
-  const index = buttons.indexOf(button);
-  const columns = getComputedStyle(elements.grid).gridTemplateColumns.split(" ").length;
-  const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1
-    : event.key === "ArrowUp" ? -columns : columns;
-  buttons[(index + offset + buttons.length) % buttons.length]?.focus();
-});
-elements.itemDetailClose.addEventListener("click", closeItemDrawer);
-elements.itemDrawer.addEventListener("click", (event) => {
-  if (event.target === elements.itemDrawer) closeItemDrawer();
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeItemDrawer();
-});
+async function loadHistoricalScenario(scenario) {
+  const match = scenario?.match(/^game_([1-9]\d*)$/);
+  const gameNumber = match ? Number(match[1]) : NaN;
+  if (!Number.isSafeInteger(gameNumber)) {
+    showError("This scenario link is invalid. Choose a recorded game from Scenario Setup.");
+    return;
+  }
 
-setSelectedSide("blue");
-setSelectedMode("gamemaster");
-loadCatalogs();
+  elements.loadStatus.textContent = `Loading recorded game ${gameNumber}…`;
+  try {
+    const gamesResponse = await fetch("/api/games");
+    const gameData = await gamesResponse.json();
+    if (!gamesResponse.ok) throw new Error(gameData.error ?? "Recorded games are unavailable.");
+    if (!gameData.games?.some((game) => game.number === gameNumber)) {
+      throw new Error(`Recorded game ${gameNumber} is unavailable. Choose a listed game from Scenario Setup.`);
+    }
+
+    const historyResponse = await fetch("/history");
+    if (!historyResponse.ok) throw new Error("The historical draft board could not be loaded.");
+    const historyDocument = new DOMParser().parseFromString(await historyResponse.text(), "text/html");
+    const historicalShell = historyDocument.querySelector(".app-shell");
+    const currentShell = document.querySelector(".app-shell");
+    if (!historicalShell || !currentShell) throw new Error("The historical draft board is incomplete.");
+
+    const fontStylesheet = historyDocument.querySelector('link[href*="fonts.googleapis.com"]');
+    if (fontStylesheet) document.head.append(fontStylesheet.cloneNode(true));
+    currentShell.replaceWith(historicalShell);
+    document.title = "Historical Scenario · C9 Coach Lab";
+    await import("/history.js");
+  } catch (error) {
+    const target = document.querySelector("#setup-error") ?? elements.error;
+    target.textContent = error.message || "The selected scenario could not be loaded.";
+    target.hidden = false;
+    const status = document.querySelector("#simulator-load-status");
+    if (status) status.textContent = "Scenario not loaded.";
+  }
+}
+
+if (scenarioRequested) {
+  void loadHistoricalScenario(scenarioParameter);
+} else {
+  elements.playBlue.addEventListener("click", () => setSelectedSide("blue"));
+  elements.playRed.addEventListener("click", () => setSelectedSide("red"));
+  for (const control of [elements.intentEscort, elements.intentLane, elements.intentPlaystyle]) {
+    control.addEventListener("change", updateCoachIntent);
+  }
+  elements.gameMasterMode.addEventListener("click", () => setSelectedMode("gamemaster"));
+  elements.manualMode.addEventListener("click", () => setSelectedMode("manual"));
+  elements.startDraft.addEventListener("click", startDraft);
+  elements.copyDraft.addEventListener("click", copyDraft);
+  elements.search.addEventListener("input", renderGrid);
+  elements.roleFilters.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-role]");
+    if (button) updateRoleFilter(button.dataset.role);
+  });
+  elements.grid.addEventListener("keydown", (event) => {
+    const button = event.target.closest("button.champion-grid-cell");
+    if (!button || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = [...elements.grid.querySelectorAll("button.champion-grid-cell")];
+    const index = buttons.indexOf(button);
+    const columns = getComputedStyle(elements.grid).gridTemplateColumns.split(" ").length;
+    const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1
+      : event.key === "ArrowUp" ? -columns : columns;
+    buttons[(index + offset + buttons.length) % buttons.length]?.focus();
+  });
+  elements.itemDetailClose.addEventListener("click", closeItemDrawer);
+  elements.itemDrawer.addEventListener("click", (event) => {
+    if (event.target === elements.itemDrawer) closeItemDrawer();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeItemDrawer();
+  });
+
+  setSelectedSide("blue");
+  setSelectedMode("gamemaster");
+  loadCatalogs();
+}

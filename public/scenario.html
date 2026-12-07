@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="Choose a recorded pro draft scenario and forecast the hidden actions.">
+    <title>Scenario Setup · C9 Coach Lab</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/scenario.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">DRAFT LAB<span>HISTORICAL SCENARIO LOBBY</span></span>
+        </a>
+        <span class="sample-tag"><span class="opponent-mark" role="img" aria-label="Karmine Corp logo placeholder">KC</span><span class="status-dot"></span> RECORDED DRAFTS</span>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/teams" class="nav-link">Teams</a>
+        <a href="/replay" class="nav-link">Replay</a>
+        <a href="/scenario" class="nav-link" aria-current="page">Scenario</a>
+      </nav>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow">01 / Choose your scenario</p>
+          <h1>Set up a draft run.<br><span>Make the next call.</span></h1>
+          <p class="intro-copy">Choose a recorded game, then forecast the hidden side’s next action before it is revealed.</p>
+        </section>
+
+        <section class="setup-card panel" aria-labelledby="scenario-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Historical practice · training proxy</p>
+              <h2 id="scenario-title">Recorded game</h2>
+            </div>
+            <span class="game-count" id="scenario-game-count" role="status">Loading games…</span>
+          </div>
+          <div class="setup-controls">
+            <label class="field" for="scenario-game-select">
+              <span>Choose a recorded game</span>
+              <select id="scenario-game-select" disabled></select>
+            </label>
+            <button id="enter-scenario" class="button button-primary" type="button" disabled>Enter the room <span aria-hidden="true">→</span></button>
+          </div>
+          <p class="microcopy matchup-line"><strong>Preparing against:</strong> <span id="scenario-opponent">Karmine Corp</span></p>
+          <p class="microcopy">Your side’s recorded actions appear as public context. Forecast the hidden side before each reveal; scores are a training proxy, not match results.</p>
+          <p id="scenario-error" class="error-message" role="alert" hidden></p>
+        </section>
+      </main>
+
+      <footer class="footer"><span>C9 COACH LAB · HISTORICAL SCENARIO</span><span>RECORDED ACTIONS · TRAINING PROXY</span></footer>
+    </div>
+  </body>
+</html>

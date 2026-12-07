@@ -161,8 +161,9 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
     ["/index.html", /Fearless Draft<br><span>Coaching Platform/],
     ["/simulator", /id="play-blue"/],
     ["/simulator.html", /id="play-blue"/],
+    ["/scenario", /id="scenario-game-select"/],
     ["/teams", /id="teams-title">Team Intelligence/],
-    ["/history", /id="setup-view"/],
+    ["/history", /Open Scenario Setup/],
     ["/replay", /id="grid-replay-title">Historical game reconstruction/],
   ];
   for (const [path, expectedContent] of pageExpectations) {
@@ -171,6 +172,11 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
     assert.match(response.headers.get("Content-Type") ?? "", /text\/html/);
     assert.match(await response.text(), expectedContent);
   }
+
+  const scenarioScriptResponse = await fetch(`${baseUrl}/scenario.js`);
+  assert.equal(scenarioScriptResponse.status, 200);
+  assert.match(scenarioScriptResponse.headers.get("Content-Type") ?? "", /javascript/);
+  assert.match(await scenarioScriptResponse.text(), /scenario=\$\{encodeURIComponent\(scenario\)\}/);
 
   const healthResponse = await fetch(`${baseUrl}/api/health`);
   assert.equal(healthResponse.status, 200);
@@ -202,6 +208,14 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
   const actual = multiDataset.games[0].actions.find((action) => action.slot === start.turn.slot);
   assert.ok(actual);
   assert.equal(JSON.stringify(start).includes(actual.character), false);
+
+  const unavailableScenarioResponse = await fetch(`${baseUrl}/api/sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gameNumber: 99 }),
+  });
+  assert.equal(unavailableScenarioResponse.status, 400);
+  assert.match((await unavailableScenarioResponse.json()).error, /game/i);
 
   const forecastResponse = await fetch(`${baseUrl}/api/forecast`, {
     method: "POST",
