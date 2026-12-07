@@ -84,6 +84,20 @@
             </section>
             <section aria-labelledby="grid-timeline-title">
               <div class="section-heading compact-heading"><h3 id="grid-timeline-title">Chronological event timeline</h3><span id="grid-stream-stats" class="progress-label"></span></div>
+              <div class="timeline-playback" role="group" aria-label="Timeline playback controls">
+                <button id="timeline-play" class="button button-primary" type="button" aria-label="Play timeline">▶ Play</button>
+                <button id="timeline-pause" class="button button-quiet" type="button" aria-label="Pause timeline">⏸ Pause</button>
+                <button id="timeline-step-back" class="button button-quiet" type="button" aria-label="Step back one event">⏮ Step Back</button>
+                <button id="timeline-step-forward" class="button button-quiet" type="button" aria-label="Step forward one event">⏭ Step Forward</button>
+                <label class="timeline-speed-control" for="timeline-speed"><span>Speed</span><select id="timeline-speed"><option value="1">1x</option><option value="2">2x</option></select></label>
+                <button id="show-what-went-wrong" class="button button-quiet" type="button" aria-pressed="false">Show What Went Wrong</button>
+              </div>
+              <p id="timeline-playback-status" class="timeline-playback-status" role="status" aria-live="polite"></p>
+              <aside id="mistake-overlay" class="mistake-overlay" aria-label="Active mistake details" aria-live="polite" hidden>
+                <div class="mistake-overlay-heading"><h4>What went wrong</h4><button id="mistake-overlay-close" class="button button-quiet" type="button" aria-label="Close mistake details">×</button></div>
+                <p class="mistake-overlay-boundary">Rule-based review cue from the observed timeline, not proof of cause.</p>
+                <div id="mistake-overlay-content"></div>
+              </aside>
               <div id="grid-event-timeline" class="grid-event-timeline"></div>
               <p id="grid-timeline-empty" class="empty-board" hidden>No relevant timeline events were associated with this game ID.</p>
             </section>

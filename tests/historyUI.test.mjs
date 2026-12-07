@@ -228,8 +228,11 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
   assert.match(replayRenderer, /replaceChildren\(\.\.\.timeline\.map\(\(event\) => renderEventCard\(event/);
   assert.match(styles, /--accent:\s*#00AEEF/i);
   assert.doesNotMatch(styles, /#c4f45b/i);
-  assert.match(styles, /\.grid-event-timeline\s*\{[^}]*grid-auto-rows:\s*max-content/s);
+  assert.match(styles, /\.grid-event-timeline\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*row;[^}]*overflow-x:\s*auto;[^}]*scroll-snap-type:\s*x mandatory/s);
+  assert.match(styles, /\.grid-replay-result\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
   assert.match(styles, /\.event-card\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
+  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*600px;[^}]*scroll-snap-align:\s*center/s);
+  assert.match(styles, /\.grid-event-timeline::-webkit-scrollbar/);
   assert.match(styles, /\.event-card-body\s*\{[^}]*grid-template-columns:\s*repeat\(12,/s);
   assert.match(styles, /\.event-card-splash\s*\{[^}]*object-fit:\s*cover/s);
   assert.match(styles, /Cinzel/);
@@ -248,7 +251,18 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
     }
   }
   assert.match(server, /\["\/replay\.js", \["replay\.js"/);
+  assert.match(server, /\["\/replay-playback\.mjs", \["replay-playback\.mjs"/);
   assert.match(server, /\["\/history-timeline\.mjs", \["history-timeline\.mjs"/);
+});
+
+test("replay page exposes accessible playback controls and a dismissible mistake panel", async () => {
+  const html = await readFile(new URL("../public/replay.html", import.meta.url), "utf8");
+  for (const id of ["timeline-play", "timeline-pause", "timeline-step-back", "timeline-step-forward", "timeline-speed", "show-what-went-wrong", "mistake-overlay", "mistake-overlay-close"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /option value="1"[^>]*>1x/);
+  assert.match(html, /option value="2"[^>]*>2x/);
 });
 
 test("replay upload and sample controls are separate from the scenario page", async () => {

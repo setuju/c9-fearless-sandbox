@@ -1,5 +1,6 @@
 import { renderEventCard } from "./history-timeline.mjs";
 import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJsonl } from "./history-upload.mjs";
+import { createReplayPlayback } from "./replay-playback.mjs";
 
 const elements = {
   replayStatus: document.querySelector("#grid-replay-status"),
@@ -25,6 +26,16 @@ const elements = {
   streamStats: document.querySelector("#grid-stream-stats"),
   timeline: document.querySelector("#grid-event-timeline"),
   timelineEmpty: document.querySelector("#grid-timeline-empty"),
+  playTimeline: document.querySelector("#timeline-play"),
+  pauseTimeline: document.querySelector("#timeline-pause"),
+  stepBackward: document.querySelector("#timeline-step-back"),
+  stepForward: document.querySelector("#timeline-step-forward"),
+  timelineSpeed: document.querySelector("#timeline-speed"),
+  showMistakes: document.querySelector("#show-what-went-wrong"),
+  playbackStatus: document.querySelector("#timeline-playback-status"),
+  mistakeOverlay: document.querySelector("#mistake-overlay"),
+  mistakeOverlayClose: document.querySelector("#mistake-overlay-close"),
+  mistakeOverlayContent: document.querySelector("#mistake-overlay-content"),
   mistakeAnalysis: document.querySelector("#mistake-analysis"),
   mistakeContent: document.querySelector("#mistake-content"),
   whatIfContent: document.querySelector("#what-if-content"),
@@ -42,6 +53,14 @@ let championCatalog = new Map();
 let itemCatalog = new Map();
 let detailsCatalogPromise = null;
 let detailReturnFocus = null;
+let dismissedMistakeIndex = null;
+
+const playback = createReplayPlayback({
+  getCards: () => elements.timeline.querySelectorAll(".event-card"),
+  container: elements.timeline,
+  onActiveChange: renderActiveMistakes,
+  onStateChange: updatePlaybackControls,
+});
 
 async function request(path) {
   const response = await fetch(path);
@@ -58,6 +77,71 @@ function showError(element, message) {
 function hideError(element) {
   element.textContent = "";
   element.hidden = true;
+}
+
+function updatePlaybackControls(state) {
+  elements.playTimeline.disabled = state.playing || state.count < 2 || state.activeIndex >= state.count - 1;
+  elements.pauseTimeline.disabled = !state.playing;
+  elements.stepBackward.disabled = state.count === 0 || state.activeIndex <= 0;
+  elements.stepForward.disabled = state.count === 0 || state.activeIndex >= state.count - 1;
+  elements.timelineSpeed.value = String(state.speed);
+  elements.showMistakes.setAttribute("aria-pressed", String(state.mistakesVisible));
+  elements.showMistakes.textContent = state.mistakesVisible ? "Hide What Went Wrong" : "Show What Went Wrong";
+
+  if (!state.count) {
+    elements.playbackStatus.textContent = "Load or upload a replay to enable playback.";
+    return;
+  }
+  const action = state.playing ? "Playing" : "Paused";
+  const matchNote = state.matchedMistakeCount
+    ? `${state.matchedMistakeCount} timestamp-matched mistake${state.matchedMistakeCount === 1 ? "" : "s"}`
+    : "no timestamp-matched mistakes";
+  const highlightNote = state.mistakesVisible ? " · mistake highlights on" : "";
+  elements.playbackStatus.textContent = `${action} · Event ${state.activeIndex + 1} of ${state.count} · ${state.speed}x · ${matchNote}${highlightNote}`;
+}
+
+function renderActiveMistakes({ index, mistakes }) {
+  if (!mistakes?.length) {
+    dismissedMistakeIndex = null;
+    elements.mistakeOverlay.hidden = true;
+    return;
+  }
+  if (dismissedMistakeIndex === index) {
+    elements.mistakeOverlay.hidden = true;
+    return;
+  }
+
+  elements.mistakeOverlayContent.replaceChildren(...mistakes.map((mistake) => {
+    const item = document.createElement("section");
+    item.className = "mistake-overlay-item";
+    const heading = document.createElement("strong");
+    const minute = Math.floor(Number(mistake.timeSec) / 60);
+    const second = String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0");
+    heading.textContent = `${String(mistake.type ?? "Review cue").replaceAll("_", " ")} · ${minute}:${second} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence ?? "confidence unavailable"} confidence`;
+    const evidence = document.createElement("p");
+    evidence.textContent = `Observed evidence: ${JSON.stringify(mistake.evidence ?? {})}`;
+    const remediation = document.createElement("p");
+    remediation.textContent = `Review suggestion: ${mistake.remediation ?? "Review the surrounding timeline events."}`;
+    item.append(heading, evidence, remediation);
+    return item;
+  }));
+  elements.mistakeOverlay.hidden = false;
+}
+
+function playTimeline() {
+  playback.playTimeline();
+}
+
+function pauseTimeline() {
+  playback.pauseTimeline();
+}
+
+function stepForward() {
+  playback.stepForward();
+}
+
+function stepBackward() {
+  playback.stepBackward();
 }
 
 function normalizeName(name) {
@@ -310,6 +394,8 @@ function renderWinCauses(data) {
 window.C9HistoryAnalysis = Object.freeze({ renderMistakeAnalysis, renderWinCauses, renderWhatIf, renderEscort });
 
 async function renderGridReplay(payload) {
+  dismissedMistakeIndex = null;
+  playback.reset();
   await loadDetailsCatalogs();
   const { game, analysis = {}, timeline = [], stream = {} } = payload;
   const mistakeAnalysis = analysis.mistakeAnalysis ?? null;
@@ -361,6 +447,20 @@ async function renderGridReplay(payload) {
       ], trigger);
     },
   })));
+  for (const [index, event] of timeline.entries()) {
+    const card = elements.timeline.children[index];
+    card.dataset.timelineIndex = String(index);
+    const timeSec = event.timeSec;
+    if (timeSec !== null && timeSec !== undefined && timeSec !== "" && Number.isFinite(Number(timeSec))) {
+      card.dataset.timeSec = String(Number(timeSec));
+    } else {
+      delete card.dataset.timeSec;
+    }
+  }
+  const matchedMistakeCount = playback.setMistakes(mistakeAnalysis?.mistakes ?? []);
+  if (!matchedMistakeCount) {
+    elements.playbackStatus.textContent = "No timestamp-matched mistakes in this replay. Playback is available.";
+  }
   elements.timelineEmpty.hidden = timeline.length > 0;
   renderMistakeAnalysis(mistakeAnalysis);
   renderWinCauses(mistakeAnalysis);
@@ -467,6 +567,17 @@ elements.loadGame.addEventListener("click", loadGridReplay);
 elements.fileUpload.addEventListener("change", uploadGridFile);
 elements.uploadGameSelect.addEventListener("change", renderUploadedGridGame);
 elements.sampleButton.addEventListener("click", loadSampleReplay);
+elements.playTimeline.addEventListener("click", playTimeline);
+elements.pauseTimeline.addEventListener("click", pauseTimeline);
+elements.stepBackward.addEventListener("click", stepBackward);
+elements.stepForward.addEventListener("click", stepForward);
+elements.timelineSpeed.addEventListener("change", () => playback.setSpeed(elements.timelineSpeed.value));
+elements.showMistakes.addEventListener("click", () => playback.setMistakesVisible(!playback.getState().mistakesVisible));
+elements.mistakeOverlayClose.addEventListener("click", () => {
+  dismissedMistakeIndex = playback.getState().activeIndex;
+  elements.mistakeOverlay.hidden = true;
+});
 elements.detailDialog.addEventListener("close", () => detailReturnFocus?.focus());
 elements.replayValidCount.textContent = "Checking local data…";
+updatePlaybackControls(playback.getState());
 loadGridReplayStatus();

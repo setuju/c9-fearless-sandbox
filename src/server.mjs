@@ -24,6 +24,7 @@ const staticFiles = new Map([
   ["/replay", ["replay.html", "text/html; charset=utf-8"]],
   ["/replay.html", ["replay.html", "text/html; charset=utf-8"]],
   ["/replay.js", ["replay.js", "text/javascript; charset=utf-8"]],
+  ["/replay-playback.mjs", ["replay-playback.mjs", "text/javascript; charset=utf-8"]],
   ["/history", ["history.html", "text/html; charset=utf-8"]],
   ["/history.js", ["history.js", "text/javascript; charset=utf-8"]],
   ["/history-upload.mjs", ["history-upload.mjs", "text/javascript; charset=utf-8"]],
