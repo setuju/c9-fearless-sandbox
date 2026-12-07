@@ -6,7 +6,10 @@ import { ApiRequestError, handleApiRequest, parseJsonBody } from "./api.mjs";
 
 const projectDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 const staticFiles = new Map([
-  ["/", ["simulator.html", "text/html; charset=utf-8"]],
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/index.html", ["index.html", "text/html; charset=utf-8"]],
+  ["/simulator", ["simulator.html", "text/html; charset=utf-8"]],
+  ["/simulator.html", ["simulator.html", "text/html; charset=utf-8"]],
   ["/history", ["history.html", "text/html; charset=utf-8"]],
   ["/history.js", ["history.js", "text/javascript; charset=utf-8"]],
   ["/history-upload.mjs", ["history-upload.mjs", "text/javascript; charset=utf-8"]],

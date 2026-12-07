@@ -4,7 +4,8 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/[...route]" },
     { "source": "/history", "destination": "/history.html" },
-    { "source": "/", "destination": "/simulator.html" }
+    { "source": "/simulator", "destination": "/simulator.html" },
+    { "source": "/", "destination": "/index.html" }
   ],
   "headers": [
     {

@@ -155,7 +155,21 @@ after(async () => {
   if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
-test("HTTP API keeps the current opponent action server-side until commit", async () => {
+test("HTTP routes serve the hub and working draft pages while the API keeps opponent actions hidden", async () => {
+  const pageExpectations = [
+    ["/", /Fearless Draft<br><span>Coaching Platform/],
+    ["/index.html", /Fearless Draft<br><span>Coaching Platform/],
+    ["/simulator", /id="play-blue"/],
+    ["/simulator.html", /id="play-blue"/],
+    ["/history", /id="grid-replay-title">Historical game reconstruction/],
+  ];
+  for (const [path, expectedContent] of pageExpectations) {
+    const response = await fetch(`${baseUrl}${path}`);
+    assert.equal(response.status, 200, `${path} should resolve`);
+    assert.match(response.headers.get("Content-Type") ?? "", /text\/html/);
+    assert.match(await response.text(), expectedContent);
+  }
+
   const healthResponse = await fetch(`${baseUrl}/api/health`);
   assert.equal(healthResponse.status, 200);
   assert.equal(healthResponse.headers.get("Content-Type"), "application/json; charset=utf-8");

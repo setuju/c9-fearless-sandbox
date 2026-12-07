@@ -3,8 +3,9 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("simulator and GRID history are separate navigable pages with accessible simulator controls", async () => {
-  const [simulator, history, simulatorClient, historyClient, server, vercel] = await Promise.all([
+test("landing hub, simulator, and GRID history have working navigation and accessible simulator controls", async () => {
+  const [hub, simulator, history, simulatorClient, historyClient, server, vercel] = await Promise.all([
+    readFile(new URL("../public/index.html", import.meta.url), "utf8"),
     readFile(new URL("../public/simulator.html", import.meta.url), "utf8"),
     readFile(new URL("../public/history.html", import.meta.url), "utf8"),
     readFile(new URL("../public/simulator.js", import.meta.url), "utf8"),
@@ -13,8 +14,21 @@ test("simulator and GRID history are separate navigable pages with accessible si
     readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   ]);
 
-  assert.match(simulator, /href="\/" class="nav-link" aria-current="page">Draft Simulator/);
-  assert.match(simulator, /href="\/history" class="nav-link">GRID History/);
+  assert.match(hub, /<h1 id="landing-title">Fearless Draft<br><span>Coaching Platform<\/span><\/h1>/);
+  assert.match(hub, /Data<\/strong> to <strong>Information<\/strong>.*<strong>Knowledge<\/strong>.*<strong>Wisdom<\/strong>/s);
+  assert.match(hub, /class="landing-hero-art" role="img" aria-label="The coaching process/);
+  assert.match(hub, /href="\/" class="nav-link" aria-current="page">Home/);
+  assert.match(hub, /href="\/simulator" class="nav-link">Simulator/);
+  assert.match(hub, /href="\/simulator" aria-label="Simulator:/);
+  assert.match(hub, /href="\/history#profile-title" aria-label="Team Intelligence:/);
+  assert.match(hub, /href="\/history#grid-replay-title" aria-label="GRID Replay:/);
+  assert.match(hub, /href="\/history#setup-view" aria-label="Scenario Setup:/);
+  assert.match(simulator, /href="\/" class="nav-link">Home/);
+  assert.match(simulator, /href="\/simulator" class="nav-link" aria-current="page">Simulator/);
+  assert.match(history, /href="\/" class="nav-link">Home/);
+  assert.match(history, /href="\/history#grid-replay-title" class="nav-link" aria-current="page">Replay/);
+  assert.match(history, /href="\/history#profile-title" class="nav-link">Teams/);
+  assert.match(history, /href="\/history#setup-view" class="nav-link">Scenario/);
   assert.match(simulator, /id="play-blue"/);
   assert.match(simulator, /id="play-red"/);
   assert.match(simulator, /id="intent-escort"/);
@@ -47,7 +61,7 @@ test("simulator and GRID history are separate navigable pages with accessible si
   assert.match(history, /src="\/history\.js"/);
   assert.match(history, /id="what-if-content"/);
   assert.match(history, /id="escort-content"/);
-  assert.match(history, /href="\/" class="nav-link">Draft Simulator/);
+  assert.match(history, /href="\/" class="nav-link">Home/);
   assert.match(history, /id="grid-replay-title">Historical game reconstruction/);
   assert.match(history, /id="grid-include-invalid"/);
   assert.match(history, /id="grid-event-timeline"/);
@@ -66,9 +80,13 @@ test("simulator and GRID history are separate navigable pages with accessible si
   assert.match(simulatorClient, /\/api\/simulator\/score/);
   assert.match(simulatorClient, /ArrowUp/);
   assert.match(simulatorClient, /navigator\.clipboard\.writeText/);
-  assert.match(server, /\["\/", \["simulator\.html"/);
+  assert.match(server, /\["\/", \["index\.html"/);
+  assert.match(server, /\["\/index\.html", \["index\.html"/);
+  assert.match(server, /\["\/simulator", \["simulator\.html"/);
+  assert.match(server, /\["\/simulator\.html", \["simulator\.html"/);
   assert.match(server, /\["\/history", \["history\.html"/);
-  assert.match(vercel, /"destination": "\/simulator\.html"/);
+  assert.match(vercel, /"source": "\/", "destination": "\/index\.html"/);
+  assert.match(vercel, /"source": "\/simulator", "destination": "\/simulator\.html"/);
   assert.match(vercel, /"destination": "\/history\.html"/);
 });
 

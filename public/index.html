@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="Practice League of Legends drafts, explore observed team patterns, and replay GRID match timelines.">
+    <title>Fearless Draft Coaching Platform · C9 Coach Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell landing-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">C9 COACH LAB<span>FEARLESS DRAFT · COACHING INTELLIGENCE</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot"></span> BUILT FOR THE NEXT CALL</span>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link" aria-current="page">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/history#profile-title" class="nav-link">Teams</a>
+        <a href="/history#grid-replay-title" class="nav-link">Replay</a>
+        <a href="/history#setup-view" class="nav-link">Scenario</a>
+      </nav>
+
+      <main>
+        <section class="landing-hero" aria-labelledby="landing-title">
+          <div class="landing-hero-copy">
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> SEE THE DRAFT DIFFERENTLY</p>
+            <h1 id="landing-title">Fearless Draft<br><span>Coaching Platform</span></h1>
+            <p class="landing-subtitle">Turn match signals into sharper decisions. Move from <strong>Data</strong> to <strong>Information</strong>, build <strong>Knowledge</strong>, and reach <strong>Wisdom</strong>—one draft call at a time.</p>
+            <a class="button button-primary landing-primary-cta" href="/simulator">Enter the room <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="landing-hero-art" role="img" aria-label="The coaching process: Data, Information, Knowledge, Wisdom">
+            <div class="landing-orbit landing-orbit-outer"></div>
+            <div class="landing-orbit landing-orbit-inner"></div>
+            <div class="landing-orbit-core"><span class="brand-mark">C9</span><span>DECISION<br>ENGINE</span></div>
+            <span class="landing-orbit-node landing-node-data">DATA</span>
+            <span class="landing-orbit-node landing-node-info">INFORMATION</span>
+            <span class="landing-orbit-node landing-node-knowledge">KNOWLEDGE</span>
+            <span class="landing-orbit-node landing-node-wisdom">WISDOM</span>
+          </div>
+        </section>
+
+        <section class="landing-spokes" aria-labelledby="spokes-title">
+          <div class="landing-section-heading">
+            <div>
+              <p class="eyebrow">YOUR COACHING TOOLKIT</p>
+              <h2 id="spokes-title">Four ways to read the game.</h2>
+            </div>
+            <p>Start with a live draft, then explore the evidence and replay behind every call.</p>
+          </div>
+
+          <div class="landing-card-grid">
+            <a class="landing-card" href="/simulator" aria-label="Simulator: practice a draft with heuristic scoring">
+              <span class="landing-card-topline"><span class="landing-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5h16v13H4zM8 9h3m-3 3h8m-8 3h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 8 2 2-2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span><span class="landing-card-index">01 / PRACTICE</span></span>
+              <h3>Simulator</h3>
+              <p>Practice the full pick/ban sequence against GameMaster with live, explicitly heuristic draft scoring.</p>
+              <span class="landing-card-cta">Enter the room <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="landing-card" href="/history#profile-title" aria-label="Team Intelligence: explore observed team draft profiles">
+              <span class="landing-card-topline"><span class="landing-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="17" cy="9" r="2.3" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c.4-3 2.2-4.5 5.5-4.5s5.1 1.5 5.5 4.5m.2-3.8c2.9-.3 4.7 1 5.3 3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </span><span class="landing-card-index">02 / OBSERVE</span></span>
+              <h3>Team Intelligence</h3>
+              <p>Explore observed pro-team draft profiles and role-level pick/ban patterns. Current sample coverage is limited; counts are descriptive, not probabilities.</p>
+              <span class="landing-card-cta">Explore profiles <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="landing-card" href="/history#grid-replay-title" aria-label="GRID Replay: upload a series file to visualize match timelines">
+              <span class="landing-card-topline"><span class="landing-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 6.5h16v11H4zM8 4v5m8-5v5M7 14h2l1.5-3 2 5 1.5-3H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span><span class="landing-card-index">03 / RECONSTRUCT</span></span>
+              <h3>GRID Replay</h3>
+              <p>Upload raw <code>.jsonl.zst</code> or <code>.jsonl</code> series files to visualize match timelines right in your browser.</p>
+              <span class="landing-card-cta">Open replay lab <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a class="landing-card" href="/history#setup-view" aria-label="Scenario Setup: forecast draft actions from a recorded pro match">
+              <span class="landing-card-topline"><span class="landing-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5v3m0 11v3m8.5-8.5h-3m-11 0h-3m14.01-6.01-2.12 2.12M7.61 16.39l-2.12 2.12m12.02 0-2.12-2.12M7.61 7.61 5.49 5.49" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.7"/><path d="m10.5 12 1 1 2-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span><span class="landing-card-index">04 / CHALLENGE</span></span>
+              <h3>Scenario Setup</h3>
+              <p>Forecast picks and bans from a recorded pro draft. Your score reflects draft-action agreement, not the match outcome.</p>
+              <span class="landing-card-cta">Choose a scenario <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="landing-footer">
+        <span>C9 COACH LAB <span>·</span> DATA TO BETTER DECISIONS</span>
+        <span>EMPIRICAL OBSERVATIONS ARE LABELED · HEURISTICS ARE NOT MEASURED RATES</span>
+      </footer>
+    </div>
+  </body>
+</html>
