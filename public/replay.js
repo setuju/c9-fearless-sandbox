@@ -1,4 +1,4 @@
-import { renderEventCard } from "./history-timeline.mjs";
+import { itemInitials, renderEventCard } from "./history-timeline.mjs";
 import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJsonl } from "./history-upload.mjs";
 import { createReplayPlayback } from "./replay-playback.mjs";
 import { appendReplayChart, buildGoldDeltaPoints, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
@@ -206,12 +206,44 @@ function renderChampionIcon(name, className) {
 function openDetails(title, lines, trigger) {
   elements.detailTitle.textContent = title;
   elements.detailContent.replaceChildren(...lines.filter(Boolean).map((line) => {
+    if (line instanceof Node) return line;
     const paragraph = document.createElement("p");
     paragraph.textContent = line;
     return paragraph;
   }));
   detailReturnFocus = trigger;
   elements.detailDialog.showModal();
+}
+
+function renderItemDetailIcon(item) {
+  const initials = () => {
+    const placeholder = document.createElement("span");
+    placeholder.className = "replay-detail-item-icon replay-detail-item-initials";
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.textContent = itemInitials(item?.name);
+    return placeholder;
+  };
+  if (!item?.iconUrl) return initials();
+  const image = document.createElement("img");
+  image.className = "replay-detail-item-icon";
+  image.src = item.iconUrl;
+  image.alt = "";
+  image.width = 48;
+  image.height = 48;
+  image.onerror = () => {
+    image.onerror = null;
+    image.hidden = true;
+    image.after(initials());
+  };
+  return image;
+}
+
+function renderItemDescription(item) {
+  if (!item?.descriptionHtml) return null;
+  const description = document.createElement("p");
+  description.className = "replay-detail-item-description";
+  description.innerHTML = item.descriptionHtml;
+  return description;
 }
 
 function loadDetailsCatalogs() {
@@ -470,7 +502,8 @@ async function renderGridReplay(payload) {
     openItemDetails: (id, _details, _context, trigger) => {
       const item = itemCatalog.get(String(id));
       openDetails(item?.name ?? "Item details", [
-        item?.description,
+        renderItemDetailIcon(item),
+        renderItemDescription(item),
         item?.plaintext,
         `Cost · ${item?.gold?.total ?? "not available"}`,
       ], trigger);

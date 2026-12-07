@@ -924,6 +924,11 @@ h1 span { color: var(--accent); }
 .replay-detail-dialog form { display: flex; justify-content: flex-end; margin: -12px -12px 0 0; }
 .replay-detail-dialog h2 { margin: 0 0 16px; color: #8edaff; font: 600 24px/1.2 "Space Grotesk", sans-serif; }
 .replay-detail-dialog p { color: #c9cfd8; font-size: 15px; line-height: 1.6; }
+.replay-detail-item-icon { width: 48px; height: 48px; border: 1px solid rgba(200, 170, 110, .35); border-radius: 6px; object-fit: cover; }
+.replay-detail-item-initials { display: grid; place-items: center; background: #0f1e30; color: #fcd34d; font: 700 16px "JetBrains Mono", monospace; }
+.replay-detail-item-description { overflow-wrap: anywhere; }
+.item-stats { color: #e8e8ec; }
+.item-attention { color: #8edaff; font-weight: 600; }
 
 .replay-summary { min-width: 0; margin-top: 24px; padding-top: 22px; border-top: 1px solid #ffffff1c; }
 .replay-summary-heading { margin-bottom: 16px; }

@@ -1,4 +1,6 @@
 const DATA_DRAGON_ROOT = "https://ddragon.leagueoflegends.com";
+export const FALLBACK_DATA_DRAGON_VERSION = "16.23.1";
+const DESCRIPTION_SPAN_CLASSES = Object.freeze({ attention: "item-attention", stats: "item-stats" });
 const BOOT_IDS = new Set(["1001", "3006", "3009", "3020", "3047", "3111", "3158", "3170", "3174", "3199"]);
 const TRINKET_IDS = new Set(["3340", "3363", "3364", "3365"]);
 const CONSUMABLE_IDS = new Set(["2003", "2031", "2033", "2049", "2055", "2138", "2139", "2140"]);
@@ -36,12 +38,60 @@ async function currentVersion() {
         if (typeof version !== "string" || !version) throw new Error("Data Dragon did not return a current version.");
         return version;
       })
-      .catch((error) => {
+      .catch(() => {
         versionPromise = null;
-        throw error;
+        return FALLBACK_DATA_DRAGON_VERSION;
       });
   }
   return versionPromise;
+}
+
+export function buildItemImageUrl(itemId, version = FALLBACK_DATA_DRAGON_VERSION) {
+  return `${DATA_DRAGON_ROOT}/cdn/${version}/img/item/${itemId}.png`;
+}
+
+function escapeDescriptionText(text) {
+  return text
+    .replace(/&(?!(?:[a-z][a-z0-9]*|#\d+|#x[0-9a-f]+);)/gi, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+export function formatItemDescription(htmlString) {
+  const source = String(htmlString ?? "")
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+  const openSpans = [];
+  let output = "";
+  let lastIndex = 0;
+  for (const match of source.matchAll(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi)) {
+    output += escapeDescriptionText(source.slice(lastIndex, match.index));
+    lastIndex = match.index + match[0].length;
+    const closing = match[1] === "/";
+    const tagName = match[2].toLowerCase();
+    if (tagName === "br") {
+      if (!closing) output += "<br>";
+    } else if (Object.hasOwn(DESCRIPTION_SPAN_CLASSES, tagName)) {
+      if (!closing) {
+        openSpans.push(tagName);
+        output += `<span class="${DESCRIPTION_SPAN_CLASSES[tagName]}">`;
+      } else {
+        const openIndex = openSpans.lastIndexOf(tagName);
+        if (openIndex !== -1) {
+          output += "</span>".repeat(openSpans.length - openIndex);
+          openSpans.length = openIndex;
+        }
+      }
+    }
+  }
+  output += escapeDescriptionText(source.slice(lastIndex)) + "</span>".repeat(openSpans.length);
+
+  let previous;
+  do {
+    previous = output;
+    output = output.replace(/<span class="item-(?:attention|stats)">\s*<\/span>/g, "");
+  } while (output !== previous);
+  return output.replace(/^(?:\s|<br>)+/, "").replace(/(?:\s|<br>)+$/, "");
 }
 
 function itemTacticalTags(id, source) {
@@ -108,7 +158,7 @@ export function buildItemCatalog(source, version) {
     items[id] = {
       id,
       name: String(sourceItem.name ?? ""),
-      iconUrl: `${DATA_DRAGON_ROOT}/cdn/${version}/img/item/${id}.png`,
+      iconUrl: buildItemImageUrl(id, version),
       category: itemCategory(id, sourceItem, legendaryIds),
       gold: {
         total: Number(gold.total),
@@ -122,6 +172,7 @@ export function buildItemCatalog(source, version) {
       into: (sourceItem.into ?? []).map(String),
       plaintext: String(sourceItem.plaintext ?? ""),
       description: String(sourceItem.description ?? ""),
+      descriptionHtml: formatItemDescription(sourceItem.description),
     };
   }
 
@@ -134,19 +185,7 @@ export function getExclusiveGroup(itemId) {
 }
 
 async function loadItemSource() {
-  let version;
-  try {
-    version = await currentVersion();
-  } catch (error) {
-    return {
-      version: null,
-      items: {},
-      itemCatalogAvailable: false,
-      championFullAvailable: false,
-      championFull: {},
-      error: error.message,
-    };
-  }
+  const version = await currentVersion();
 
   if (!itemPromise) {
     itemPromise = fetchJson(`${DATA_DRAGON_ROOT}/cdn/${version}/data/en_US/item.json`)

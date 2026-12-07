@@ -3,7 +3,14 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { handleApiRequest } from "../src/api.mjs";
 import apiFunction from "../api/[...route].mjs";
-import { buildItemCatalog, getExclusiveGroup, refreshChampionFull, refreshItems } from "../src/items.mjs";
+import {
+  buildItemCatalog,
+  buildItemImageUrl,
+  formatItemDescription,
+  getExclusiveGroup,
+  refreshChampionFull,
+  refreshItems,
+} from "../src/items.mjs";
 
 const championRoles = JSON.parse(await readFile(new URL("../src/champion-roles.json", import.meta.url), "utf8")).champions;
 
@@ -88,6 +95,68 @@ test("item catalog filters map 11 purchasable items and derives tactical tags", 
   assert.equal(catalog.items["2003"].tacticalTags.is_jungle_item, false);
   assert.deepEqual(getExclusiveGroup("3033"), ["3036", "3033", "3035", "3094", "6676"]);
   assert.equal(getExclusiveGroup("1036"), null);
+});
+
+test("formatItemDescription keeps attention, stats, and line breaks and strips every other tag", () => {
+  assert.equal(
+    formatItemDescription("<mainText><stats><attention>15</attention> Armor</stats><br><br></mainText>"),
+    '<span class="item-stats"><span class="item-attention">15</span> Armor</span>',
+  );
+  assert.equal(
+    formatItemDescription("<mainText><stats><attention>35</attention> Attack Damage<br><attention>30%</attention> Armor Penetration</stats><br><br><passive>Grievous Wounds</passive><br>Applies <keyword>40% Wounds</keyword>.</mainText>"),
+    '<span class="item-stats"><span class="item-attention">35</span> Attack Damage<br><span class="item-attention">30%</span> Armor Penetration</span><br><br>Grievous Wounds<br>Applies 40% Wounds.',
+  );
+  assert.equal(formatItemDescription("<active>Active</active> - <font color='#00FF00'>Ward</font><BR/>Line<br />two"), "Active - Ward<br>Line<br>two");
+  assert.equal(formatItemDescription("<mainText><stats></stats><br><br></mainText>"), "");
+  assert.equal(formatItemDescription(null), "");
+  assert.equal(formatItemDescription(undefined), "");
+});
+
+test("formatItemDescription output is safe to insert as HTML", () => {
+  assert.equal(formatItemDescription('<img src=x onerror="alert(1)">Safe'), "Safe");
+  assert.equal(formatItemDescription("<script>alert(1)</script>Safe<style>p{}</style>"), "Safe");
+  assert.equal(formatItemDescription('<attention class="x" onclick="alert(1)">9</attention>'), '<span class="item-attention">9</span>');
+  assert.equal(formatItemDescription("<a href='javascript:alert(1)'>link</a><!-- note -->"), "link");
+  assert.equal(formatItemDescription("1 < 2 & 3 > 2 &amp; &#39;ok&#39;"), "1 &lt; 2 &amp; 3 &gt; 2 &amp; &#39;ok&#39;");
+  assert.equal(formatItemDescription("<img src=x onerror=alert(1)"), "&lt;img src=x onerror=alert(1)");
+  assert.equal(formatItemDescription("<stats><attention>5</stats> open</attention>"), '<span class="item-stats"><span class="item-attention">5</span></span> open');
+  assert.equal(formatItemDescription("<attention>unclosed"), '<span class="item-attention">unclosed</span>');
+  const realistic = formatItemDescription("<mainText><stats><attention>15</attention> Armor</stats><iframe src='//evil.test'></iframe></mainText>");
+  assert.deepEqual(realistic.match(/<[^>]*>/g), ['<span class="item-stats">', '<span class="item-attention">', "</span>", "</span>"]);
+});
+
+test("buildItemImageUrl follows the Data Dragon item image pattern", () => {
+  assert.equal(buildItemImageUrl(1029), "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/item/1029.png");
+  assert.equal(buildItemImageUrl("3033", "15.1.1"), "https://ddragon.leagueoflegends.com/cdn/15.1.1/img/item/3033.png");
+  const catalog = buildItemCatalog({
+    "1029": {
+      name: "Cloth Armor",
+      description: "<mainText><stats><attention>15</attention> Armor</stats><br><br></mainText>",
+      maps: { "11": true },
+      gold: { total: 300, base: 300, purchasable: true },
+      tags: ["Armor"],
+      stats: { FlatArmorMod: 15 },
+    },
+  }, "16.23.1");
+  assert.equal(catalog.items["1029"].iconUrl, buildItemImageUrl("1029", "16.23.1"));
+  assert.equal(catalog.items["1029"].descriptionHtml, '<span class="item-stats"><span class="item-attention">15</span> Armor</span>');
+  assert.equal(catalog.items["1029"].descriptionHtml.replace(/<[^>]*>/g, ""), "15 Armor");
+});
+
+test("replay item popup renders sanitized descriptions and an initials fallback for broken icons", async () => {
+  const [client, timeline, styles] = await Promise.all([
+    readFile(new URL("../public/replay.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/history-timeline.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
+  ]);
+  assert.match(client, /description\.innerHTML = item\.descriptionHtml;/);
+  assert.doesNotMatch(client, /item\?\.description,/);
+  assert.match(client, /image\.onerror = \(\) => \{[^}]*image\.hidden = true;[^}]*image\.after\(initials\(\)\);/);
+  assert.match(client, /placeholder\.textContent = itemInitials\(item\?\.name\);/);
+  assert.match(timeline, /export function itemInitials\(name\)/);
+  assert.match(timeline, /image\.addEventListener\("error", \(\) => \{\s*image\.replaceWith\(makeElement\(document, "span", "event-card-item-placeholder", itemInitials\(name\)\)\);/);
+  assert.match(styles, /\.item-attention \{/);
+  assert.match(styles, /\.item-stats \{/);
 });
 
 test("item metadata is explicit for each curated champion and heuristic-only builds are marked", async () => {

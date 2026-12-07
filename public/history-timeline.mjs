@@ -29,7 +29,7 @@ function makeElement(document, tagName, className, text) {
   return element;
 }
 
-function itemInitials(name) {
+export function itemInitials(name) {
   const words = String(name ?? "Item").trim().split(/\s+/).filter(Boolean);
   return words.slice(0, 2).map((word) => word[0]).join("").toLocaleUpperCase("en-US") || "IT";
 }
