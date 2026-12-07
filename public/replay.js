@@ -39,6 +39,9 @@ const elements = {
   stepForward: document.querySelector("#timeline-step-forward"),
   timelineSpeed: document.querySelector("#timeline-speed"),
   showMistakes: document.querySelector("#show-what-went-wrong"),
+  scrubber: document.querySelector("#timeline-scrubber"),
+  currentTime: document.querySelector("#current-time"),
+  totalTime: document.querySelector("#total-time"),
   playbackStatus: document.querySelector("#timeline-playback-status"),
   mistakeOverlay: document.querySelector("#mistake-overlay"),
   mistakeOverlayClose: document.querySelector("#mistake-overlay-close"),
@@ -61,11 +64,17 @@ let itemCatalog = new Map();
 let detailsCatalogPromise = null;
 let detailReturnFocus = null;
 let dismissedMistakeIndex = null;
+let scrubberTimes = [];
+let scrubbing = false;
+let resumeAfterScrub = false;
 
 const playback = createReplayPlayback({
   getCards: () => elements.timeline.querySelectorAll(".event-card"),
   container: elements.timeline,
-  onActiveChange: renderActiveMistakes,
+  onActiveChange: (change) => {
+    renderActiveMistakes(change);
+    syncScrubber(change.index);
+  },
   onStateChange: updatePlaybackControls,
 });
 
@@ -113,6 +122,7 @@ function updatePlaybackControls(state) {
   elements.pauseTimeline.disabled = !state.playing;
   elements.stepBackward.disabled = state.count === 0 || state.activeIndex <= 0;
   elements.stepForward.disabled = state.count === 0 || state.activeIndex >= state.count - 1;
+  elements.scrubber.disabled = state.count < 2;
   elements.timelineSpeed.value = String(state.speed);
   elements.showMistakes.setAttribute("aria-pressed", String(state.mistakesVisible));
   elements.showMistakes.textContent = state.mistakesVisible ? "Hide What Went Wrong" : "Show What Went Wrong";
@@ -127,6 +137,78 @@ function updatePlaybackControls(state) {
     : "no timestamp-matched mistakes";
   const highlightNote = state.mistakesVisible ? " · mistake highlights on" : "";
   elements.playbackStatus.textContent = `${action} · Event ${state.activeIndex + 1} of ${state.count} · ${state.speed}x · ${matchNote}${highlightNote}`;
+}
+
+function gameSeconds(value) {
+  if (typeof value === "string" ? value.trim() === "" : typeof value !== "number") return null;
+  const seconds = Number(value);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+}
+
+export function formatTime(seconds) {
+  const value = gameSeconds(seconds);
+  if (value === null) return "--:--";
+  const whole = Math.floor(value);
+  return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+export function buildScrubberTimes(events) {
+  let latest = 0;
+  return Array.from(events ?? [], (event) => {
+    latest = Math.max(latest, gameSeconds(event?.timeSec) ?? 0);
+    return latest;
+  });
+}
+
+export function scrubberIndexForValue(value, times) {
+  const count = times?.length ?? 0;
+  if (count < 2) return 0;
+  const percent = Number(value);
+  const fraction = Number.isFinite(percent) ? Math.max(0, Math.min(percent, 100)) / 100 : 0;
+  if (fraction >= 1) return count - 1;
+  const total = times[count - 1];
+  if (!(total > 0)) return Math.round(fraction * (count - 1));
+  const target = fraction * total;
+  let index = 0;
+  for (let candidate = 1; candidate < count; candidate += 1) {
+    if (Math.abs(times[candidate] - target) < Math.abs(times[index] - target)) index = candidate;
+  }
+  return index;
+}
+
+export function scrubberValueForIndex(index, times) {
+  const count = times?.length ?? 0;
+  if (count < 2) return 0;
+  const position = Math.max(0, Math.min(Math.round(Number(index)) || 0, count - 1));
+  const total = times[count - 1];
+  return Math.round(100 * (total > 0 ? times[position] / total : position / (count - 1)));
+}
+
+function syncScrubber(index) {
+  const count = scrubberTimes.length;
+  const position = Math.max(0, Math.min(Number(index) || 0, count - 1));
+  const current = formatTime(count ? scrubberTimes[position] : 0);
+  const total = formatTime(count ? scrubberTimes[count - 1] : 0);
+  if (!scrubbing) elements.scrubber.value = String(scrubberValueForIndex(position, scrubberTimes));
+  elements.currentTime.textContent = current;
+  elements.totalTime.textContent = total;
+  elements.scrubber.setAttribute("aria-valuetext", count ? `${current} of ${total}, event ${position + 1} of ${count}` : "No replay loaded");
+}
+
+function seekFromScrubber() {
+  if (playback.getState().playing) resumeAfterScrub = true;
+  scrubbing = true;
+  try {
+    playback.seekTo(scrubberIndexForValue(elements.scrubber.value, scrubberTimes));
+  } finally {
+    scrubbing = false;
+  }
+}
+
+function finishScrub() {
+  if (!resumeAfterScrub) return;
+  resumeAfterScrub = false;
+  playback.playTimeline();
 }
 
 function formatMistakeEvidence(evidenceJson) {
@@ -196,9 +278,7 @@ function renderActiveMistakes({ index, mistakes }) {
     const item = document.createElement("section");
     item.className = "mistake-overlay-item";
     const heading = document.createElement("strong");
-    const minute = Math.floor(Number(mistake.timeSec) / 60);
-    const second = String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0");
-    heading.textContent = `${String(mistake.type ?? "Review cue").replaceAll("_", " ")} · ${minute}:${second} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence ?? "confidence unavailable"} confidence`;
+    heading.textContent = `${String(mistake.type ?? "Review cue").replaceAll("_", " ")} · ${formatTime(mistake.timeSec)} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence ?? "confidence unavailable"} confidence`;
     const evidence = document.createElement("p");
     evidence.textContent = `Observed evidence: ${formatMistakeEvidence(mistake.evidence)}`;
     const remediation = document.createElement("p");
@@ -406,8 +486,8 @@ function renderMistakeAnalysis(data) {
     for (const mistake of data.mistakes) {
       const item = document.createElement("li");
       const heading = document.createElement("strong");
-      const minute = Number.isFinite(Number(mistake.timeSec)) ? ` · ${Math.floor(Number(mistake.timeSec) / 60)}:${String(Math.floor(Number(mistake.timeSec) % 60)).padStart(2, "0")}` : "";
-      heading.textContent = `${String(mistake.type).replaceAll("_", " ")}${minute} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence} confidence`;
+      const time = gameSeconds(mistake.timeSec) === null ? "" : ` · ${formatTime(mistake.timeSec)}`;
+      heading.textContent = `${String(mistake.type).replaceAll("_", " ")}${time} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence} confidence`;
       const evidence = document.createElement("p");
       evidence.textContent = `Observed evidence: ${formatMistakeEvidence(mistake.evidence)}`;
       const remediation = document.createElement("p");
@@ -508,6 +588,7 @@ window.C9HistoryAnalysis = Object.freeze({ renderMistakeAnalysis, renderWinCause
 
 async function renderGridReplay(payload) {
   dismissedMistakeIndex = null;
+  resumeAfterScrub = false;
   playback.reset();
   await loadDetailsCatalogs();
   const { game, analysis = {}, timeline = [], stream = {} } = payload;
@@ -542,6 +623,7 @@ async function renderGridReplay(payload) {
     document,
     itemCatalog,
     normalizeItemName: normalizeName,
+    formatTime,
     renderChampionIcon,
     openChampionDetails: (name, trigger) => {
       const champion = getChampion(name);
@@ -571,6 +653,8 @@ async function renderGridReplay(payload) {
       delete card.dataset.timeSec;
     }
   }
+  scrubberTimes = buildScrubberTimes(timeline);
+  elements.timeline.scrollTo({ left: 0, behavior: "instant" });
   const matchedMistakeCount = playback.setMistakes(mistakeAnalysis?.mistakes ?? []);
   if (!matchedMistakeCount) {
     elements.playbackStatus.textContent = "No timestamp-matched mistakes in this replay. Playback is available.";
@@ -688,6 +772,8 @@ elements.stepBackward.addEventListener("click", stepBackward);
 elements.stepForward.addEventListener("click", stepForward);
 elements.timelineSpeed.addEventListener("change", () => playback.setSpeed(elements.timelineSpeed.value));
 elements.showMistakes.addEventListener("click", () => playback.setMistakesVisible(!playback.getState().mistakesVisible));
+elements.scrubber.addEventListener("input", seekFromScrubber);
+elements.scrubber.addEventListener("change", finishScrub);
 elements.mistakeOverlayClose.addEventListener("click", () => {
   dismissedMistakeIndex = playback.getState().activeIndex;
   elements.mistakeOverlay.hidden = true;

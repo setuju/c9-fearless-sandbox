@@ -309,9 +309,14 @@ export function renderEventCard(event, options = {}) {
     heading.append(roleBadge);
   }
   const parsedDate = Date.parse(String(event.occurredAt ?? ""));
-  const timeLabel = Number.isFinite(parsedDate) ? String(event.occurredAt) : timestampLabel(event);
+  const timeLabel = options.formatTime
+    ? options.formatTime(event.timeSec)
+    : Number.isFinite(parsedDate) ? String(event.occurredAt) : timestampLabel(event);
   const time = makeElement(document, "time", "event-card-time", timeLabel);
-  if (Number.isFinite(parsedDate)) time.setAttribute("datetime", new Date(parsedDate).toISOString());
+  if (Number.isFinite(parsedDate)) {
+    time.setAttribute("datetime", new Date(parsedDate).toISOString());
+    if (options.formatTime) time.title = `Recorded ${event.occurredAt}`;
+  }
   heading.append(time);
   const championName = event.character ?? (event.kind === "draft" ? event.target : null);
   headingGroup.append(heading, makeElement(document, "h3", "event-card-title", event.label ?? "Event observed"));

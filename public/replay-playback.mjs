@@ -50,7 +50,7 @@ export function createReplayPlayback({
     return true;
   }
 
-  function activate(index, shouldScroll = true) {
+  function activate(index, shouldScroll = true, scrollBehavior = "smooth") {
     const timelineCards = cards();
     if (!timelineCards.length) {
       activeIndex = 0;
@@ -65,7 +65,7 @@ export function createReplayPlayback({
       candidate.classList?.toggle("is-active", cardIndex === activeIndex);
       candidate.classList?.toggle("is-mistake-active", cardIndex === activeIndex && mistakesForCard(candidate).length > 0);
     }
-    if (shouldScroll) card.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });
+    if (shouldScroll) card.scrollIntoView?.({ behavior: scrollBehavior, block: "nearest", inline: "center" });
     onActiveChange({ index: activeIndex, card, mistakes: mistakesForCard(card) });
     notifyState();
     return true;
@@ -115,6 +115,13 @@ export function createReplayPlayback({
     pauseTimeline();
     if (!cards().length || activeIndex <= 0) return false;
     return activate(activeIndex - 1);
+  }
+
+  function seekTo(index) {
+    pauseTimeline();
+    const target = Number(index);
+    if (!cards().length || !Number.isFinite(target)) return false;
+    return activate(Math.round(target), true, "instant");
   }
 
   function setSpeed(value) {
@@ -175,6 +182,7 @@ export function createReplayPlayback({
     pauseTimeline,
     stepForward,
     stepBackward,
+    seekTo,
     setSpeed,
     setMistakes,
     setMistakesVisible,
