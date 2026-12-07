@@ -62,6 +62,20 @@ class SmokeElement {
     this.append(...children);
   }
 
+  remove() {
+    const siblings = this.parentNode?.children ?? [];
+    if (siblings.includes(this)) siblings.splice(siblings.indexOf(this), 1);
+    this.parentNode = null;
+  }
+
+  insertBefore(child, reference) {
+    child.remove?.();
+    const index = reference ? this.children.indexOf(reference) : -1;
+    this.children.splice(index < 0 ? this.children.length : index, 0, child);
+    child.parentNode = this;
+    return child;
+  }
+
   setAttribute(name, value) {
     this.attributes[name] = String(value);
   }

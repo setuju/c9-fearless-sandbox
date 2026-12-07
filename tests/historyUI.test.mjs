@@ -225,7 +225,15 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
   const replayRenderer = script.match(/async function renderGridReplay\(payload\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.ok(replayRenderer);
   assert.doesNotMatch(replayRenderer, /JSON\.stringify/);
-  assert.match(replayRenderer, /replaceChildren\(\.\.\.timeline\.map\(\(event\) => renderEventCard\(event/);
+  assert.match(replayRenderer, /renderTimeline\(\)/);
+  const timelineRenderer = script.match(/\nfunction renderTimeline\(\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.ok(timelineRenderer);
+  assert.doesNotMatch(timelineRenderer, /JSON\.stringify/);
+  assert.match(timelineRenderer, /timeline\.map\(\(event\) => timelineCard\(event\)\)/);
+  const cardRenderer = script.match(/\nfunction timelineCard\(event\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.ok(cardRenderer);
+  assert.doesNotMatch(cardRenderer, /JSON\.stringify/);
+  assert.match(cardRenderer, /renderEventCard\(event, \{/);
   assert.match(styles, /--accent:\s*#00AEEF/i);
   assert.doesNotMatch(styles, /#c4f45b/i);
   assert.match(styles, /\.grid-event-timeline\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*row;[^}]*overflow-x:\s*auto;[^}]*scroll-snap-type:\s*x mandatory/s);

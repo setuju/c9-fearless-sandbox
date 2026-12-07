@@ -91,6 +91,18 @@
                 <button id="timeline-step-forward" class="button button-quiet" type="button" aria-label="Step forward one event">⏭ Step Forward</button>
                 <label class="timeline-speed-control" for="timeline-speed"><span>Speed</span><select id="timeline-speed"><option value="1">1x</option><option value="2">2x</option></select></label>
                 <button id="show-what-went-wrong" class="button button-quiet" type="button" aria-pressed="false">Show What Went Wrong</button>
+                <details id="timeline-filter" class="timeline-filter">
+                  <summary class="button button-quiet">Filter Events <span id="timeline-filter-count" class="timeline-filter-count"></span></summary>
+                  <div class="timeline-filter-menu" role="group" aria-label="Event types shown on the timeline">
+                    <label><input id="filter-draft" type="checkbox" checked> Draft Picks</label>
+                    <label><input id="filter-kills" type="checkbox" checked> Kills (Heroes)</label>
+                    <label><input id="filter-objectives" type="checkbox" checked> Objectives (Drakes, Grubs, Baron)</label>
+                    <label><input id="filter-levels" type="checkbox" checked> Level Ups</label>
+                    <label><input id="filter-purchases" type="checkbox"> Item Purchases (buy)</label>
+                    <label><input id="filter-sells" type="checkbox"> Item Sells (sell)</label>
+                    <label><input id="filter-lost" type="checkbox"> Item Lost (lost)</label>
+                  </div>
+                </details>
               </div>
               <div class="timeline-scrubber">
                 <label class="timeline-scrubber-label" for="timeline-scrubber">Seek</label>

@@ -39,6 +39,8 @@ const elements = {
   stepForward: document.querySelector("#timeline-step-forward"),
   timelineSpeed: document.querySelector("#timeline-speed"),
   showMistakes: document.querySelector("#show-what-went-wrong"),
+  filterMenu: document.querySelector("#timeline-filter"),
+  filterCount: document.querySelector("#timeline-filter-count"),
   scrubber: document.querySelector("#timeline-scrubber"),
   currentTime: document.querySelector("#current-time"),
   totalTime: document.querySelector("#total-time"),
@@ -67,6 +69,24 @@ let dismissedMistakeIndex = null;
 let scrubberTimes = [];
 let scrubbing = false;
 let resumeAfterScrub = false;
+let replayTimeline = [];
+let replayCards = new Map();
+let replayMistakes = [];
+let hiddenEventCount = 0;
+
+const NO_TIMELINE_EVENTS_MESSAGE = "No relevant timeline events were associated with this game ID.";
+const EVENT_FILTERS = [
+  { key: "draft", selector: "#filter-draft", shown: true, matches: (event) => event.kind === "draft" || /^team-(picked|banned)-character$/.test(event.type) },
+  { key: "kills", selector: "#filter-kills", shown: true, matches: (event) => event.kind === "combat" || /^player-(multi)?killed-player$/.test(event.type) },
+  { key: "objectives", selector: "#filter-objectives", shown: true, matches: (event) => event.kind === "objective" || /^player-completed-slay/.test(event.type) },
+  { key: "levels", selector: "#filter-levels", shown: true, matches: (event) => event.kind === "level" || event.type === "player-completed-increaseLevel" },
+  { key: "purchases", selector: "#filter-purchases", shown: false, matches: (event) => event.type === "player-purchased-item" },
+  { key: "sells", selector: "#filter-sells", shown: false, matches: (event) => event.type === "player-sold-item" },
+  { key: "lost", selector: "#filter-lost", shown: false, matches: (event) => event.type === "player-lost-item" },
+];
+const filterInputs = new Map(EVENT_FILTERS.map(({ key, selector }) => [key, document.querySelector(selector)]));
+
+export const DEFAULT_EVENT_FILTERS = Object.freeze(Object.fromEntries(EVENT_FILTERS.map(({ key, shown }) => [key, shown])));
 
 const playback = createReplayPlayback({
   getCards: () => elements.timeline.querySelectorAll(".event-card"),
@@ -128,7 +148,9 @@ function updatePlaybackControls(state) {
   elements.showMistakes.textContent = state.mistakesVisible ? "Hide What Went Wrong" : "Show What Went Wrong";
 
   if (!state.count) {
-    elements.playbackStatus.textContent = "Load or upload a replay to enable playback.";
+    elements.playbackStatus.textContent = hiddenEventCount
+      ? "Every event in this replay is hidden by the current filters. Tick a box under Filter Events to show events."
+      : "Load or upload a replay to enable playback.";
     return;
   }
   const action = state.playing ? "Playing" : "Paused";
@@ -136,7 +158,25 @@ function updatePlaybackControls(state) {
     ? `${state.matchedMistakeCount} timestamp-matched mistake${state.matchedMistakeCount === 1 ? "" : "s"}`
     : "no timestamp-matched mistakes";
   const highlightNote = state.mistakesVisible ? " · mistake highlights on" : "";
-  elements.playbackStatus.textContent = `${action} · Event ${state.activeIndex + 1} of ${state.count} · ${state.speed}x · ${matchNote}${highlightNote}`;
+  const filterNote = hiddenEventCount ? ` · ${hiddenEventCount} hidden by filters` : "";
+  elements.playbackStatus.textContent = `${action} · Event ${state.activeIndex + 1} of ${state.count} · ${state.speed}x · ${matchNote}${highlightNote}${filterNote}`;
+}
+
+export function filterTimelineEvents(timeline, filters = DEFAULT_EVENT_FILTERS) {
+  const shown = { ...DEFAULT_EVENT_FILTERS, ...filters };
+  return Array.from(timeline ?? []).filter((event) => !EVENT_FILTERS.some(({ key, matches }) => !shown[key] && event && matches(event)));
+}
+
+export function filteredIndexForSource(sourceIndexes, sourceIndex) {
+  const count = sourceIndexes?.length ?? 0;
+  const target = Number(sourceIndex);
+  if (!count || !Number.isFinite(target)) return 0;
+  const index = sourceIndexes.findIndex((candidate) => candidate >= target);
+  return index < 0 ? count - 1 : index;
+}
+
+function readEventFilters() {
+  return Object.fromEntries(EVENT_FILTERS.map(({ key }) => [key, Boolean(filterInputs.get(key).checked)]));
 }
 
 function gameSeconds(value) {
@@ -619,7 +659,23 @@ async function renderGridReplay(payload) {
     elements.teamReviews.append(card);
   }
   elements.streamStats.textContent = `${stream.envelopesRead ?? 0} envelopes · ${stream.relevantEvents ?? 0} events · ${analysis.situationalGuidance?.length ?? 0} coaching cues · max line ${Math.round((stream.maxLineCharacters ?? 0) / 1024)} KiB`;
-  elements.timeline.replaceChildren(...timeline.map((event) => renderEventCard(event, {
+  replayTimeline = timeline;
+  replayCards = new Map();
+  replayMistakes = mistakeAnalysis?.mistakes ?? [];
+  const matchedMistakeCount = renderTimeline();
+  elements.timeline.scrollTo({ left: 0, behavior: "instant" });
+  if (!matchedMistakeCount && (elements.timeline.children.length || !hiddenEventCount)) {
+    elements.playbackStatus.textContent = "No timestamp-matched mistakes in this replay. Playback is available.";
+  }
+  renderReplayCharts(payload);
+  renderMistakeAnalysis(mistakeAnalysis);
+  renderWinCauses(mistakeAnalysis);
+}
+
+function timelineCard(event) {
+  const cached = replayCards.get(event);
+  if (cached) return cached;
+  const card = renderEventCard(event, {
     document,
     itemCatalog,
     normalizeItemName: normalizeName,
@@ -642,10 +698,26 @@ async function renderGridReplay(payload) {
         `Cost · ${item?.gold?.total ?? "not available"}`,
       ], trigger);
     },
-  })));
+  });
+  replayCards.set(event, card);
+  return card;
+}
+
+function renderTimeline() {
+  const sourceIndexes = new Map(replayTimeline.map((event, index) => [event, index]));
+  const timeline = filterTimelineEvents(replayTimeline, readEventFilters());
+  const cards = timeline.map((event) => timelineCard(event));
+  const shown = new Set(cards);
+  for (const card of Array.from(elements.timeline.children)) {
+    if (!shown.has(card)) card.remove();
+  }
+  for (const [index, card] of cards.entries()) {
+    const current = elements.timeline.children[index] ?? null;
+    if (current !== card) elements.timeline.insertBefore(card, current);
+  }
   for (const [index, event] of timeline.entries()) {
-    const card = elements.timeline.children[index];
-    card.dataset.timelineIndex = String(index);
+    const card = cards[index];
+    card.dataset.timelineIndex = String(sourceIndexes.get(event));
     const timeSec = event.timeSec;
     if (timeSec !== null && timeSec !== undefined && timeSec !== "" && Number.isFinite(Number(timeSec))) {
       card.dataset.timeSec = String(Number(timeSec));
@@ -654,15 +726,27 @@ async function renderGridReplay(payload) {
     }
   }
   scrubberTimes = buildScrubberTimes(timeline);
-  elements.timeline.scrollTo({ left: 0, behavior: "instant" });
-  const matchedMistakeCount = playback.setMistakes(mistakeAnalysis?.mistakes ?? []);
-  if (!matchedMistakeCount) {
-    elements.playbackStatus.textContent = "No timestamp-matched mistakes in this replay. Playback is available.";
-  }
+  hiddenEventCount = replayTimeline.length - timeline.length;
+  elements.filterCount.textContent = hiddenEventCount ? `${hiddenEventCount} hidden` : "";
   elements.timelineEmpty.hidden = timeline.length > 0;
-  renderReplayCharts(payload);
-  renderMistakeAnalysis(mistakeAnalysis);
-  renderWinCauses(mistakeAnalysis);
+  elements.timelineEmpty.textContent = hiddenEventCount && !timeline.length
+    ? `${hiddenEventCount === 1 ? "The only event in this replay is" : `All ${hiddenEventCount} events in this replay are`} hidden by the current filters. Tick a box under Filter Events to show events.`
+    : NO_TIMELINE_EVENTS_MESSAGE;
+  return playback.setMistakes(replayMistakes);
+}
+
+function applyEventFilters() {
+  const state = playback.getState();
+  const activeSourceIndex = elements.timeline.children[state.activeIndex]?.dataset.timelineIndex ?? 0;
+  dismissedMistakeIndex = null;
+  renderTimeline();
+  const sourceIndexes = Array.from(elements.timeline.children, (card) => Number(card.dataset.timelineIndex));
+  playback.seekTo(filteredIndexForSource(sourceIndexes, activeSourceIndex));
+  if (state.playing) playback.playTimeline();
+}
+
+function closeFilterMenuOnOutsidePress(event) {
+  if (!elements.filterMenu.contains(event.target)) elements.filterMenu.open = false;
 }
 
 async function loadGridReplay() {
@@ -691,7 +775,7 @@ async function renderUploadedGridGame() {
   if (!game) return;
   const payload = buildUploadedReplay(game, uploadedGridGames.length, uploadedGridStream);
   await renderGridReplay(payload);
-  elements.uploadStatus.textContent = `${payload.sourceNote} ${game.timeline.length} events shown; outcome and empirical rates are unverified.`;
+  elements.uploadStatus.textContent = `${payload.sourceNote} ${game.timeline.length} events loaded; outcome and empirical rates are unverified.`;
 }
 
 async function uploadGridFile() {
@@ -774,6 +858,19 @@ elements.timelineSpeed.addEventListener("change", () => playback.setSpeed(elemen
 elements.showMistakes.addEventListener("click", () => playback.setMistakesVisible(!playback.getState().mistakesVisible));
 elements.scrubber.addEventListener("input", seekFromScrubber);
 elements.scrubber.addEventListener("change", finishScrub);
+for (const { key, shown } of EVENT_FILTERS) {
+  filterInputs.get(key).checked = shown;
+  filterInputs.get(key).addEventListener("change", applyEventFilters);
+}
+elements.filterMenu.addEventListener("toggle", () => {
+  if (elements.filterMenu.open) document.addEventListener("pointerdown", closeFilterMenuOnOutsidePress);
+  else document.removeEventListener("pointerdown", closeFilterMenuOnOutsidePress);
+});
+elements.filterMenu.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !elements.filterMenu.open) return;
+  elements.filterMenu.open = false;
+  elements.filterMenu.querySelector("summary")?.focus();
+});
 elements.mistakeOverlayClose.addEventListener("click", () => {
   dismissedMistakeIndex = playback.getState().activeIndex;
   elements.mistakeOverlay.hidden = true;
