@@ -9,6 +9,12 @@
     { "source": "/history", "destination": "/history.html" },
     { "source": "/scenario", "destination": "/scenario.html" },
     { "source": "/simulator", "destination": "/simulator.html" },
+    { "source": "/license", "destination": "/license.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/how-to-use", "destination": "/how-to-use.html" },
+    { "source": "/credits", "destination": "/credits.html" },
+    { "source": "/contact", "destination": "/contact.html" },
     { "source": "/", "destination": "/index.html" }
   ],
   "headers": [

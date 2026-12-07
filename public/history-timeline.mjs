@@ -168,12 +168,13 @@ function renderVitals(document, stats = {}) {
 function renderPlayerCard(document, event) {
   const hasPlayerData = event.player || event.character || event.stats?.alive !== undefined
     || (event.stats?.currentHealth !== null && event.stats?.currentHealth !== undefined)
-    || (event.stats?.netWorth !== null && event.stats?.netWorth !== undefined);
+    || (event.stats?.netWorth !== null && event.stats?.netWorth !== undefined)
+    || event.playerContext === "unavailable";
   if (!hasPlayerData) return null;
   const panel = makeElement(document, "section", "event-card-player-card");
   panel.setAttribute("aria-label", "Player status telemetry");
   const heading = makeElement(document, "div", "event-card-player-heading");
-  const playerName = makeElement(document, "span", "event-card-player-name", event.player ?? "Player unavailable");
+  const playerName = makeElement(document, "span", "event-card-player-name", event.player || "Player data unavailable (context missing)");
   const championName = event.character ? makeElement(document, "span", "event-card-player-champion", event.character) : null;
   const identity = makeElement(document, "div", "event-card-player-identity");
   identity.append(playerName);
@@ -181,6 +182,9 @@ function renderPlayerCard(document, event) {
     identity.append(makeElement(document, "span", "event-card-player-divider", "·"), championName);
   }
   heading.append(identity);
+  if (event.playerContext === "inferred") {
+    heading.append(makeElement(document, "span", "event-card-player-context", "Inferred from prior kill"));
+  }
   if (typeof event.stats?.alive === "boolean") {
     heading.append(makeElement(document, "span", `event-card-alive ${event.stats.alive ? "is-alive" : "is-dead"}`, event.stats.alive ? "ALIVE" : "DEAD"));
   }

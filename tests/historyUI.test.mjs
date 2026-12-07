@@ -378,3 +378,63 @@ test("sample replay is pre-parsed, synthetic, and explicitly outcome-unverified"
   assert.match(server, /\["\/sample-replay\.json", \["sample-replay\.json", "application\/json; charset=utf-8"\]\]/);
   assert.match(server, /\["\/fzstd\.mjs", \["fzstd\.mjs", "text\/javascript; charset=utf-8"\]\]/);
 });
+test("uploaded respawn events resolve the player from the event or the closest prior kill", () => {
+  const game = { id: "game-1", sequenceNumber: 1 };
+  const gameActor = { type: "game", state: { id: "game-1", sequenceNumber: 1 } };
+  const line = (sequenceNumber, occurredAt, event) => JSON.stringify({
+    sequenceNumber,
+    occurredAt,
+    events: [{ ...event, seriesStateDelta: { games: [game] } }],
+  });
+  const kill = (victim) => ({
+    type: "player-killed-player",
+    actor: { type: "player", state: { id: "killer", name: "Killer", side: "blue" } },
+    target: { type: "player", state: { id: victim.id, name: victim.name, side: "red", game: { alive: false, currentHealth: 0 } } },
+  });
+  const [uploaded] = buildGridReplayGames(parseGridJsonl([
+    line(1, "2025-01-25T17:00:00.000Z", kill({ id: "victim-1", name: "Humanoid" })),
+    line(2, "2025-01-25T17:00:11.000Z", {
+      type: "game-respawned-player",
+      actor: gameActor,
+      target: { type: "player", state: { id: "victim-1", name: "Humanoid", side: "red", game: { alive: true, currentHealth: 932 } } },
+    }),
+    line(3, "2025-01-25T17:00:12.000Z", { type: "game-respawned-player", actor: gameActor }),
+    line(4, "2025-01-25T17:01:00.000Z", kill({ id: "victim-2", name: "Oscarinin" })),
+    line(5, "2025-01-25T17:01:30.000Z", { type: "game-respawned-player", actor: gameActor }),
+    line(6, "2025-01-25T17:02:00.000Z", kill({ id: "victim-1", name: "Humanoid" })),
+    line(7, "2025-01-25T17:03:01.000Z", { type: "game-respawned-player", actor: gameActor }),
+  ].join("\n")));
+  const respawns = uploaded.timeline.filter((event) => event.kind === "respawn");
+  assert.deepEqual(respawns.map((event) => [event.label, event.player, event.playerContext]), [
+    ["Humanoid respawned", "Humanoid", "event"],
+    ["Respawn · Context unavailable", null, "unavailable"],
+    ["Oscarinin respawned · inferred", "Oscarinin", "inferred"],
+    ["Respawn · Context unavailable", null, "unavailable"],
+  ]);
+  assert.equal(respawns[0].side, "red");
+  assert.equal(respawns[0].stats.alive, true);
+  assert.equal(respawns[0].stats.currentHealth, 932);
+  assert.deepEqual(respawns[2].stats, {});
+  assert.match(respawns[2].coachCue, /inferred from the closest recorded kill within the previous 60 seconds/);
+  assert.match(respawns[1].coachCue, /^Context unavailable/);
+  assert.ok(respawns.every((event) => /no outcome or empirical rate has been verified/.test(event.coachCue)));
+});
+
+test("player card names missing context explicitly and labels inferred players", () => {
+  const missing = card({ kind: "respawn", label: "Respawn · Context unavailable", player: null, playerContext: "unavailable", stats: {} });
+  assert.equal(findByClass(missing, "event-card-player-name").textContent, "Player data unavailable (context missing)");
+  assert.equal(findByClass(missing, "event-card-player-context"), null);
+  assert.doesNotMatch(missing.textContent, /Player unavailable/);
+
+  const withoutName = card({ kind: "combat", player: null, stats: { netWorth: 1200 } });
+  assert.equal(findByClass(withoutName, "event-card-player-name").textContent, "Player data unavailable (context missing)");
+
+  const inferred = card({ kind: "respawn", player: "Humanoid", playerContext: "inferred", stats: {} });
+  assert.equal(findByClass(inferred, "event-card-player-name").textContent, "Humanoid");
+  assert.equal(findByClass(inferred, "event-card-player-context").textContent, "Inferred from prior kill");
+
+  const observed = card({ kind: "respawn", player: "Humanoid", playerContext: "event", stats: { alive: true } });
+  assert.equal(findByClass(observed, "event-card-player-context"), null);
+  assert.equal(findByClass(observed, "event-card-alive").textContent, "ALIVE");
+  assert.equal(card({ kind: "result", stats: {} }).textContent.includes("context missing"), false);
+});

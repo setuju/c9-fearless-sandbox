@@ -11,6 +11,7 @@ import {
   listGridGames,
   mergeGridDelta,
   reconstructGridGame,
+  resolveRespawnPlayer,
 } from "../src/gridHistory.mjs";
 
 const validGameId = "11111111-1111-4111-8111-111111111111";
@@ -363,6 +364,95 @@ test("timeline coach cues are available for each supported event kind", async ()
       assert.equal(typeof event.coachCue, "string");
       assert.ok(event.coachCue.length > 0);
     }
+  });
+});
+
+test("respawn resolution prefers the event player, then the closest death within 60 seconds", () => {
+  const recentDeaths = new Map([["early", 100], ["late", 130], ["future", 200]]);
+  assert.deepEqual(resolveRespawnPlayer({ playerId: "late", timeSec: 150 }, recentDeaths), { playerId: "late", source: "event" });
+  assert.deepEqual([...recentDeaths.keys()], ["early", "future"]);
+
+  recentDeaths.set("late", 130);
+  assert.deepEqual(resolveRespawnPlayer({ timeSec: 150 }, recentDeaths), { playerId: "late", source: "inferred" });
+  assert.deepEqual(resolveRespawnPlayer({ timeSec: 160 }, recentDeaths), { playerId: "early", source: "inferred" });
+  assert.deepEqual([...recentDeaths.keys()], ["future"]);
+  assert.deepEqual(resolveRespawnPlayer({ timeSec: 190 }, recentDeaths), { playerId: null, source: "unavailable" });
+
+  const boundary = new Map([["edge", 100]]);
+  assert.deepEqual(resolveRespawnPlayer({ timeSec: 161 }, boundary), { playerId: null, source: "unavailable" });
+  assert.equal(boundary.has("edge"), true);
+  assert.deepEqual(resolveRespawnPlayer({ timeSec: null }, boundary), { playerId: null, source: "unavailable" });
+  assert.deepEqual(resolveRespawnPlayer({ timeSec: 160 }, boundary), { playerId: "edge", source: "inferred" });
+  assert.deepEqual(resolveRespawnPlayer({ timeSec: 160 }, new Map()), { playerId: null, source: "unavailable" });
+});
+
+test("respawn timeline events name the event player, an inferred victim, or report missing context", async () => {
+  const gameActor = { type: "game", state: { id: validGameId, sequenceNumber: 1 } };
+  const delta = { games: [{ id: validGameId, sequenceNumber: 1 }] };
+  const lateEnvelope = (sequenceNumber, occurredAt, event) => JSON.stringify({ seriesId, sequenceNumber, occurredAt, events: [event] });
+  const events = [
+    envelope(12, { type: "game-respawned-player", actor: gameActor, seriesStateDelta: delta }),
+    envelope(13, { type: "game-respawned-player", actor: gameActor, seriesStateDelta: delta }),
+    envelope(20, {
+      type: "player-killed-player",
+      actor: { type: "player", state: { id: "player-2", name: "Red Player", side: "red", game: { id: validGameId } } },
+      target: { type: "player", state: { id: "player-1", name: "Blue Player", side: "blue", game: { alive: false, currentHealth: 0 } } },
+      seriesStateDelta: delta,
+    }),
+    envelope(30, {
+      type: "game-respawned-player",
+      actor: gameActor,
+      target: { type: "player", state: { id: "player-1", name: "Blue Player", side: "blue", game: { alive: true, currentHealth: 900, position: { x: 500, y: 600 } } } },
+      seriesStateDelta: delta,
+    }),
+    envelope(31, { type: "game-respawned-player", actor: gameActor, seriesStateDelta: delta }),
+    envelope(40, {
+      type: "player-killed-player",
+      actor: { type: "player", state: { id: "player-1", name: "Blue Player", side: "blue", game: { id: validGameId } } },
+      target: { type: "player", state: { id: "player-2", name: "Red Player", side: "red" } },
+      seriesStateDelta: delta,
+    }),
+    lateEnvelope(101, "2025-03-01T00:01:41.000Z", { type: "game-respawned-player", actor: gameActor, seriesStateDelta: delta }),
+  ];
+  await withGridFixture(events, ({ timeline }) => {
+    const bySequence = (sequenceNumber) => timeline.find((event) => event.sequenceNumber === sequenceNumber);
+
+    const inferred = bySequence(12);
+    assert.equal(inferred.kind, "respawn");
+    assert.equal(inferred.player, "Red Player");
+    assert.equal(inferred.playerId, "player-2");
+    assert.equal(inferred.playerContext, "inferred");
+    assert.equal(inferred.label, "Red Player respawned · inferred");
+    assert.equal(inferred.side, "red");
+    assert.equal(inferred.character, "Ahri");
+    assert.equal(inferred.role, "MID");
+    assert.deepEqual(inferred.stats, {});
+    assert.match(inferred.coachCue, /inferred from the closest recorded kill within the previous 60 seconds/);
+
+    const consumed = bySequence(13);
+    assert.equal(consumed.player, null);
+    assert.equal(consumed.playerId, null);
+    assert.equal(consumed.playerContext, "unavailable");
+    assert.equal(consumed.label, "Respawn · Context unavailable");
+    assert.match(consumed.coachCue, /^Context unavailable/);
+
+    const explicit = bySequence(30);
+    assert.equal(explicit.player, "Blue Player");
+    assert.equal(explicit.playerId, "player-1");
+    assert.equal(explicit.playerContext, "event");
+    assert.equal(explicit.label, "Blue Player respawned");
+    assert.equal(explicit.side, "blue");
+    assert.equal(explicit.role, "TOP");
+    assert.equal(explicit.stats.alive, true);
+    assert.equal(explicit.stats.currentHealth, 900);
+    assert.deepEqual(explicit.position, { x: 500, y: 600 });
+    assert.doesNotMatch(explicit.coachCue, /inferred/);
+
+    assert.equal(bySequence(31).playerContext, "unavailable", "an explicit respawn clears the recorded death");
+    const outsideWindow = bySequence(101);
+    assert.equal(outsideWindow.timeSec, 101);
+    assert.equal(outsideWindow.playerContext, "unavailable", "a death 61 seconds earlier is outside the window");
+    assert.equal(outsideWindow.player, null);
   });
 });
 

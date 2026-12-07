@@ -9,6 +9,7 @@ import { draftCompositionWinRate, fullItemWinRate, gankSuccessRate, loadEmpirica
 
 const MAX_JSONL_LINE_CHARACTERS = 32 * 1024 * 1024;
 const GRID_EVENT_TYPES = /^(team-(picked|banned)-character|player-(completed-increaseLevel|purchased-item|sold-item|lost-item|acquired-item|!purchased-item|pickedUp-item|killed-player|multikilled-player|completed-slay.*|completed-destroy.*|used-ability)|game-respawned-player|team-won-game|series-ended-game)$/i;
+const RESPAWN_CONTEXT_WINDOW_SECONDS = 60;
 const metadataCache = new Map();
 const require = createRequire(import.meta.url);
 const profileFixture = require("./fixture-multi.json");
@@ -353,6 +354,7 @@ function eventCoachCue({ kind, type, label, player, character, target, item, sid
   if (kind === "item") return `${player ?? character ?? "Player"} purchased ${item?.name ?? target ?? "an item"} — track whether this accelerates a power spike.`;
   if (kind === "level") return `${player ?? character ?? "Player"} gained a level — respect the next ability breakpoint.`;
   if (kind === "ability") return `${player ?? character ?? "Player"} used ${target ?? "an ability"} — note cooldown spent for follow-up trades.`;
+  if (kind === "respawn") return `${player ?? character ?? "Player"} respawned — recheck team numbers before the next contested objective.`;
   if (kind === "result") return `${label} — the game state has changed; reassess priorities.`;
   return "Event observed — assess map state before the next decision.";
 }
@@ -400,6 +402,7 @@ function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
         : kind === "objective" || kind === "structure" ? `${playerName ?? characterName ?? "Team"} · ${baseType.replace(/^player-completed-/, "").replace(/-/g, " ")}`
           : kind === "level" ? `${playerName ?? characterName ?? "Player"} gained a level`
             : kind === "ability" ? `${playerName ?? characterName ?? "Player"} used ${targetName ?? event.action?.name ?? "an ability"}`
+            : kind === "respawn" ? `${playerName ?? characterName ?? "Player"} respawned`
             : baseType.replace(/-/g, " ");
   const coachCue = eventCoachCue({
     kind,
@@ -457,6 +460,72 @@ function normalizeTimelineEvent(envelope, event, eventIndex, selected, roster) {
       .map((assistant) => assistant?.state?.name ?? assistant?.name)
       .filter(Boolean))],
   };
+}
+
+function eventPlayerId(entity, roster) {
+  const id = String(entityState(entity).id ?? entity?.id ?? "");
+  if (!id) return null;
+  return entity?.type === "player" || roster.byPlayerId.has(id) ? id : null;
+}
+
+export function resolveRespawnPlayer({ playerId = null, timeSec = null } = {}, recentDeaths = new Map()) {
+  if (playerId !== null && playerId !== undefined && String(playerId)) {
+    recentDeaths.delete(String(playerId));
+    return { playerId: String(playerId), source: "event" };
+  }
+  let closest = null;
+  if (Number.isFinite(timeSec)) {
+    for (const [victimId, deathTime] of recentDeaths) {
+      const elapsed = timeSec - deathTime;
+      if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed > RESPAWN_CONTEXT_WINDOW_SECONDS) continue;
+      if (!closest || elapsed < closest.elapsed) closest = { victimId, elapsed };
+    }
+  }
+  if (!closest) return { playerId: null, source: "unavailable" };
+  recentDeaths.delete(closest.victimId);
+  return { playerId: closest.victimId, source: "inferred" };
+}
+
+function normalizeRespawnEvent(envelope, event, eventIndex, selected, roster, recentDeaths, playerStates) {
+  const observed = normalizeTimelineEvent(envelope, event, eventIndex, selected, roster);
+  const eventEntity = [event.target, event.actor].find((entity) => eventPlayerId(entity, roster));
+  const resolution = resolveRespawnPlayer({
+    playerId: eventEntity ? eventPlayerId(eventEntity, roster) : null,
+    timeSec: observed.timeSec,
+  }, recentDeaths);
+  let resolved = null;
+  if (resolution.playerId) {
+    const known = eventEntity ? entityState(eventEntity) : playerStates.get(resolution.playerId) ?? {};
+    const state = eventEntity ? { ...known, id: resolution.playerId } : { id: resolution.playerId };
+    if (!eventEntity) {
+      for (const key of ["name", "side", "teamId", "character", "characterName"]) {
+        if (known[key] !== undefined && known[key] !== null) state[key] = known[key];
+      }
+    }
+    resolved = normalizeTimelineEvent(envelope, { ...event, actor: { type: "player", state }, target: null }, eventIndex, selected, roster);
+  }
+  if (!resolved || (!resolved.player && !resolved.character)) {
+    return {
+      ...observed,
+      label: "Respawn · Context unavailable",
+      player: null,
+      playerId: null,
+      character: null,
+      championKey: null,
+      playerContext: "unavailable",
+      coachCue: `Context unavailable — this respawn event did not identify a player and no recorded kill within the previous ${RESPAWN_CONTEXT_WINDOW_SECONDS} seconds matched it.`,
+    };
+  }
+  if (resolution.source === "inferred") {
+    return {
+      ...resolved,
+      timeSec: observed.timeSec,
+      label: `${resolved.label} · inferred`,
+      playerContext: "inferred",
+      coachCue: `${resolved.coachCue} Player inferred from the closest recorded kill within the previous ${RESPAWN_CONTEXT_WINDOW_SECONDS} seconds; the respawn event itself did not identify a player.`,
+    };
+  }
+  return { ...resolved, timeSec: observed.timeSec, playerContext: "event" };
 }
 
 function picksFromRoster(roster) {
@@ -813,6 +882,7 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   let selectedGameState = null;
   let selectedGameSnapshotAvailable = false;
   const playerStates = new Map();
+  const recentDeaths = new Map();
   const isSelectedGame = (game) => String(game?.id ?? "") === selected.gameId
     || Number(game?.sequenceNumber) === selected.gameNumber;
   let lineNumber = 0;
@@ -856,7 +926,16 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
           target: mergeEventEntity(playerStates, event.target),
         };
         if (!eventIsRelevant(event.type)) continue;
-        timeline.push(normalizeTimelineEvent(envelope, mergedEvent, eventIndex, selected, roster));
+        if (/^game-respawned-player$/i.test(String(event.type))) {
+          timeline.push(normalizeRespawnEvent(envelope, mergedEvent, eventIndex, selected, roster, recentDeaths, playerStates));
+          continue;
+        }
+        const timelineEvent = normalizeTimelineEvent(envelope, mergedEvent, eventIndex, selected, roster);
+        if (/^player-killed-player$/i.test(timelineEvent.type)) {
+          const victimId = eventPlayerId(mergedEvent.target, roster);
+          if (victimId && timelineEvent.timeSec !== null) recentDeaths.set(victimId, timelineEvent.timeSec);
+        }
+        timeline.push(timelineEvent);
       }
     }
     const exit = await childExit;

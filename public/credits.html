@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="Data sources, assets, tools, and libraries behind C9 Coach Lab.">
+    <title>Credits · C9 Coach Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell legal-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">C9 COACH LAB<span>LEGAL · PROJECT INFORMATION</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot" aria-hidden="true"></span> HACKATHON PROJECT</span>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/teams" class="nav-link">Teams</a>
+        <a href="/replay" class="nav-link">Replay</a>
+        <a href="/scenario" class="nav-link">Scenario</a>
+        <a href="/story" class="nav-link">Story</a>
+      </nav>
+
+      <main class="legal-main">
+        <p class="eyebrow">Credits · who and what made this possible</p>
+        <h1>Credits</h1>
+        <p class="legal-lede">C9 Coach Lab was built for the Cloud9 × JetBrains Sky's The Limit Hackathon 2026. These are the data sources, assets, and tools it relies on.</p>
+        <section class="legal-section">
+          <h2>Hackathon and data</h2>
+          <ul>
+            <li><strong>Cloud9 and JetBrains</strong> run the Sky's The Limit Hackathon 2026. Cloud9 licensed the starter dataset to participants.</li>
+            <li><strong>GRID</strong> is the source of the series event files that the replay, team profiles, and empirical counts are derived from.</li>
+          </ul>
+        </section>
+        <section class="legal-section">
+          <h2>Game assets</h2>
+          <ul>
+            <li><strong>Riot Games Data Dragon</strong> provides champion and item names, icons, and splash art, loaded from the public Riot CDN at runtime.</li>
+          </ul>
+        </section>
+        <section class="legal-section">
+          <h2>Software</h2>
+          <ul>
+            <li><strong>JetBrains Junie</strong> was the coding agent used during implementation; the <a href="/story">workflow story</a> describes how.</li>
+            <li><strong>Node.js</strong> runs the server and the test suite. The server runtime has no third-party dependencies.</li>
+            <li><strong>fzstd</strong> by Arjun Barrett (MIT License) decodes Zstandard files in the browser.</li>
+            <li><strong>Vercel</strong> hosts the deployed app.</li>
+          </ul>
+        </section>
+        <section class="legal-section">
+          <h2>Typefaces</h2>
+          <p>DM Sans, DM Mono, Space Grotesk, Inter, JetBrains Mono, and Cinzel, served by Google Fonts.</p>
+        </section>
+        <section class="legal-section">
+          <h2>Licenses</h2>
+          <p>License terms and required attribution notices are on the <a href="/license">License</a> page.</p>
+        </section>
+        <p class="legal-updated">Last updated: December 8, 2026</p>
+      </main>
+
+      <footer class="site-footer">
+        <span>C9 COACH LAB · CLOUD9 × JETBRAINS HACKATHON 2026</span>
+        <span>NOT ENDORSED BY RIOT GAMES</span>
+        <nav class="legal-links" aria-label="Legal and information">
+          <a href="/how-to-use">How to use</a>
+          <a href="/license">License</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/credits" aria-current="page">Credits</a>
+          <a href="/contact">Contact</a>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>

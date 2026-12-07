@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="How to use the C9 Coach Lab simulator, team profiles, GRID replay, and scenario pages.">
+    <title>How to Use · C9 Coach Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell legal-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">C9 COACH LAB<span>LEGAL · PROJECT INFORMATION</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot" aria-hidden="true"></span> HACKATHON PROJECT</span>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/teams" class="nav-link">Teams</a>
+        <a href="/replay" class="nav-link">Replay</a>
+        <a href="/scenario" class="nav-link">Scenario</a>
+        <a href="/story" class="nav-link">Story</a>
+      </nav>
+
+      <main class="legal-main">
+        <p class="eyebrow">Guide · five pages, one loop</p>
+        <h1>How to use C9 Coach Lab</h1>
+        <p class="legal-lede">Practice a draft, check what teams have actually done, replay a match event by event, then test yourself against a recorded draft.</p>
+        <section class="legal-section">
+          <h2>1. Practice a draft in the Simulator</h2>
+          <ol>
+            <li>Open <a href="/simulator">Simulator</a> and choose Blue or Red side.</li>
+            <li>Pick a mode: <strong>GameMaster</strong> resolves the opposing side for you; <strong>Manual Draftpick</strong> lets you enter every action for both sides.</li>
+            <li>Work through the 20-action tournament sequence (10 bans, 10 picks). Each champion can be used once, and each side fills one pick per role.</li>
+            <li>Read the live projection and the post-draft analysis. Every number carries a source label.</li>
+          </ol>
+        </section>
+        <section class="legal-section">
+          <h2>2. Read team tendencies on Teams</h2>
+          <p><a href="/teams">Teams</a> shows observed draft profiles and role-level pick and ban patterns for the teams in the bundled sample. The sample is small, so the counts are descriptive and are not probabilities.</p>
+        </section>
+        <section class="legal-section">
+          <h2>3. Replay a match on Replay</h2>
+          <p><a href="/replay">Replay</a> can load a game in three ways:</p>
+          <ul>
+            <li><strong>Upload a GRID series file</strong> (<code>.jsonl.zst</code> or <code>.jsonl</code>, up to 256 MiB). It is decoded in your browser; see <a href="/privacy">Privacy</a>.</li>
+            <li><strong>Load Sample Replay</strong> for a synthetic, clearly labeled example.</li>
+            <li><strong>Choose a local GRID game</strong>. This option only appears when you run the app yourself with a GRID dataset configured through <code>STL_DATA_DIR</code>.</li>
+          </ul>
+          <p>Use Play, Pause, Step Back, Step Forward, and the speed control to move through the timeline. Select an item or champion on an event card for details. The Match Summary shows the Early-Game Gold Delta and the Objective Trade Matrix.</p>
+          <p>Uploaded files are shown as unverified: no winner, win or loss attribution, or measured rate is inferred from an upload.</p>
+        </section>
+        <section class="legal-section">
+          <h2>4. Test yourself on Scenario</h2>
+          <p><a href="/scenario">Scenario</a> lets you choose a recorded pro draft and forecast its hidden picks and bans. Your score reflects agreement with the recorded draft actions, not the match outcome.</p>
+        </section>
+        <section class="legal-section">
+          <h2>How to read the labels</h2>
+          <ul>
+            <li><strong>Empirical</strong> means the value was counted from recorded games in the available sample.</li>
+            <li><strong>Heuristic</strong> means the value comes from hand-written rules. It is a coaching prompt, not a measured rate.</li>
+            <li>Replay review cues are rule-based readings of observed events. They are leads for review, not proof of what caused a result.</li>
+          </ul>
+        </section>
+        <section class="legal-section">
+          <h2>Run it locally</h2>
+          <p>With Node.js 24 installed, run <code>npm install</code> and then <code>npm run dev</code> in the project folder, and open <code>http://127.0.0.1:4173</code>. Reconstructing local GRID games also needs the <code>zstd</code> command-line tool and a GRID dataset you are licensed to use.</p>
+        </section>
+        <p class="legal-updated">Last updated: December 8, 2026</p>
+      </main>
+
+      <footer class="site-footer">
+        <span>C9 COACH LAB · CLOUD9 × JETBRAINS HACKATHON 2026</span>
+        <span>NOT ENDORSED BY RIOT GAMES</span>
+        <nav class="legal-links" aria-label="Legal and information">
+          <a href="/how-to-use" aria-current="page">How to use</a>
+          <a href="/license">License</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/credits">Credits</a>
+          <a href="/contact">Contact</a>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>

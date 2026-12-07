@@ -1,5 +1,6 @@
 const GRID_EVENT_TYPES = /^(team-(picked|banned)-character|player-(completed-increaseLevel|purchased-item|sold-item|lost-item|acquired-item|!purchased-item|pickedUp-item|killed-player|multikilled-player|completed-slay.*|completed-destroy.*|used-ability)|game-respawned-player|team-won-game|series-ended-game)$/i;
 const MAX_FILE_BYTES = 256 * 1024 * 1024;
+const RESPAWN_CONTEXT_WINDOW_SECONDS = 60;
 
 function addReference(references, type, value) {
   if (value !== undefined && value !== null && String(value)) references.add(`${type}:${value}`);
@@ -158,6 +159,77 @@ function normalizeEvent(envelope, event, eventIndex) {
   };
 }
 
+function playerEntityId(entity) {
+  if (entity?.type !== "player") return null;
+  return String(entityState(entity).id ?? entity.id ?? "") || null;
+}
+
+function envelopeSeconds(envelope) {
+  const parsedAt = Date.parse(String(envelope.occurredAt ?? ""));
+  return Number.isFinite(parsedAt) ? parsedAt / 1000 : null;
+}
+
+function recordDeath(recentDeaths, envelope, event) {
+  const victimId = playerEntityId(event.target);
+  const time = envelopeSeconds(envelope);
+  if (!victimId || time === null) return;
+  const victim = entityState(event.target);
+  const state = { id: victimId };
+  for (const key of ["name", "side", "character", "characterName"]) {
+    if (victim[key] !== undefined && victim[key] !== null) state[key] = victim[key];
+  }
+  recentDeaths.set(victimId, { time, state });
+}
+
+function normalizeRespawnEvent(envelope, event, eventIndex, recentDeaths) {
+  const observed = normalizeEvent(envelope, event, eventIndex);
+  const eventEntity = [event.target, event.actor].find(playerEntityId);
+  let state = null;
+  let inferred = false;
+  if (eventEntity) {
+    const playerId = playerEntityId(eventEntity);
+    recentDeaths.delete(playerId);
+    state = { ...entityState(eventEntity), id: playerId };
+  } else {
+    const time = envelopeSeconds(envelope);
+    let closest = null;
+    if (time !== null) {
+      for (const [victimId, death] of recentDeaths) {
+        const elapsed = time - death.time;
+        if (elapsed < 0 || elapsed > RESPAWN_CONTEXT_WINDOW_SECONDS) continue;
+        if (!closest || elapsed < closest.elapsed) closest = { victimId, elapsed, state: death.state };
+      }
+    }
+    if (closest) {
+      recentDeaths.delete(closest.victimId);
+      state = closest.state;
+      inferred = true;
+    }
+  }
+  const resolved = state
+    ? normalizeEvent(envelope, { ...event, actor: { type: "player", state }, target: null }, eventIndex)
+    : null;
+  if (!resolved || (!resolved.player && !resolved.character)) {
+    return {
+      ...observed,
+      label: "Respawn · Context unavailable",
+      player: null,
+      character: null,
+      championKey: null,
+      playerContext: "unavailable",
+      coachCue: `Context unavailable — this respawn event did not identify a player and no recorded kill within the previous ${RESPAWN_CONTEXT_WINDOW_SECONDS} seconds matched it. ${observed.coachCue}`,
+    };
+  }
+  return {
+    ...resolved,
+    label: `${resolved.player ?? resolved.character} respawned${inferred ? " · inferred" : ""}`,
+    playerContext: inferred ? "inferred" : "event",
+    coachCue: inferred
+      ? `${resolved.coachCue} Player inferred from the closest recorded kill within the previous ${RESPAWN_CONTEXT_WINDOW_SECONDS} seconds; the respawn event itself did not identify a player.`
+      : resolved.coachCue,
+  };
+}
+
 export function parseGridJsonl(text) {
   if (typeof text !== "string" || !text.trim()) throw new Error("The selected file is empty or contains no GRID events.");
   const envelopes = [];
@@ -185,6 +257,7 @@ export function parseGridJsonl(text) {
 export function buildGridReplayGames(envelopes) {
   const games = seriesGameStates(envelopes);
   const timelineByGame = new Map(games.map((game) => [game.gameId, []]));
+  const recentDeathsByGame = new Map();
   let eventIndex = 0;
   for (const envelope of envelopes) {
     for (const event of envelope.events ?? []) {
@@ -229,7 +302,14 @@ export function buildGridReplayGames(envelopes) {
         }
       }
       const timeline = timelineByGame.get(selected.gameId);
-      timeline.push(normalizeEvent(envelope, event, eventIndex));
+      if (!recentDeathsByGame.has(selected.gameId)) recentDeathsByGame.set(selected.gameId, new Map());
+      const recentDeaths = recentDeathsByGame.get(selected.gameId);
+      if (/^game-respawned-player$/i.test(String(event.type))) {
+        timeline.push(normalizeRespawnEvent(envelope, event, eventIndex, recentDeaths));
+      } else {
+        if (/^player-killed-player$/i.test(String(event.type))) recordDeath(recentDeaths, envelope, event);
+        timeline.push(normalizeEvent(envelope, event, eventIndex));
+      }
       eventIndex += 1;
       selected.seriesId ??= envelope.seriesId ?? null;
       selected.startedAt ??= envelope.startedAt ?? null;
