@@ -162,7 +162,8 @@ test("HTTP routes serve the hub and working draft pages while the API keeps oppo
     ["/simulator", /id="play-blue"/],
     ["/simulator.html", /id="play-blue"/],
     ["/teams", /id="teams-title">Team Intelligence/],
-    ["/history", /id="grid-replay-title">Historical game reconstruction/],
+    ["/history", /id="setup-view"/],
+    ["/replay", /id="grid-replay-title">Historical game reconstruction/],
   ];
   for (const [path, expectedContent] of pageExpectations) {
     const response = await fetch(`${baseUrl}${path}`);

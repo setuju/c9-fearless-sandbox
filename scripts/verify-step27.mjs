@@ -11,7 +11,7 @@ const snapshotPath = join(artifactDirectory, "step27-dom-snapshot.json");
 const reportPath = join(artifactDirectory, "step27-report.json");
 const failureLogPath = join(artifactDirectory, "step27-failure.log");
 const origin = new URL(process.env.STEP27_APP_URL ?? "http://127.0.0.1:4173").origin;
-const historyUrl = `${origin}/history?visual=step27-verification`;
+const historyUrl = `${origin}/replay?visual=step27-verification`;
 const chromeBinary = process.env.CHROME_BIN || "google-chrome";
 const protocolTimeoutMs = Number(process.env.STEP27_PROTOCOL_TIMEOUT_MS ?? 30_000);
 const sleep = (milliseconds) => new Promise((resolvePromise) => setTimeout(resolvePromise, milliseconds));
@@ -37,7 +37,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 5_000) {
 
 async function ensureApp() {
   try {
-    const response = await fetchWithTimeout(`${origin}/history`);
+    const response = await fetchWithTimeout(`${origin}/replay`);
     const html = await response.text();
     if (response.ok && html.includes("grid-game-select")) return null;
   } catch {
@@ -59,10 +59,10 @@ async function ensureApp() {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
-      throw new Step27Error("APP_START_FAILED", "The local app exited before becoming ready.", `${origin}/history`, output.join(""));
+      throw new Step27Error("APP_START_FAILED", "The local app exited before becoming ready.", `${origin}/replay`, output.join(""));
     }
     try {
-      const response = await fetchWithTimeout(`${origin}/history`);
+      const response = await fetchWithTimeout(`${origin}/replay`);
       const html = await response.text();
       if (response.ok && html.includes("grid-game-select")) return child;
     } catch {
@@ -70,7 +70,7 @@ async function ensureApp() {
     }
     await sleep(250);
   }
-  throw new Step27Error("APP_START_TIMEOUT", "The local app did not become ready within 15 seconds.", `${origin}/history`, output.join(""));
+  throw new Step27Error("APP_START_TIMEOUT", "The local app did not become ready within 15 seconds.", `${origin}/replay`, output.join(""));
 }
 
 async function stopChild(child) {

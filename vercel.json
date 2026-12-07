@@ -4,6 +4,7 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/[...route]" },
     { "source": "/teams", "destination": "/teams.html" },
+    { "source": "/replay", "destination": "/replay.html" },
     { "source": "/history", "destination": "/history.html" },
     { "source": "/simulator", "destination": "/simulator.html" },
     { "source": "/", "destination": "/index.html" }

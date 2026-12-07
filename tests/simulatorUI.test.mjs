@@ -3,13 +3,15 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("landing hub, simulator, and GRID history have working navigation and accessible simulator controls", async () => {
-  const [hub, simulator, history, simulatorClient, historyClient, server, vercel] = await Promise.all([
+test("landing hub, simulator, scenario, and replay have working navigation and accessible controls", async () => {
+  const [hub, simulator, history, replay, simulatorClient, historyClient, replayClient, server, vercel] = await Promise.all([
     readFile(new URL("../public/index.html", import.meta.url), "utf8"),
     readFile(new URL("../public/simulator.html", import.meta.url), "utf8"),
     readFile(new URL("../public/history.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
     readFile(new URL("../public/simulator.js", import.meta.url), "utf8"),
     readFile(new URL("../public/history.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/replay.js", import.meta.url), "utf8"),
     readFile(new URL("../src/server.mjs", import.meta.url), "utf8"),
     readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   ]);
@@ -21,15 +23,15 @@ test("landing hub, simulator, and GRID history have working navigation and acces
   assert.match(hub, /href="\/simulator" class="nav-link">Simulator/);
   assert.match(hub, /href="\/simulator" aria-label="Simulator:/);
   assert.match(hub, /href="\/teams" aria-label="Team Intelligence:/);
-  assert.match(hub, /href="\/history#grid-replay-title" aria-label="GRID Replay:/);
+  assert.match(hub, /href="\/replay" aria-label="GRID Replay:/);
   assert.match(hub, /href="\/history#setup-view" aria-label="Scenario Setup:/);
   assert.match(simulator, /href="\/" class="nav-link">Home/);
   assert.match(simulator, /href="\/simulator" class="nav-link" aria-current="page">Simulator/);
   assert.match(simulator, /href="\/teams" class="nav-link">Teams/);
   assert.match(history, /href="\/" class="nav-link">Home/);
-  assert.match(history, /href="\/history#grid-replay-title" class="nav-link" aria-current="page">Replay/);
+  assert.match(history, /href="\/replay" class="nav-link">Replay/);
   assert.match(history, /href="\/teams" class="nav-link">Teams/);
-  assert.match(history, /href="\/history#setup-view" class="nav-link">Scenario/);
+  assert.match(history, /href="\/history#setup-view" class="nav-link" aria-current="page">Scenario/);
   assert.match(simulator, /id="play-blue"/);
   assert.match(simulator, /id="play-red"/);
   assert.match(simulator, /id="intent-escort"/);
@@ -60,23 +62,25 @@ test("landing hub, simulator, and GRID history have working navigation and acces
   assert.match(simulator, /role="grid" aria-label="Available champions"/);
   assert.match(simulator, /role="dialog" aria-modal="true" aria-labelledby="item-detail-title"/);
   assert.match(history, /src="\/history\.js"/);
-  assert.match(history, /id="what-if-content"/);
-  assert.match(history, /id="escort-content"/);
   assert.match(history, /href="\/" class="nav-link">Home/);
-  assert.match(history, /id="grid-replay-title">Historical game reconstruction/);
-  assert.match(history, /id="grid-include-invalid"/);
-  assert.match(history, /id="grid-event-timeline"/);
-  assert.match(history, /id="mistake-analysis"[^>]*hidden/);
-  assert.match(historyClient, /function renderMistakeAnalysis\(data\)/);
-  assert.match(historyClient, /function renderWinCauses\(data\)/);
-  assert.match(historyClient, /function renderWhatIf\(results\)/);
-  assert.match(historyClient, /renderWhatIf\(data\.whatIf \?\? \[\]\)/);
-  assert.match(historyClient, /renderMistakeAnalysis\(lastGridAnalysis\)/);
-  assert.match(historyClient, /window\.C9HistoryAnalysis/);
+  assert.match(history, /id="setup-view"/);
+  assert.doesNotMatch(history, /grid-file-upload|load-sample-btn|grid-event-timeline|grid-game-select/);
+  assert.doesNotMatch(historyClient, /\/api\/grid\//);
+  assert.match(replay, /href="\/replay" class="nav-link" aria-current="page">Replay/);
+  assert.match(replay, /src="\/replay\.js"/);
+  assert.match(replay, /id="grid-file-upload"/);
+  assert.match(replay, /id="load-sample-btn"/);
+  assert.match(replay, /id="grid-event-timeline"/);
+  assert.match(replay, /id="mistake-analysis"[^>]*hidden/);
+  assert.match(replayClient, /function renderMistakeAnalysis\(data\)/);
+  assert.match(replayClient, /function renderWinCauses\(data\)/);
+  assert.match(replayClient, /function renderWhatIf\(results\)/);
+  assert.match(replayClient, /renderWhatIf\(data\.whatIf \?\? \[\]\)/);
+  assert.match(replayClient, /window\.C9HistoryAnalysis/);
   assert.match(historyClient, /\/api\/forecast/);
-  assert.match(historyClient, /\/api\/grid\/status/);
-  assert.match(historyClient, /\/api\/grid\/games\//);
-  assert.match(historyClient, /gridGames\.map\(\(game\) => \{[\s\S]*return option;/);
+  assert.match(replayClient, /\/api\/grid\/status/);
+  assert.match(replayClient, /\/api\/grid\/games\//);
+  assert.match(replayClient, /gridGames\.map\(\(game\) => \{[\s\S]*return option;/);
   assert.match(simulatorClient, /\/api\/simulator\/sessions/);
   assert.match(simulatorClient, /\/api\/simulator\/score/);
   assert.match(simulatorClient, /ArrowUp/);
@@ -86,10 +90,13 @@ test("landing hub, simulator, and GRID history have working navigation and acces
   assert.match(server, /\["\/simulator", \["simulator\.html"/);
   assert.match(server, /\["\/simulator\.html", \["simulator\.html"/);
   assert.match(server, /\["\/history", \["history\.html"/);
+  assert.match(server, /\["\/replay", \["replay\.html"/);
+  assert.match(server, /\["\/replay\.js", \["replay\.js"/);
   assert.match(server, /\["\/teams", \["teams\.html"/);
   assert.match(vercel, /"source": "\/", "destination": "\/index\.html"/);
   assert.match(vercel, /"source": "\/simulator", "destination": "\/simulator\.html"/);
   assert.match(vercel, /"destination": "\/history\.html"/);
+  assert.match(vercel, /"source": "\/replay", "destination": "\/replay\.html"/);
   assert.match(vercel, /"source": "\/teams", "destination": "\/teams\.html"/);
 });
 

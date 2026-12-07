@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101114">
-    <title>Coach Stress-Test Sandbox</title>
+    <meta name="description" content="Review the historical profile and practice forecasting draft actions from a recorded pro match.">
+    <title>Historical Scenario · C9 Coach Lab</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/history.js"></script>
@@ -23,8 +24,8 @@
         <a href="/" class="nav-link">Home</a>
         <a href="/simulator" class="nav-link">Simulator</a>
         <a href="/teams" class="nav-link">Teams</a>
-        <a href="/history#grid-replay-title" class="nav-link" aria-current="page">Replay</a>
-        <a href="/history#setup-view" class="nav-link">Scenario</a>
+        <a href="/replay" class="nav-link">Replay</a>
+        <a href="/history#setup-view" class="nav-link" aria-current="page">Scenario</a>
       </nav>
 
       <main>
@@ -74,60 +75,6 @@
           </div>
         </section>
 
-        <section id="grid-replay" class="grid-replay-panel panel" aria-labelledby="grid-replay-title">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">Local GRID dataset · streamed replay</p>
-              <h2 id="grid-replay-title">Historical game reconstruction</h2>
-            </div>
-            <span id="grid-replay-valid-count" class="game-count">Checking local data…</span>
-          </div>
-          <p id="grid-replay-note" class="microcopy">GRID history uses your local <code>STL_DATA_DIR</code>; raw feeds are never bundled or uploaded.</p>
-          <p id="grid-replay-status" class="profile-state" role="status">Checking local GRID configuration…</p>
-          <p id="grid-replay-error" class="error-message" role="alert" hidden></p>
-          <div class="grid-replay-controls">
-            <label class="field">
-              <span>Local finished LoL game</span>
-              <select id="grid-game-select" disabled></select>
-            </label>
-            <label class="grid-invalid-toggle"><input id="grid-include-invalid" type="checkbox"> Include invalid or unfinished sessions (unverified)</label>
-            <button id="grid-load-game" class="button button-primary" type="button" disabled>Reconstruct game</button>
-          </div>
-          <div class="grid-upload-section">
-            <p class="grid-upload-intro">Upload a GRID series file (.jsonl.zst) to reconstruct. The file stays in your browser and is not uploaded.</p>
-            <div class="grid-upload-controls">
-              <label class="field">
-                <span>GRID series file (.jsonl.zst or .jsonl)</span>
-                <input id="grid-file-upload" type="file" accept=".zst,.jsonl">
-              </label>
-              <button id="load-sample-btn" class="button button-quiet" type="button">Load Sample Replay</button>
-            </div>
-            <p class="grid-upload-divider" aria-hidden="true">— OR —</p>
-            <label id="grid-upload-game-label" class="field grid-upload-game-label" hidden>
-              <span>Game in uploaded series</span>
-              <select id="grid-upload-game-select"></select>
-            </label>
-            <p id="grid-upload-status" class="profile-state" role="status">Choose a local GRID file or load the sample replay.</p>
-            <p id="grid-upload-error" class="error-message" role="alert" hidden></p>
-          </div>
-          <p id="grid-game-validity" class="microcopy"></p>
-          <div id="grid-replay-result" class="grid-replay-result" hidden>
-            <div class="grid-result-heading">
-              <div><h3 id="grid-result-title">Selected game</h3><p id="grid-result-meta" class="microcopy"></p></div>
-              <span id="grid-result-outcome" class="profile-state"></span>
-            </div>
-            <p id="grid-result-limits" class="grid-data-boundary"></p>
-            <section aria-labelledby="grid-team-review-title">
-              <h3 id="grid-team-review-title">Win/loss review &amp; remediation</h3>
-              <div id="grid-team-reviews" class="grid-team-reviews"></div>
-            </section>
-            <section aria-labelledby="grid-timeline-title">
-              <div class="section-heading compact-heading"><h3 id="grid-timeline-title">Chronological event timeline</h3><span id="grid-stream-stats" class="progress-label"></span></div>
-              <div id="grid-event-timeline" class="grid-event-timeline"></div>
-              <p id="grid-timeline-empty" class="empty-board" hidden>No relevant timeline events were associated with this game ID.</p>
-            </section>
-          </div>
-        </section>
 
         <section id="setup-view" class="setup-card panel">
           <div class="section-heading">
@@ -319,17 +266,6 @@
             <p id="debrief-empty" class="debrief-empty" hidden>No forecasts were recorded in this run.</p>
             <p class="debrief-disclaimer">This is a training proxy, not match-outcome correctness.</p>
           </section>
-        </section>
-        <section id="mistake-analysis" class="panel mistake-analysis" aria-labelledby="mistake-title" hidden>
-          <header class="panel-header">
-            <p class="eyebrow">Mistake reconstruction · Empirical event evidence</p>
-            <h2 id="mistake-title">What went wrong and what to fix</h2>
-          </header>
-          <p class="microcopy">Mistakes and causes are rule-based readings of observed events, not causal proof. Outcome attribution is eligible only for finished, session_valid games.</p>
-          <div id="mistake-content"></div>
-          <div id="what-if-content" class="history-what-if"></div>
-          <div id="escort-content" class="history-escort"></div>
-          <div id="win-cause-content"></div>
         </section>
       </main>
 

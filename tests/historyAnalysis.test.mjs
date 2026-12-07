@@ -206,8 +206,8 @@ test("analyzeGame returns what-if alternatives for applicable same-role nearby s
   assert.equal(result.whatIf[0].alternatives[0].champion, "Nautilus");
 });
 
-test("history UI exports renderEscort and invokes it from renderMistakeAnalysis", async () => {
-  const source = await readFile(new URL("../public/history.js", import.meta.url), "utf8");
+test("replay UI renders escort observations from event analysis", async () => {
+  const source = await readFile(new URL("../public/replay.js", import.meta.url), "utf8");
   assert.match(source, /function renderEscort\(data\)/);
   assert.match(source, /renderEscort\(data\.gameplayEscort \?\? null\)/);
   assert.match(source, /window\.C9HistoryAnalysis = Object\.freeze\(\{[^}]*renderEscort/s);

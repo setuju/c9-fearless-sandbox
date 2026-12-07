@@ -211,10 +211,10 @@ test("large inventories render every entry and no raw telemetry field labels", (
   assert.doesNotMatch(result.textContent, /inventory:|respawnClock|money:|loadoutValue:|netWorth:/);
 });
 
-test("history timeline is a card container with no raw JSON renderer or tiny type", async () => {
+test("replay timeline is a card container with no raw JSON renderer or tiny type", async () => {
   const [html, script, styles, server, vercelText] = await Promise.all([
-    readFile(new URL("../public/history.html", import.meta.url), "utf8"),
-    readFile(new URL("../public/history.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/replay.js", import.meta.url), "utf8"),
     readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
     readFile(new URL("../src/server.mjs", import.meta.url), "utf8"),
     readFile(new URL("../vercel.json", import.meta.url), "utf8"),
@@ -222,10 +222,10 @@ test("history timeline is a card container with no raw JSON renderer or tiny typ
   const vercel = JSON.parse(vercelText);
   assert.match(html, /<div id="grid-event-timeline" class="grid-event-timeline"><\/div>/);
   assert.match(html, /fonts\.googleapis\.com\/css2\?family=Cinzel/);
-  const replayRenderer = script.match(/function renderGridReplay\(payload\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  const replayRenderer = script.match(/async function renderGridReplay\(payload\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.ok(replayRenderer);
   assert.doesNotMatch(replayRenderer, /JSON\.stringify/);
-  assert.match(replayRenderer, /replaceChildren\(\.\.\.timeline\.map\(renderEventCard\)\)/);
+  assert.match(replayRenderer, /replaceChildren\(\.\.\.timeline\.map\(\(event\) => renderEventCard\(event/);
   assert.match(styles, /--accent:\s*#00AEEF/i);
   assert.doesNotMatch(styles, /#c4f45b/i);
   assert.match(styles, /\.grid-event-timeline\s*\{[^}]*grid-auto-rows:\s*max-content/s);
@@ -247,16 +247,23 @@ test("history timeline is a card container with no raw JSON renderer or tiny typ
       assert.ok(size >= 13 || (size === 12 && line.includes(".event-card-item-name")), `event-card data font must be >=13px except 12px item labels: ${line}`);
     }
   }
+  assert.match(server, /\["\/replay\.js", \["replay\.js"/);
   assert.match(server, /\["\/history-timeline\.mjs", \["history-timeline\.mjs"/);
 });
 
-test("history upload and sample controls remain available beside local replay", async () => {
-  const html = await readFile(new URL("../public/history.html", import.meta.url), "utf8");
+test("replay upload and sample controls are separate from the scenario page", async () => {
+  const [html, scenario] = await Promise.all([
+    readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/history.html", import.meta.url), "utf8"),
+  ]);
   assert.match(html, /id="grid-file-upload"[^>]*type="file"[^>]*accept="\.zst,\.jsonl"/);
   assert.match(html, /id="load-sample-btn"[^>]*>Load Sample Replay<\/button>/);
   assert.match(html, /— OR —/);
   assert.match(html, /Upload a GRID series file \(\.jsonl\.zst\) to reconstruct\./);
   assert.match(html, /id="grid-game-select"/);
+  assert.match(html, /id="grid-event-timeline"/);
+  assert.doesNotMatch(scenario, /grid-file-upload|load-sample-btn|grid-event-timeline|grid-game-select/);
+  assert.match(scenario, /id="setup-view"/);
 });
 
 test("uploaded GRID events are grouped by game references without mixing games", () => {
