@@ -86,6 +86,22 @@ function rankedEntries(counters, eligibleGames) {
   ]));
 }
 
+function allPickEntries(counters, eligibleGames) {
+  return Object.fromEntries(TEAM_ROLE_ORDER.map((role) => {
+    const ranked = [...counters[role].entries()]
+      .sort(([leftName, leftCount], [rightName, rightCount]) => rightCount - leftCount || leftName.localeCompare(rightName));
+    const highestCount = ranked[0]?.[1] ?? 0;
+    return [role, ranked.map(([champion, count]) => ({
+      champion,
+      count,
+      ratePerGame: eligibleGames ? Number((count / eligibleGames).toFixed(4)) : 0,
+      comfortScore: eligibleGames >= 2 && highestCount
+        ? Math.round((count / highestCount) * 100)
+        : null,
+    }))];
+  }));
+}
+
 function tempoAverage(values) {
   return {
     averageSeconds: values.length
@@ -153,13 +169,15 @@ export function buildTeamIndex(games, championRoleData) {
   }
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     source: {
       label: "Empirical GRID aggregate",
       description: "Finished, session-valid games with available GRID event feeds; no raw events or player rows are included.",
     },
     roleTagBasis: "Heuristic curated champion-role map; flexible champions are counted under each mapped role, not an observed lane assignment.",
     rateBasis: "Observed champion actions per eligible team game; these are not win rates or predictions.",
+    comfortScoreBasis: "Heuristic relative pick-frequency score: champion picks divided by the most-picked champion in the same curated role, scaled to 100; only computed with at least two eligible games.",
+    minimumEligibleGamesForComfortScore: 2,
     minimumSeriesForInterpretation: 5,
     teams: TEAM_PROFILES.map(({ name }) => {
       const aggregate = accumulators.get(name);
@@ -168,6 +186,7 @@ export function buildTeamIndex(games, championRoleData) {
         name,
         totalSeriesPlayed: aggregate.series.size,
         eligibleGames,
+        picksByRole: allPickEntries(aggregate.pickCounters, eligibleGames),
         topPicksByRole: rankedEntries(aggregate.pickCounters, eligibleGames),
         topBansByRole: rankedEntries(aggregate.banCounters, eligibleGames),
         tempoFingerprint: {

@@ -39,6 +39,26 @@
 
         <p id="teams-status" class="profile-state" role="status">Loading aggregate team profiles…</p>
         <p id="teams-error" class="error-message" role="alert" hidden></p>
+        <section class="series-vulnerability panel" aria-labelledby="series-vulnerability-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">STRATEGIC SCOUTING · HEURISTIC</p>
+              <h2 id="series-vulnerability-title">Series Vulnerability</h2>
+            </div>
+            <label class="series-opponent-control" for="series-opponent">Team to scout
+              <select id="series-opponent" aria-describedby="series-vulnerability-guidance">
+                <option value="">Loading team profiles…</option>
+              </select>
+            </label>
+          </div>
+          <p id="series-vulnerability-guidance" class="team-data-boundary" title="Comfort score is a heuristic relative pick-frequency measure derived from historical GRID draft data. This can surface a strategic opportunity to ban the last remaining comfort picks; it is not a measured performance rate.">Comfort scores are heuristics derived from historical GRID data, not measured rates. Mark champions unavailable to model bans and see whether the opponent is forced onto tier-2 picks.</p>
+          <fieldset class="series-vulnerability-exclusion-fieldset">
+            <legend>Model bans or other unavailable champions</legend>
+            <p class="series-vulnerability-help">Selecting a champion removes it from every curated role tag for this team.</p>
+            <div id="series-vulnerability-exclusions" class="series-vulnerability-exclusions"></div>
+          </fieldset>
+          <div id="series-vulnerability-alerts" class="series-vulnerability-alerts" role="status" aria-live="polite">Choose a team profile to inspect its historical comfort pool.</div>
+        </section>
         <section id="team-comparison" class="team-comparison" aria-label="Team profile comparison" aria-live="polite"></section>
 
         <section class="team-winners-logic panel" aria-labelledby="winners-logic-title">

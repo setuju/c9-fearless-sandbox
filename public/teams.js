@@ -1,11 +1,18 @@
-const elements = {
+const elements = typeof document === "undefined" ? {} : {
   comparison: document.querySelector("#team-comparison"),
   error: document.querySelector("#teams-error"),
   logic: document.querySelector("#winner-logic-content"),
   status: document.querySelector("#teams-status"),
+  vulnerability: document.querySelector("#series-vulnerability-alerts"),
+  opponent: document.querySelector("#series-opponent"),
+  exclusions: document.querySelector("#series-vulnerability-exclusions"),
 };
 
 const ROLE_ORDER = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
+const MINIMUM_COMFORT_GAMES = 2;
+const MAX_COMFORT_POOL_FOR_ALERT = 3;
+let teamProfiles = [];
+const exclusionsByTeam = new Map();
 
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -16,6 +23,33 @@ function makeElement(tag, className, text) {
 
 function normalizeName(value) {
   return String(value ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
+}
+
+export function calculateComfortDeficits(team, excludedChampions = []) {
+  if ((Number(team?.eligibleGames) || 0) < MINIMUM_COMFORT_GAMES) return [];
+  const excluded = new Set((excludedChampions instanceof Set || Array.isArray(excludedChampions)
+    ? [...excludedChampions]
+    : []).map(normalizeName).filter(Boolean));
+
+  return ROLE_ORDER.flatMap((role) => {
+    const seen = new Set();
+    const comfortPool = (Array.isArray(team?.picksByRole?.[role]) ? team.picksByRole[role] : [])
+      .filter((pick) => Number(pick?.comfortScore) >= 65 && String(pick?.champion ?? "").trim())
+      .filter((pick) => {
+        const key = normalizeName(pick.champion);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    if (!comfortPool.length) return [];
+
+    const champions = comfortPool
+      .map((pick) => String(pick.champion).trim())
+      .filter((champion) => !excluded.has(normalizeName(champion)));
+    return champions.length <= MAX_COMFORT_POOL_FOR_ALERT
+      ? [{ role, remaining: champions.length, champions }]
+      : [];
+  });
 }
 
 function formatRate(rate) {
@@ -149,6 +183,83 @@ function renderWinnerLogic(team, catalog) {
   return article;
 }
 
+function renderComfortExclusions(team, excluded) {
+  const championsByName = new Map();
+  for (const role of ROLE_ORDER) {
+    for (const pick of team.picksByRole?.[role] ?? []) {
+      if (Number(pick?.comfortScore) < 65 || !String(pick?.champion ?? "").trim()) continue;
+      const key = normalizeName(pick.champion);
+      const entry = championsByName.get(key) ?? { champion: String(pick.champion).trim(), roles: [] };
+      entry.roles.push(role);
+      championsByName.set(key, entry);
+    }
+  }
+
+  const controls = [...championsByName.entries()].map(([key, entry]) => {
+    const label = makeElement("label", "vulnerability-exclusion");
+    const checkbox = makeElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = entry.champion;
+    checkbox.checked = excluded.has(key);
+    checkbox.setAttribute("aria-label", `Mark ${entry.champion} unavailable in ${entry.roles.join(", ")}`);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) excluded.add(key);
+      else excluded.delete(key);
+      exclusionsByTeam.set(normalizeName(team.name), excluded);
+      renderComfortAlerts(team, excluded);
+    });
+    label.append(checkbox, makeElement("span", "vulnerability-exclusion-name", entry.champion));
+    label.append(makeElement("span", "vulnerability-exclusion-roles", entry.roles.join(" · ")));
+    return label;
+  });
+  elements.exclusions.replaceChildren(...(controls.length
+    ? controls
+    : [makeElement("p", "vulnerability-exclusion-empty", "No mapped comfort picks are available to mark.")]));
+}
+
+export function renderComfortAlerts(team, excluded, container = elements.vulnerability) {
+  const deficits = calculateComfortDeficits(team, excluded);
+  if (deficits.length) {
+    container.replaceChildren(...deficits.map(({ role }) => {
+      const badge = makeElement("p", "comfort-deficit-alert", `Comfort Deficit in ${role}: Opponent forced onto tier-2 picks.`);
+      badge.setAttribute("role", "alert");
+      return badge;
+    }));
+    return;
+  }
+
+  const message = (Number(team.eligibleGames) || 0) < MINIMUM_COMFORT_GAMES
+    ? `Not enough eligible GRID games for a comfort estimate; at least ${MINIMUM_COMFORT_GAMES} are required.`
+    : Object.values(team.picksByRole ?? {}).every((picks) => !Array.isArray(picks) || picks.length === 0)
+      ? "No mapped historical champion picks are available; the pool cannot be estimated."
+      : "No alert threshold reached for roles with mapped comfort-pick history. Unmapped or unobserved pools are not treated as empty.";
+  container.replaceChildren(makeElement("p", "vulnerability-no-alert", message));
+}
+
+function renderSelectedOpponent() {
+  const team = teamProfiles.find((profile) => profile.name === elements.opponent.value);
+  if (!team) {
+    elements.exclusions.replaceChildren();
+    elements.vulnerability.textContent = "Choose a team profile to inspect its historical comfort pool.";
+    return;
+  }
+  const excluded = exclusionsByTeam.get(normalizeName(team.name)) ?? new Set();
+  renderComfortExclusions(team, excluded);
+  renderComfortAlerts(team, excluded);
+}
+
+function renderOpponentSelector(teams) {
+  teamProfiles = teams;
+  elements.opponent.replaceChildren(...teams.map((team) => {
+    const option = makeElement("option", "", team.name);
+    option.value = team.name;
+    return option;
+  }));
+  elements.opponent.value = teams[0]?.name ?? "";
+  elements.opponent.addEventListener("change", renderSelectedOpponent);
+  renderSelectedOpponent();
+}
+
 async function request(path) {
   const response = await fetch(path, { headers: { Accept: "application/json" } });
   const payload = await response.json();
@@ -171,6 +282,7 @@ async function loadTeamProfiles() {
     const threshold = Number(index.minimumSeriesForInterpretation) || 5;
     elements.comparison.replaceChildren(...index.teams.map((team) => renderTeamProfile(team, threshold, catalog)));
     elements.logic.replaceChildren(...index.teams.map((team) => renderWinnerLogic(team, catalog)));
+    renderOpponentSelector(index.teams);
     elements.status.textContent = `Loaded ${index.teams.length} profiles · ${index.source?.label ?? "aggregate data"}.`;
   } catch (error) {
     elements.status.textContent = "Team profiles could not be loaded.";
@@ -179,4 +291,4 @@ async function loadTeamProfiles() {
   }
 }
 
-loadTeamProfiles();
+if (typeof document !== "undefined") loadTeamProfiles();

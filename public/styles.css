@@ -887,6 +887,23 @@ h1 span { color: var(--accent); }
 .teams-hero h1 { margin: 0 0 14px; color: #f3f5f8; font: 600 clamp(34px, 5vw, 56px)/1.08 "Space Grotesk", sans-serif; letter-spacing: -.04em; }
 .teams-hero > p:last-child { max-width: 760px; margin: 0; color: #c4c7cf; font-size: 16px; line-height: 1.65; }
 .teams-status { margin: 12px 0; }
+.series-vulnerability { margin: 18px 0; padding: 22px; }
+.series-vulnerability .section-heading { align-items: end; gap: 16px; }
+.series-vulnerability .section-heading h2 { margin: 0; color: #f2f4f7; font: 600 26px/1.2 "Space Grotesk", sans-serif; }
+.series-opponent-control { display: grid; min-width: min(260px, 100%); gap: 6px; color: #c2c8d1; font: 12px "DM Mono", monospace; }
+.series-opponent-control select { min-height: 38px; padding: 8px 10px; border: 1px solid #3c424d; border-radius: 5px; background: #111317; color: #f3f5f8; font: 13px "DM Sans", sans-serif; }
+.series-vulnerability .team-data-boundary { margin: 12px 0 16px; }
+.series-vulnerability-exclusion-fieldset { margin: 0; padding: 12px; border: 1px solid #343943; border-radius: 6px; }
+.series-vulnerability-exclusion-fieldset legend { padding: 0 6px; color: #d3dae4; font: 600 12px "DM Mono", monospace; }
+.series-vulnerability-help { margin: 0 0 9px; color: #aab1bb; font-size: 12px; line-height: 1.5; }
+.series-vulnerability-exclusions { display: flex; flex-wrap: wrap; gap: 7px; }
+.vulnerability-exclusion { display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 6px; padding: 7px 9px; border: 1px solid #343943; border-radius: 5px; background: #171a20; cursor: pointer; }
+.vulnerability-exclusion input { grid-row: span 2; accent-color: #ff6575; }
+.vulnerability-exclusion-name { color: #eef0f4; font-size: 12px; }
+.vulnerability-exclusion-roles { color: #aab1bb; font: 9px "DM Mono", monospace; }
+.vulnerability-exclusion-empty, .vulnerability-no-alert { margin: 0; color: #aab1bb; font-size: 13px; line-height: 1.5; }
+.series-vulnerability-alerts { display: grid; gap: 8px; margin-top: 12px; }
+.comfort-deficit-alert { margin: 0; padding: 11px 13px; border: 1px solid #ff6575a6; border-radius: 5px; background: #3a171d; color: #ffd2d7; font: 600 13px/1.5 "DM Sans", sans-serif; }
 .team-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
 .team-profile { min-width: 0; padding: 22px; }
 .team-profile-kicker { color: var(--accent); font: 600 12px/1.5 "DM Mono", monospace; letter-spacing: .08em; }
@@ -935,7 +952,8 @@ h1 span { color: var(--accent); }
 @media (max-width: 620px) {
   .teams-shell { width: min(100% - 28px, 560px); }
   .teams-hero { padding-top: 34px; }
-  .team-profile, .team-winners-logic { padding: 16px; }
+  .team-profile, .team-winners-logic, .series-vulnerability { padding: 16px; }
+  .series-vulnerability .section-heading { align-items: stretch; flex-direction: column; }
   .team-profile-name { font-size: 24px; }
   .team-role-grid, .winner-logic-grid { grid-template-columns: 1fr; }
   .team-tempo-grid { grid-template-columns: 1fr 1fr; }

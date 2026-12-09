@@ -1,17 +1,481 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": {
     "label": "Empirical GRID aggregate",
     "description": "Finished, session-valid games with available GRID event feeds; no raw events or player rows are included."
   },
   "roleTagBasis": "Heuristic curated champion-role map; flexible champions are counted under each mapped role, not an observed lane assignment.",
   "rateBasis": "Observed champion actions per eligible team game; these are not win rates or predictions.",
+  "comfortScoreBasis": "Heuristic relative pick-frequency score: champion picks divided by the most-picked champion in the same curated role, scaled to 100; only computed with at least two eligible games.",
+  "minimumEligibleGamesForComfortScore": 2,
   "minimumSeriesForInterpretation": 5,
   "teams": [
     {
       "name": "Karmine Corp",
       "totalSeriesPlayed": 64,
       "eligibleGames": 160,
+      "picksByRole": {
+        "TOP": [
+          {
+            "champion": "Rumble",
+            "count": 29,
+            "ratePerGame": 0.1812,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Gnar",
+            "count": 20,
+            "ratePerGame": 0.125,
+            "comfortScore": 69
+          },
+          {
+            "champion": "Jayce",
+            "count": 18,
+            "ratePerGame": 0.1125,
+            "comfortScore": 62
+          },
+          {
+            "champion": "Ambessa",
+            "count": 17,
+            "ratePerGame": 0.1062,
+            "comfortScore": 59
+          },
+          {
+            "champion": "Aurora",
+            "count": 14,
+            "ratePerGame": 0.0875,
+            "comfortScore": 48
+          },
+          {
+            "champion": "Renekton",
+            "count": 10,
+            "ratePerGame": 0.0625,
+            "comfortScore": 34
+          },
+          {
+            "champion": "K'Sante",
+            "count": 9,
+            "ratePerGame": 0.0563,
+            "comfortScore": 31
+          },
+          {
+            "champion": "Poppy",
+            "count": 8,
+            "ratePerGame": 0.05,
+            "comfortScore": 28
+          },
+          {
+            "champion": "Akali",
+            "count": 7,
+            "ratePerGame": 0.0437,
+            "comfortScore": 24
+          },
+          {
+            "champion": "Aatrox",
+            "count": 6,
+            "ratePerGame": 0.0375,
+            "comfortScore": 21
+          },
+          {
+            "champion": "Gwen",
+            "count": 4,
+            "ratePerGame": 0.025,
+            "comfortScore": 14
+          },
+          {
+            "champion": "Jax",
+            "count": 4,
+            "ratePerGame": 0.025,
+            "comfortScore": 14
+          },
+          {
+            "champion": "Dr. Mundo",
+            "count": 2,
+            "ratePerGame": 0.0125,
+            "comfortScore": 7
+          },
+          {
+            "champion": "Camille",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 3
+          },
+          {
+            "champion": "Ornn",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 3
+          }
+        ],
+        "JUNGLE": [
+          {
+            "champion": "Vi",
+            "count": 24,
+            "ratePerGame": 0.15,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Xin Zhao",
+            "count": 23,
+            "ratePerGame": 0.1437,
+            "comfortScore": 96
+          },
+          {
+            "champion": "Wukong",
+            "count": 16,
+            "ratePerGame": 0.1,
+            "comfortScore": 67
+          },
+          {
+            "champion": "Maokai",
+            "count": 11,
+            "ratePerGame": 0.0688,
+            "comfortScore": 46
+          },
+          {
+            "champion": "Sejuani",
+            "count": 11,
+            "ratePerGame": 0.0688,
+            "comfortScore": 46
+          },
+          {
+            "champion": "Skarner",
+            "count": 9,
+            "ratePerGame": 0.0563,
+            "comfortScore": 38
+          },
+          {
+            "champion": "Poppy",
+            "count": 8,
+            "ratePerGame": 0.05,
+            "comfortScore": 33
+          },
+          {
+            "champion": "Ivern",
+            "count": 4,
+            "ratePerGame": 0.025,
+            "comfortScore": 17
+          },
+          {
+            "champion": "Lillia",
+            "count": 4,
+            "ratePerGame": 0.025,
+            "comfortScore": 17
+          },
+          {
+            "champion": "Nidalee",
+            "count": 3,
+            "ratePerGame": 0.0187,
+            "comfortScore": 13
+          },
+          {
+            "champion": "Nocturne",
+            "count": 3,
+            "ratePerGame": 0.0187,
+            "comfortScore": 13
+          },
+          {
+            "champion": "Dr. Mundo",
+            "count": 2,
+            "ratePerGame": 0.0125,
+            "comfortScore": 8
+          },
+          {
+            "champion": "Lee Sin",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 4
+          },
+          {
+            "champion": "Viego",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 4
+          }
+        ],
+        "MID": [
+          {
+            "champion": "Azir",
+            "count": 27,
+            "ratePerGame": 0.1688,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Corki",
+            "count": 23,
+            "ratePerGame": 0.1437,
+            "comfortScore": 85
+          },
+          {
+            "champion": "Viktor",
+            "count": 19,
+            "ratePerGame": 0.1187,
+            "comfortScore": 70
+          },
+          {
+            "champion": "Jayce",
+            "count": 18,
+            "ratePerGame": 0.1125,
+            "comfortScore": 67
+          },
+          {
+            "champion": "Taliyah",
+            "count": 15,
+            "ratePerGame": 0.0938,
+            "comfortScore": 56
+          },
+          {
+            "champion": "Aurora",
+            "count": 14,
+            "ratePerGame": 0.0875,
+            "comfortScore": 52
+          },
+          {
+            "champion": "Ryze",
+            "count": 14,
+            "ratePerGame": 0.0875,
+            "comfortScore": 52
+          },
+          {
+            "champion": "Galio",
+            "count": 11,
+            "ratePerGame": 0.0688,
+            "comfortScore": 41
+          },
+          {
+            "champion": "Yone",
+            "count": 9,
+            "ratePerGame": 0.0563,
+            "comfortScore": 33
+          },
+          {
+            "champion": "Ahri",
+            "count": 8,
+            "ratePerGame": 0.05,
+            "comfortScore": 30
+          },
+          {
+            "champion": "Orianna",
+            "count": 8,
+            "ratePerGame": 0.05,
+            "comfortScore": 30
+          },
+          {
+            "champion": "Akali",
+            "count": 7,
+            "ratePerGame": 0.0437,
+            "comfortScore": 26
+          },
+          {
+            "champion": "Sylas",
+            "count": 6,
+            "ratePerGame": 0.0375,
+            "comfortScore": 22
+          },
+          {
+            "champion": "Hwei",
+            "count": 5,
+            "ratePerGame": 0.0313,
+            "comfortScore": 19
+          },
+          {
+            "champion": "Zyra",
+            "count": 3,
+            "ratePerGame": 0.0187,
+            "comfortScore": 11
+          },
+          {
+            "champion": "LeBlanc",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 4
+          },
+          {
+            "champion": "Syndra",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 4
+          }
+        ],
+        "BOT": [
+          {
+            "champion": "Corki",
+            "count": 23,
+            "ratePerGame": 0.1437,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Ezreal",
+            "count": 19,
+            "ratePerGame": 0.1187,
+            "comfortScore": 83
+          },
+          {
+            "champion": "Varus",
+            "count": 18,
+            "ratePerGame": 0.1125,
+            "comfortScore": 78
+          },
+          {
+            "champion": "Ashe",
+            "count": 14,
+            "ratePerGame": 0.0875,
+            "comfortScore": 61
+          },
+          {
+            "champion": "Jhin",
+            "count": 13,
+            "ratePerGame": 0.0813,
+            "comfortScore": 57
+          },
+          {
+            "champion": "Sivir",
+            "count": 9,
+            "ratePerGame": 0.0563,
+            "comfortScore": 39
+          },
+          {
+            "champion": "Xayah",
+            "count": 9,
+            "ratePerGame": 0.0563,
+            "comfortScore": 39
+          },
+          {
+            "champion": "Kalista",
+            "count": 8,
+            "ratePerGame": 0.05,
+            "comfortScore": 35
+          },
+          {
+            "champion": "Zeri",
+            "count": 7,
+            "ratePerGame": 0.0437,
+            "comfortScore": 30
+          },
+          {
+            "champion": "Caitlyn",
+            "count": 6,
+            "ratePerGame": 0.0375,
+            "comfortScore": 26
+          },
+          {
+            "champion": "Kai'Sa",
+            "count": 5,
+            "ratePerGame": 0.0313,
+            "comfortScore": 22
+          },
+          {
+            "champion": "Aphelios",
+            "count": 3,
+            "ratePerGame": 0.0187,
+            "comfortScore": 13
+          },
+          {
+            "champion": "Jinx",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 4
+          },
+          {
+            "champion": "Tristana",
+            "count": 1,
+            "ratePerGame": 0.0063,
+            "comfortScore": 4
+          }
+        ],
+        "SUPPORT": [
+          {
+            "champion": "Alistar",
+            "count": 19,
+            "ratePerGame": 0.1187,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Rakan",
+            "count": 17,
+            "ratePerGame": 0.1062,
+            "comfortScore": 89
+          },
+          {
+            "champion": "Leona",
+            "count": 16,
+            "ratePerGame": 0.1,
+            "comfortScore": 84
+          },
+          {
+            "champion": "Nami",
+            "count": 15,
+            "ratePerGame": 0.0938,
+            "comfortScore": 79
+          },
+          {
+            "champion": "Galio",
+            "count": 11,
+            "ratePerGame": 0.0688,
+            "comfortScore": 58
+          },
+          {
+            "champion": "Lulu",
+            "count": 11,
+            "ratePerGame": 0.0688,
+            "comfortScore": 58
+          },
+          {
+            "champion": "Maokai",
+            "count": 11,
+            "ratePerGame": 0.0688,
+            "comfortScore": 58
+          },
+          {
+            "champion": "Nautilus",
+            "count": 10,
+            "ratePerGame": 0.0625,
+            "comfortScore": 53
+          },
+          {
+            "champion": "Braum",
+            "count": 9,
+            "ratePerGame": 0.0563,
+            "comfortScore": 47
+          },
+          {
+            "champion": "Bard",
+            "count": 8,
+            "ratePerGame": 0.05,
+            "comfortScore": 42
+          },
+          {
+            "champion": "Rell",
+            "count": 8,
+            "ratePerGame": 0.05,
+            "comfortScore": 42
+          },
+          {
+            "champion": "Renata Glasc",
+            "count": 4,
+            "ratePerGame": 0.025,
+            "comfortScore": 21
+          },
+          {
+            "champion": "Zyra",
+            "count": 3,
+            "ratePerGame": 0.0187,
+            "comfortScore": 16
+          },
+          {
+            "champion": "Milio",
+            "count": 2,
+            "ratePerGame": 0.0125,
+            "comfortScore": 11
+          },
+          {
+            "champion": "Thresh",
+            "count": 2,
+            "ratePerGame": 0.0125,
+            "comfortScore": 11
+          }
+        ]
+      },
       "topPicksByRole": {
         "TOP": [
           {
@@ -201,6 +665,444 @@
       "name": "Cloud9 Kia",
       "totalSeriesPlayed": 53,
       "eligibleGames": 142,
+      "picksByRole": {
+        "TOP": [
+          {
+            "champion": "Renekton",
+            "count": 21,
+            "ratePerGame": 0.1479,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Ambessa",
+            "count": 20,
+            "ratePerGame": 0.1408,
+            "comfortScore": 95
+          },
+          {
+            "champion": "Gnar",
+            "count": 20,
+            "ratePerGame": 0.1408,
+            "comfortScore": 95
+          },
+          {
+            "champion": "Aurora",
+            "count": 15,
+            "ratePerGame": 0.1056,
+            "comfortScore": 71
+          },
+          {
+            "champion": "Rumble",
+            "count": 15,
+            "ratePerGame": 0.1056,
+            "comfortScore": 71
+          },
+          {
+            "champion": "K'Sante",
+            "count": 14,
+            "ratePerGame": 0.0986,
+            "comfortScore": 67
+          },
+          {
+            "champion": "Poppy",
+            "count": 12,
+            "ratePerGame": 0.0845,
+            "comfortScore": 57
+          },
+          {
+            "champion": "Gwen",
+            "count": 7,
+            "ratePerGame": 0.0493,
+            "comfortScore": 33
+          },
+          {
+            "champion": "Akali",
+            "count": 5,
+            "ratePerGame": 0.0352,
+            "comfortScore": 24
+          },
+          {
+            "champion": "Camille",
+            "count": 5,
+            "ratePerGame": 0.0352,
+            "comfortScore": 24
+          },
+          {
+            "champion": "Jayce",
+            "count": 5,
+            "ratePerGame": 0.0352,
+            "comfortScore": 24
+          },
+          {
+            "champion": "Malphite",
+            "count": 4,
+            "ratePerGame": 0.0282,
+            "comfortScore": 19
+          },
+          {
+            "champion": "Aatrox",
+            "count": 3,
+            "ratePerGame": 0.0211,
+            "comfortScore": 14
+          },
+          {
+            "champion": "Ornn",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 10
+          },
+          {
+            "champion": "Jax",
+            "count": 1,
+            "ratePerGame": 0.007,
+            "comfortScore": 5
+          }
+        ],
+        "JUNGLE": [
+          {
+            "champion": "Vi",
+            "count": 18,
+            "ratePerGame": 0.1268,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Sejuani",
+            "count": 15,
+            "ratePerGame": 0.1056,
+            "comfortScore": 83
+          },
+          {
+            "champion": "Wukong",
+            "count": 15,
+            "ratePerGame": 0.1056,
+            "comfortScore": 83
+          },
+          {
+            "champion": "Skarner",
+            "count": 13,
+            "ratePerGame": 0.0915,
+            "comfortScore": 72
+          },
+          {
+            "champion": "Poppy",
+            "count": 12,
+            "ratePerGame": 0.0845,
+            "comfortScore": 67
+          },
+          {
+            "champion": "Nocturne",
+            "count": 10,
+            "ratePerGame": 0.0704,
+            "comfortScore": 56
+          },
+          {
+            "champion": "Xin Zhao",
+            "count": 10,
+            "ratePerGame": 0.0704,
+            "comfortScore": 56
+          },
+          {
+            "champion": "Maokai",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 33
+          },
+          {
+            "champion": "Lee Sin",
+            "count": 5,
+            "ratePerGame": 0.0352,
+            "comfortScore": 28
+          },
+          {
+            "champion": "Lillia",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 11
+          },
+          {
+            "champion": "Nidalee",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 11
+          }
+        ],
+        "MID": [
+          {
+            "champion": "Corki",
+            "count": 24,
+            "ratePerGame": 0.169,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Taliyah",
+            "count": 16,
+            "ratePerGame": 0.1127,
+            "comfortScore": 67
+          },
+          {
+            "champion": "Aurora",
+            "count": 15,
+            "ratePerGame": 0.1056,
+            "comfortScore": 63
+          },
+          {
+            "champion": "Orianna",
+            "count": 15,
+            "ratePerGame": 0.1056,
+            "comfortScore": 63
+          },
+          {
+            "champion": "Azir",
+            "count": 13,
+            "ratePerGame": 0.0915,
+            "comfortScore": 54
+          },
+          {
+            "champion": "Yone",
+            "count": 10,
+            "ratePerGame": 0.0704,
+            "comfortScore": 42
+          },
+          {
+            "champion": "Ryze",
+            "count": 9,
+            "ratePerGame": 0.0634,
+            "comfortScore": 38
+          },
+          {
+            "champion": "Sylas",
+            "count": 9,
+            "ratePerGame": 0.0634,
+            "comfortScore": 38
+          },
+          {
+            "champion": "Galio",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 25
+          },
+          {
+            "champion": "Viktor",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 25
+          },
+          {
+            "champion": "Akali",
+            "count": 5,
+            "ratePerGame": 0.0352,
+            "comfortScore": 21
+          },
+          {
+            "champion": "Hwei",
+            "count": 5,
+            "ratePerGame": 0.0352,
+            "comfortScore": 21
+          },
+          {
+            "champion": "Jayce",
+            "count": 5,
+            "ratePerGame": 0.0352,
+            "comfortScore": 21
+          },
+          {
+            "champion": "Syndra",
+            "count": 4,
+            "ratePerGame": 0.0282,
+            "comfortScore": 17
+          },
+          {
+            "champion": "Ahri",
+            "count": 3,
+            "ratePerGame": 0.0211,
+            "comfortScore": 13
+          },
+          {
+            "champion": "Zyra",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 8
+          }
+        ],
+        "BOT": [
+          {
+            "champion": "Corki",
+            "count": 24,
+            "ratePerGame": 0.169,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Ezreal",
+            "count": 22,
+            "ratePerGame": 0.1549,
+            "comfortScore": 92
+          },
+          {
+            "champion": "Varus",
+            "count": 14,
+            "ratePerGame": 0.0986,
+            "comfortScore": 58
+          },
+          {
+            "champion": "Jhin",
+            "count": 10,
+            "ratePerGame": 0.0704,
+            "comfortScore": 42
+          },
+          {
+            "champion": "Ashe",
+            "count": 7,
+            "ratePerGame": 0.0493,
+            "comfortScore": 29
+          },
+          {
+            "champion": "Kalista",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 25
+          },
+          {
+            "champion": "Sivir",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 25
+          },
+          {
+            "champion": "Caitlyn",
+            "count": 4,
+            "ratePerGame": 0.0282,
+            "comfortScore": 17
+          },
+          {
+            "champion": "Kai'Sa",
+            "count": 4,
+            "ratePerGame": 0.0282,
+            "comfortScore": 17
+          },
+          {
+            "champion": "Tristana",
+            "count": 3,
+            "ratePerGame": 0.0211,
+            "comfortScore": 13
+          },
+          {
+            "champion": "Aphelios",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 8
+          },
+          {
+            "champion": "Smolder",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 8
+          },
+          {
+            "champion": "Xayah",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 8
+          },
+          {
+            "champion": "Zeri",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 8
+          }
+        ],
+        "SUPPORT": [
+          {
+            "champion": "Alistar",
+            "count": 17,
+            "ratePerGame": 0.1197,
+            "comfortScore": 100
+          },
+          {
+            "champion": "Nautilus",
+            "count": 15,
+            "ratePerGame": 0.1056,
+            "comfortScore": 88
+          },
+          {
+            "champion": "Bard",
+            "count": 13,
+            "ratePerGame": 0.0915,
+            "comfortScore": 76
+          },
+          {
+            "champion": "Rakan",
+            "count": 13,
+            "ratePerGame": 0.0915,
+            "comfortScore": 76
+          },
+          {
+            "champion": "Leona",
+            "count": 8,
+            "ratePerGame": 0.0563,
+            "comfortScore": 47
+          },
+          {
+            "champion": "Lulu",
+            "count": 8,
+            "ratePerGame": 0.0563,
+            "comfortScore": 47
+          },
+          {
+            "champion": "Nami",
+            "count": 8,
+            "ratePerGame": 0.0563,
+            "comfortScore": 47
+          },
+          {
+            "champion": "Braum",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 35
+          },
+          {
+            "champion": "Galio",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 35
+          },
+          {
+            "champion": "Maokai",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 35
+          },
+          {
+            "champion": "Rell",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 35
+          },
+          {
+            "champion": "Renata Glasc",
+            "count": 6,
+            "ratePerGame": 0.0423,
+            "comfortScore": 35
+          },
+          {
+            "champion": "Milio",
+            "count": 3,
+            "ratePerGame": 0.0211,
+            "comfortScore": 18
+          },
+          {
+            "champion": "Thresh",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 12
+          },
+          {
+            "champion": "Zyra",
+            "count": 2,
+            "ratePerGame": 0.0141,
+            "comfortScore": 12
+          }
+        ]
+      },
       "topPicksByRole": {
         "TOP": [
           {
