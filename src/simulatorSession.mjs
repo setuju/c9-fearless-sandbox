@@ -6,6 +6,7 @@ import { buildPostDraftAnalysis } from "./draftAnalytics.mjs";
 import {
   DRAFT_SEQUENCE,
   ROLES,
+  getChampionAvailability,
   getAvailableChampions,
   getSimulatorPickProfiles,
   picksForSide,
@@ -14,7 +15,7 @@ import {
 const require = createRequire(import.meta.url);
 const defaultChampionCatalog = getSimulatorPickProfiles(require("./champion-roles.json").champions);
 const defaultEnrichedFixture = require("./fixture-multi.json");
-const SESSION_VERSION = 3;
+const SESSION_VERSION = 4;
 const DEFAULT_COACH_INTENT = Object.freeze({
   preferredEscort: "Auto",
   priorityLane: "Auto",
@@ -60,6 +61,12 @@ function normalizedMode(mode) {
   throw sessionError("Choose GameMaster or Manual Draftpick mode.");
 }
 
+function normalizedFearlessMode(mode) {
+  const value = String(mode ?? "hard").toLocaleLowerCase("en-US");
+  if (value === "hard" || value === "soft") return value;
+  throw sessionError("Choose Hard or Soft Fearless mode.");
+}
+
 function sessionError(message, status = 400) {
   const error = new Error(message);
   error.status = status;
@@ -75,12 +82,39 @@ function canonicalChampionName(championCatalog, name) {
   return Object.keys(championCatalog).find((candidate) => normalizedName(candidate) === normalized) ?? null;
 }
 
+function normalizePreviousGames(previousGames, championCatalog) {
+  if (previousGames === undefined || previousGames === null) return [];
+  if (!Array.isArray(previousGames) || previousGames.length > 20) {
+    throw sessionError("Fearless history must contain no more than 20 completed games.");
+  }
+  return previousGames.map((game) => {
+    const sourcePicks = Array.isArray(game?.picks)
+      ? game.picks
+      : Array.isArray(game?.actions)
+        ? game.actions.filter((action) => action?.type === "pick")
+        : null;
+    if (!sourcePicks) throw sessionError("Fearless history contains an invalid game.");
+    const seenChampions = new Set();
+    const picks = sourcePicks.map((pick) => {
+      const champion = canonicalChampionName(championCatalog, pick?.champion ?? pick?.championName);
+      if (!champion || !["blue", "red"].includes(pick?.side) || seenChampions.has(champion)) {
+        throw sessionError("Fearless history contains an invalid or duplicate pick.");
+      }
+      seenChampions.add(champion);
+      return { side: pick.side, champion };
+    });
+    return { picks };
+  });
+}
+
 function tokenFor(session) {
   const state = {
     version: SESSION_VERSION,
     id: session.id,
     userSide: session.userSide,
     mode: session.mode,
+    fearlessMode: session.fearlessMode,
+    previousGames: session.previousGames,
     actions: session.actions,
     coachIntent: normalizeCoachIntent(session.coachIntent),
   };
@@ -90,6 +124,8 @@ function tokenFor(session) {
 function tokenState(session) {
   session.finished = session.cursor >= DRAFT_SEQUENCE.length;
   session.coachIntent = normalizeCoachIntent(session.coachIntent);
+  session.fearlessMode = normalizedFearlessMode(session.fearlessMode);
+  session.previousGames ??= [];
   session.gameMasterSide = session.mode === "gamemaster"
     ? session.userSide === "blue" ? "red" : "blue"
     : null;
@@ -104,7 +140,7 @@ function tokenState(session) {
 }
 
 function validateTokenState(state, championCatalog) {
-  if (![1, 2, SESSION_VERSION].includes(state?.version) || typeof state.id !== "string"
+  if (![1, 2, 3, SESSION_VERSION].includes(state?.version) || typeof state.id !== "string"
     || !["blue", "red"].includes(state.userSide) || !Array.isArray(state.actions)
     || state.actions.length > DRAFT_SEQUENCE.length) {
     throw sessionError("Draft session is invalid or expired.");
@@ -136,6 +172,10 @@ function validateTokenState(state, championCatalog) {
     id: state.id,
     userSide: state.userSide,
     mode: state.version === 1 ? "gamemaster" : normalizedMode(state.mode),
+    fearlessMode: state.version >= SESSION_VERSION ? normalizedFearlessMode(state.fearlessMode) : "hard",
+    previousGames: state.version >= SESSION_VERSION
+      ? normalizePreviousGames(state.previousGames, championCatalog)
+      : [],
     actions: state.actions,
     cursor: state.actions.length,
     coachIntent: normalizeCoachIntent(state.coachIntent),
@@ -180,7 +220,7 @@ function scoreCandidates({ session, side, role, championCatalog, itemCatalog }) 
   const allies = picksForSide(session, side).map((pick) => pick.champion);
   const enemies = picksForSide(session, side === "blue" ? "red" : "blue").map((pick) => pick.champion);
   const laneOpponentName = availableLaneOpponent(session, side, role);
-  return getAvailableChampions(session, championCatalog).map((champion) => ({
+  return getAvailableChampions(session, championCatalog, side).map((champion) => ({
     champion,
     score: scoreCounterCandidate({
       candidateName: champion,
@@ -196,7 +236,7 @@ function scoreCandidates({ session, side, role, championCatalog, itemCatalog }) 
 
 function chooseGameMasterAction(session, championCatalog, itemCatalog) {
   const step = DRAFT_SEQUENCE[session.cursor];
-  const candidates = getAvailableChampions(session, championCatalog);
+  const candidates = getAvailableChampions(session, championCatalog, step.side);
   if (!candidates.length) throw sessionError("No available champions remain for the GameMaster action.");
 
   if (step.action === "pick") {
@@ -280,6 +320,8 @@ export function createSimulatorSession(options = {}) {
     id: randomUUID(),
     userSide,
     mode,
+    fearlessMode: normalizedFearlessMode(options.fearlessMode),
+    previousGames: normalizePreviousGames(options.previousGames, championCatalog),
     coachIntent: normalizeCoachIntent(options.coachIntent),
     actions: [],
     cursor: 0,
@@ -330,8 +372,9 @@ export function applySimulatorAction(session, action = {}, options = {}) {
 
   const champion = canonicalChampionName(championCatalog, action.championName);
   if (!champion) throw sessionError("Choose a champion from the available catalog.");
-  if (session.actions.some((entry) => entry.champion === champion)) {
-    throw sessionError(`${champion} is unavailable because it is already banned or picked.`);
+  const lock = getChampionAvailability(session, championCatalog)[step.side]?.[champion];
+  if (!lock?.available) {
+    throw sessionError(`${champion} is unavailable (${lock?.lockReason ?? "pick"}).`);
   }
 
   let role = null;
@@ -374,6 +417,8 @@ export function toPublicSimulatorSession(session, championCatalog = defaultChamp
     sequence: DRAFT_SEQUENCE,
     userSide: current.userSide,
     mode: current.mode,
+    fearlessMode: current.fearlessMode,
+    previousGameCount: current.previousGames.length,
     coachIntent: { ...current.coachIntent },
     modeLabel: current.mode === "manual" ? "Manual Draftpick" : "GameMaster",
     partnerLabel: current.mode === "manual" ? "Manual Draftpick" : "GameMaster",
@@ -397,7 +442,8 @@ export function toPublicSimulatorSession(session, championCatalog = defaultChamp
       enrichedFixture: defaultEnrichedFixture,
       opponentTeamId: defaultEnrichedFixture.profile?.teamId ?? null,
     }),
-    availableChampions: getAvailableChampions(current, championCatalog),
+    availabilityBySide: getChampionAvailability(current, championCatalog),
+    availableChampions: getAvailableChampions(current, championCatalog, current.turn?.side ?? current.userSide),
     limits: {
       comfort: "0.5 neutral baseline; player-level/high-elo pick-rate data is unavailable.",
       itemWinRates: "not available from this fixture",

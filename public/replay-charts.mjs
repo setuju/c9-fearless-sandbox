@@ -19,6 +19,43 @@ function formatGoldAxis(value) {
   return `${sign}${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}k`;
 }
 
+export function winProbabilityFromGoldDiff(goldDiff) {
+  if (goldDiff === null || goldDiff === undefined || goldDiff === "") return null;
+  const difference = Number(goldDiff);
+  if (!Number.isFinite(difference)) return null;
+  return 100 / (1 + Math.exp(-difference / 4000));
+}
+
+export function buildWinProbabilityPoints(goldPoints) {
+  if (!Array.isArray(goldPoints) || goldPoints.length < 2) return [];
+  const points = goldPoints.map((point) => ({
+    timeSec: finiteNonNegative(point?.timeSec),
+    goldDelta: point?.goldDelta === null || point?.goldDelta === undefined || point?.goldDelta === ""
+      ? Number.NaN
+      : Number(point.goldDelta),
+  }));
+  if (points.some((point) => point.timeSec === null || !Number.isFinite(point.goldDelta))) return [];
+
+  const samplesPerSegment = 8;
+  const curve = [];
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const start = points[index];
+    const end = points[index + 1];
+    for (let sample = 0; sample < samplesPerSegment; sample += 1) {
+      const progress = sample / samplesPerSegment;
+      const goldDelta = start.goldDelta + (end.goldDelta - start.goldDelta) * progress;
+      curve.push({
+        timeSec: start.timeSec + (end.timeSec - start.timeSec) * progress,
+        goldDelta,
+        probability: winProbabilityFromGoldDiff(goldDelta),
+      });
+    }
+  }
+  const lastPoint = points.at(-1);
+  curve.push({ ...lastPoint, probability: winProbabilityFromGoldDiff(lastPoint.goldDelta) });
+  return curve;
+}
+
 function objectiveCategory(type) {
   const name = String(type ?? "").toLocaleLowerCase("en-US");
   if (/void.?grub|grub/.test(name)) return "grubs";
@@ -101,10 +138,11 @@ export function renderGoldDeltaSvg(points, objectiveEvents = []) {
       timeSec: finiteNonNegative(event?.timeSec),
     }))
     .filter((event) => event.label && event.timeSec !== null);
+  const probabilityPoints = buildWinProbabilityPoints(safePoints);
   const width = 720;
   const height = 320;
   const left = 168;
-  const right = 22;
+  const right = 72;
   const top = 56;
   const bottom = 82;
   const plotWidth = width - left - right;
@@ -118,7 +156,11 @@ export function renderGoldDeltaSvg(points, objectiveEvents = []) {
   const maxGold = rawMax + range * 0.08;
   const x = (timeSec) => left + (timeSec / maxTime) * plotWidth;
   const y = (gold) => top + ((maxGold - gold) / (maxGold - minGold)) * plotHeight;
+  const yProbability = (percentage) => top + ((100 - percentage) / 100) * plotHeight;
   const polyline = safePoints.map((point) => `${x(point.timeSec).toFixed(2)},${y(point.goldDelta).toFixed(2)}`).join(" ");
+  const probabilityPolyline = probabilityPoints
+    .map((point) => `${x(point.timeSec).toFixed(2)},${yProbability(point.probability).toFixed(2)}`)
+    .join(" ");
   const ticks = [0, 1, 2, 3].map((index) => minGold + ((maxGold - minGold) * index) / 3);
   const grid = ticks.map((tick) => `<g class="chart-grid-line"><line x1="${left}" y1="${y(tick).toFixed(2)}" x2="${width - right}" y2="${y(tick).toFixed(2)}"/><text x="${left - 10}" y="${(y(tick) + 5).toFixed(2)}" text-anchor="end">${formatGoldAxis(tick)}</text></g>`).join("");
   const timeTicks = [0, 0.5, 1].map((fraction) => {
@@ -130,6 +172,10 @@ export function renderGoldDeltaSvg(points, objectiveEvents = []) {
     const minute = (point.timeSec / 60).toFixed(1).replace(/\.0$/, "");
     return `<circle class="gold-chart-point" cx="${x(point.timeSec).toFixed(2)}" cy="${y(point.goldDelta).toFixed(2)}" r="5"><title>${minute} min: ${formatGold(point.goldDelta)} gold</title></circle>`;
   }).join("");
+  const probabilityTicks = [0, 25, 50, 75, 100].map((percentage) => {
+    const tickY = yProbability(percentage).toFixed(2);
+    return `<g class="chart-probability-tick"><line x1="${width - right}" y1="${tickY}" x2="${width - right + 5}" y2="${tickY}"/><text x="${width - right + 9}" y="${(Number(tickY) + 4).toFixed(2)}">${percentage}%</text></g>`;
+  }).join("");
   const objectiveMarkerSvg = objectiveMarkers.map(({ label, timeSec }) => {
     const minute = (timeSec / 60).toFixed(1).replace(/\.0$/, "");
     const markerX = x(timeSec).toFixed(2);
@@ -137,7 +183,7 @@ export function renderGoldDeltaSvg(points, objectiveEvents = []) {
     return `<path class="gold-chart-objective-marker" d="M ${(x(timeSec) - 4).toFixed(2)} ${(markerY - 7).toFixed(2)} L ${(x(timeSec) + 4).toFixed(2)} ${(markerY - 7).toFixed(2)} L ${markerX} ${(markerY + 1).toFixed(2)} Z"><title>${label} objective · ${minute} min</title></path>`;
   }).join("");
 
-  return `<svg class="replay-chart-svg" xmlns="${SVG_NS}" viewBox="0 0 720 320" role="img" aria-label="Full-game blue-minus-red cumulative gold delta from simultaneous full-state snapshots, with timed Drake and Baron markers" preserveAspectRatio="xMidYMid meet"><title>Full-Game Gold Delta</title>${grid}<text class="chart-axis-label" x="${left}" y="${top - 10}">Gold Δ</text><line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height - bottom}"/><line class="chart-axis" x1="${left}" y1="${height - bottom}" x2="${width - right}" y2="${height - bottom}"/><line class="chart-zero-line" x1="${left}" y1="${y(0).toFixed(2)}" x2="${width - right}" y2="${y(0).toFixed(2)}"/><polyline class="gold-chart-line" points="${polyline}"/>${timeTicks}${markers}${objectiveMarkerSvg}<text class="chart-axis-label" x="${left + plotWidth / 2}" y="${height - 12}" text-anchor="middle">Game time (minutes)</text></svg>`;
+  return `<svg class="replay-chart-svg" xmlns="${SVG_NS}" viewBox="0 0 720 320" role="img" aria-label="Full-game gold delta with logistic win probability (heuristic) and timed Drake and Baron markers" preserveAspectRatio="xMidYMid meet"><title>Full-Game Gold Delta</title>${grid}<text class="chart-axis-label" x="${left}" y="${top - 10}">Gold Δ</text><line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height - bottom}"/><line class="chart-axis" x1="${left}" y1="${height - bottom}" x2="${width - right}" y2="${height - bottom}"/><line class="chart-axis" x1="${width - right}" y1="${top}" x2="${width - right}" y2="${height - bottom}"/><line class="chart-zero-line" x1="${left}" y1="${y(0).toFixed(2)}" x2="${width - right}" y2="${y(0).toFixed(2)}"/><polyline class="gold-chart-line" points="${polyline}"/>${timeTicks}${markers}${objectiveMarkerSvg}<polyline class="win-probability-line" points="${probabilityPolyline}"><title>Win Probability (heuristic) · P(win) = 1 / (1 + exp(-GoldDiff / 4000))</title></polyline>${probabilityTicks}<text class="chart-axis-label" x="${width - 11}" y="${top + plotHeight / 2}" text-anchor="middle" transform="rotate(90 ${width - 11} ${top + plotHeight / 2})">Win Probability (heuristic)</text><text class="chart-axis-label" x="${left + plotWidth / 2}" y="${height - 12}" text-anchor="middle">Game time (minutes)</text></svg>`;
 }
 
 export function renderObjectiveTradeSvg(data) {

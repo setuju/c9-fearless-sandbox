@@ -3,9 +3,11 @@ import { test } from "node:test";
 import { buildGridReplayGames, buildUploadedReplay } from "../public/history-upload.mjs";
 import {
   buildGoldDeltaPoints,
+  buildWinProbabilityPoints,
   buildObjectiveTradeData,
   renderGoldDeltaSvg,
   renderObjectiveTradeSvg,
+  winProbabilityFromGoldDiff,
 } from "../public/replay-charts.mjs";
 
 test("gold delta filters small swings, retains objective observations, and spans the full game", () => {
@@ -86,10 +88,28 @@ test("SVG charts are responsive, accessible, and generated from numeric or fixed
   assert.match(gold, /class="gold-chart-objective-marker"/);
   assert.match(gold, /<title>Drake objective · 20 min<\/title>/);
   assert.match(gold, /<title>Baron objective · 30 min<\/title>/);
-  assert.match(gold, /class="chart-time-tick"><line x1="698\.00"/);
+  assert.match(gold, /class="chart-time-tick"><line x1="648\.00"/);
+  assert.match(gold, /class="win-probability-line"/);
+  assert.match(gold, /Win Probability \(heuristic\)/);
+  assert.match(gold, /class="chart-probability-tick"/);
   assert.match(objectives, /viewBox="0 0 720 320"/);
   assert.match(objectives, /role="img"/);
   assert.doesNotMatch(`${gold}${objectives}`, /<script|onload=/i);
+});
+
+test("win probability curve applies the specified logistic heuristic on its own 0–100 scale", () => {
+  assert.equal(winProbabilityFromGoldDiff(0), 50);
+  assert.ok(Math.abs(winProbabilityFromGoldDiff(4000) - 73.105857863) < 0.000001);
+  assert.ok(Math.abs(winProbabilityFromGoldDiff(-4000) - 26.894142137) < 0.000001);
+
+  const curve = buildWinProbabilityPoints([
+    { timeSec: 0, goldDelta: 0 },
+    { timeSec: 60, goldDelta: 4000 },
+  ]);
+  assert.equal(curve.length, 9);
+  assert.equal(curve[0].probability, 50);
+  assert.equal(curve.at(-1).probability, winProbabilityFromGoldDiff(4000));
+  assert.ok(curve.every((point) => point.probability >= 0 && point.probability <= 100));
 });
 
 test("uploaded replay keeps only compact gold from complete simultaneous team aggregates", () => {

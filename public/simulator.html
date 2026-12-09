@@ -93,6 +93,16 @@
               <button id="copy-draft" class="button button-quiet" type="button" disabled>Copy draft summary</button>
             </div>
           </div>
+          <div class="fearless-series-controls">
+            <label for="fearless-mode">Fearless rules
+              <select id="fearless-mode" class="intent-select">
+                <option value="hard">Hard Fearless · lock all prior picks for both teams</option>
+                <option value="soft">Soft Fearless · lock each team's own prior picks</option>
+              </select>
+            </label>
+            <p id="fearless-series-status" class="microcopy" role="status">Game 1 · no previous picks.</p>
+            <button id="reset-fearless-series" class="button button-quiet" type="button" hidden>Reset series</button>
+          </div>
           <p id="simulator-load-status" class="microcopy" role="status">Loading champion and item catalogs…</p>
           <p id="simulator-error" class="error-message" role="alert" hidden></p>
         </section>

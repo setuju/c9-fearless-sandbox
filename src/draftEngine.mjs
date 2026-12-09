@@ -41,10 +41,35 @@ export function getUnavailableChampions(session) {
   return new Set((session.actions ?? []).map((action) => action.champion));
 }
 
-export function getAvailableChampions(session, championCatalog = {}) {
-  const unavailable = getUnavailableChampions(session);
+export function getChampionAvailability(session, championCatalog = {}) {
+  const currentLocks = new Map((session.actions ?? []).map((action) => [
+    action.champion,
+    action.type === "ban" ? "ban" : "pick",
+  ]));
+  const previousPickSides = new Map();
+  for (const game of session.previousGames ?? []) {
+    for (const pick of game.picks ?? []) {
+      if (!previousPickSides.has(pick.champion)) previousPickSides.set(pick.champion, new Set());
+      previousPickSides.get(pick.champion).add(pick.side);
+    }
+  }
+
+  return Object.fromEntries(["blue", "red"].map((side) => [side, Object.fromEntries(
+    Object.keys(championCatalog).map((champion) => {
+      const currentReason = currentLocks.get(champion);
+      const previousSides = previousPickSides.get(champion);
+      const lockReason = currentReason
+        ?? (session.fearlessMode === "hard" && previousSides?.size ? "fearless-hard" : null)
+        ?? (session.fearlessMode === "soft" && previousSides?.has(side) ? "fearless-soft" : null);
+      return [champion, { available: lockReason === null, lockReason }];
+    }),
+  )]));
+}
+
+export function getAvailableChampions(session, championCatalog = {}, side = session.turn?.side ?? session.userSide ?? "blue") {
+  const availability = getChampionAvailability(session, championCatalog)[side] ?? {};
   return Object.keys(championCatalog)
-    .filter((name) => !unavailable.has(name))
+    .filter((name) => availability[name]?.available)
     .sort((left, right) => left.localeCompare(right, "en-US"));
 }
 

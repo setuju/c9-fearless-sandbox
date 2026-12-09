@@ -74,6 +74,8 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       const session = createSimulatorSession({
         userSide: body?.userSide,
         mode: body?.mode,
+        fearlessMode: body?.fearlessMode,
+        previousGames: body?.previousGames,
         coachIntent: body?.coachIntent,
         championCatalog: simulatorCatalog,
         itemCatalog: itemData.items,

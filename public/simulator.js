@@ -10,6 +10,9 @@ const elements = {
   intentPlaystyle: document.querySelector("#intent-playstyle"),
   gameMasterMode: document.querySelector("#mode-gamemaster"),
   manualMode: document.querySelector("#mode-manual"),
+  fearlessMode: document.querySelector("#fearless-mode"),
+  fearlessSeriesStatus: document.querySelector("#fearless-series-status"),
+  resetFearlessSeries: document.querySelector("#reset-fearless-series"),
   startDraft: document.querySelector("#start-draft"),
   copyDraft: document.querySelector("#copy-draft"),
   loadStatus: document.querySelector("#simulator-load-status"),
@@ -107,6 +110,43 @@ let previewName = null;
 let busy = false;
 let drawerReturnFocus = null;
 const previewCache = new Map();
+const SERIES_STORAGE_KEY = "c9-fearless-simulator-series-v1";
+
+function readFearlessSeries() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SERIES_STORAGE_KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((game) => Array.isArray(game?.actions)) : [];
+  } catch {
+    return [];
+  }
+}
+
+let fearlessSeriesGames = readFearlessSeries();
+
+function saveFearlessSeries() {
+  try {
+    localStorage.setItem(SERIES_STORAGE_KEY, JSON.stringify(fearlessSeriesGames));
+  } catch {
+    elements.fearlessSeriesStatus.textContent = "Series history is available until this page is closed.";
+  }
+}
+
+function rememberCompletedGame(completedSession) {
+  if (!completedSession?.finished || !completedSession.sessionId
+    || fearlessSeriesGames.some((game) => game.sessionId === completedSession.sessionId)) return;
+  fearlessSeriesGames = [...fearlessSeriesGames, {
+    sessionId: completedSession.sessionId,
+    actions: completedSession.actions.map(({ step, side, type, champion, role }) => ({ step, side, type, champion, role })),
+  }];
+  saveFearlessSeries();
+}
+
+function renderFearlessSeriesStatus() {
+  const gameNumber = fearlessSeriesGames.length + 1;
+  const previous = fearlessSeriesGames.length;
+  elements.fearlessSeriesStatus.textContent = `Game ${gameNumber} · ${previous} previous game${previous === 1 ? "" : "s"} · ${elements.fearlessMode.value === "soft" ? "Soft" : "Hard"} Fearless`;
+  elements.resetFearlessSeries.hidden = previous === 0 && !session?.finished;
+}
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -176,16 +216,18 @@ function setSelectedMode(mode) {
 
 function setBusy(isBusy) {
   busy = isBusy;
-  elements.startDraft.disabled = isBusy || !Object.keys(championCatalog).length;
+  elements.startDraft.disabled = isBusy || !Object.keys(championCatalog).length || Boolean(session && !session.finished);
   elements.copyDraft.disabled = isBusy || !session;
   elements.playBlue.disabled = isBusy || Boolean(session && !session.finished);
   elements.playRed.disabled = isBusy || Boolean(session && !session.finished);
   elements.gameMasterMode.disabled = isBusy || Boolean(session && !session.finished);
   elements.manualMode.disabled = isBusy || Boolean(session && !session.finished);
+  elements.fearlessMode.disabled = isBusy || Boolean(session && !session.finished);
+  elements.resetFearlessSeries.disabled = isBusy || Boolean(session && !session.finished);
   document.querySelectorAll("#champion-grid button, .role-swap-select").forEach((control) => {
-    control.disabled = isBusy;
+    control.disabled = isBusy || control.dataset.locked === "true";
   });
-  document.querySelectorAll(".intent-select").forEach((control) => {
+  document.querySelectorAll(".intent-select:not(#fearless-mode)").forEach((control) => {
     control.disabled = isBusy;
   });
 }
@@ -209,14 +251,26 @@ async function loadCatalogs() {
 }
 
 async function startDraft() {
+  if (session && !session.finished) return;
   hideError();
+  rememberCompletedGame(session);
+  if (fearlessSeriesGames.length >= 20) {
+    showError("Fearless history supports 20 previous games. Reset the series before starting another.");
+    return;
+  }
   setBusy(true);
   elements.turnTitle.textContent = "Setting up the draft…";
   elements.turnDescription.textContent = "Loading the tournament sequence and available champion pool.";
   try {
     const started = await request("/api/simulator/sessions", {
       method: "POST",
-      body: JSON.stringify({ userSide: selectedSide, mode: selectedMode, coachIntent: selectedCoachIntent }),
+      body: JSON.stringify({
+        userSide: selectedSide,
+        mode: selectedMode,
+        fearlessMode: elements.fearlessMode.value,
+        previousGames: fearlessSeriesGames.map(({ actions }) => ({ actions })),
+        coachIntent: selectedCoachIntent,
+      }),
     });
     if (started.mode === "gamemaster" && started.actions?.length) {
       elements.turnTitle.textContent = "GameMaster is drafting…";
@@ -227,6 +281,7 @@ async function startDraft() {
     session = started;
     livePreview = null;
     selectedCoachIntent = { ...started.coachIntent };
+    renderFearlessSeriesStatus();
     render();
     await refreshLiveProjection();
   } catch (error) {
@@ -333,6 +388,7 @@ async function submitAction(actionType, championName, role = null, side = null) 
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
     session = updated;
+    rememberCompletedGame(session);
     livePreview = null;
     render();
     await refreshLiveProjection();
@@ -540,11 +596,15 @@ function renderTurn() {
 
 function filteredChampions() {
   const query = elements.search.value.trim().toLocaleLowerCase("en-US");
-  const available = new Set(session?.availableChampions ?? []);
+  const actingSide = session?.turn?.side ?? session?.userSide ?? selectedSide;
+  const sideAvailability = session?.availabilityBySide?.[actingSide] ?? {};
   return Object.entries(championCatalog)
-    .filter(([name, champion]) => available.has(name)
-      && (!query || `${name} ${champion.displayName} ${(champion.roles ?? []).join(" ")}`.toLocaleLowerCase("en-US").includes(query))
+    .filter(([name, champion]) => (!query || `${name} ${champion.displayName} ${(champion.roles ?? []).join(" ")}`.toLocaleLowerCase("en-US").includes(query))
       && (selectedRole === "ALL" || (champion.roles ?? []).includes(selectedRole)))
+    .map(([name, champion]) => [name, champion, sideAvailability[name] ?? {
+      available: (session?.availableChampions ?? []).includes(name),
+      lockReason: null,
+    }])
     .sort(([left], [right]) => left.localeCompare(right, "en-US"));
 }
 
@@ -558,15 +618,29 @@ function updateRoleFilter(role) {
 
 function renderGrid() {
   const champions = filteredChampions();
-  elements.gridStatus.textContent = `${champions.length} available champion${champions.length === 1 ? "" : "s"}. Arrow keys move through the grid; Enter locks a selection.`;
-  elements.grid.replaceChildren(...champions.map(([name, champion], index) => {
+  const availableCount = champions.filter(([, , availability]) => availability.available).length;
+  const lockedCount = champions.length - availableCount;
+  elements.gridStatus.textContent = `${availableCount} available · ${lockedCount} locked for this side. Hover a locked champion to see why; arrow keys move through available champions.`;
+  const firstAvailable = champions.findIndex(([, , availability]) => availability.available);
+  elements.grid.replaceChildren(...champions.map(([name, champion, availability], index) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "champion-grid-cell";
+    button.className = `champion-grid-cell${availability.available ? "" : " is-locked"}`;
+    button.dataset.locked = String(!availability.available);
+    button.disabled = busy || !availability.available;
     button.setAttribute("role", "gridcell");
-    button.tabIndex = index === 0 ? 0 : -1;
-    button.setAttribute("aria-label", `${champion.displayName}, ${(champion.roles ?? []).join(", ") || "role unspecified"}`);
+    button.tabIndex = index === firstAvailable ? 0 : -1;
+    const lockReason = availability.lockReason;
+    const actingSide = session?.turn?.side ?? session?.userSide ?? selectedSide;
+    const lockLabel = lockReason === "ban" ? "Banned in this draft"
+      : lockReason === "pick" ? "Picked in this draft"
+        : lockReason === "fearless-hard" ? "Hard Fearless: picked in a previous game; locked for both teams"
+          : lockReason === "fearless-soft" ? `${actingSide === "red" ? "Red" : "Blue"} Soft Fearless: this side picked the champion in a previous game`
+            : "Unavailable";
+    const roleLabel = (champion.roles ?? []).join(", ") || "role unspecified";
+    button.setAttribute("aria-label", `${champion.displayName}, ${roleLabel}${availability.available ? "" : `, locked: ${lockLabel}`}`);
     button.title = `${champion.displayName} · ${(champion.roles ?? []).join(", ")}`;
+    if (!availability.available) button.title += ` · Locked: ${lockLabel}`;
     if (session?.turn?.action === "pick" && (champion.roles ?? []).includes(session.turn.role)) {
       button.classList.add("is-suggested-role");
       button.title += " · suggested role";
@@ -578,6 +652,7 @@ function renderGrid() {
     button.addEventListener("pointerenter", () => showPreview(name));
     button.addEventListener("focus", () => showPreview(name));
     button.addEventListener("click", () => {
+      if (!availability.available) return;
       const turn = session?.turn;
       const role = turn?.action === "pick"
         ? selectedRole === "ALL" ? turn.role : selectedRole
@@ -743,6 +818,7 @@ function renderPostDraftAnalysis() {
 
 function render() {
   renderTurn();
+  renderFearlessSeriesStatus();
   renderTeam("blue");
   renderTeam("red");
   if (session && !session.finished && session.turn?.isUserTurn) {
@@ -751,11 +827,13 @@ function render() {
     elements.grid.replaceChildren();
   }
   elements.copyDraft.disabled = !session || busy;
-  elements.startDraft.disabled = busy || !Object.keys(championCatalog).length;
+  elements.startDraft.disabled = busy || !Object.keys(championCatalog).length || Boolean(session && !session.finished);
   elements.playBlue.disabled = busy || Boolean(session && !session.finished);
   elements.playRed.disabled = busy || Boolean(session && !session.finished);
   elements.gameMasterMode.disabled = busy || Boolean(session && !session.finished);
   elements.manualMode.disabled = busy || Boolean(session && !session.finished);
+  elements.fearlessMode.disabled = busy || Boolean(session && !session.finished);
+  elements.resetFearlessSeries.disabled = busy || Boolean(session && !session.finished);
   if (session?.finished) elements.summaryStatus.textContent = "Copy draft summary is ready.";
   renderPostDraftAnalysis();
   renderMatchupBar();
@@ -790,6 +868,16 @@ async function copyDraft() {
   } catch {
     elements.summaryStatus.textContent = "Clipboard access is unavailable in this browser.";
   }
+}
+
+function resetFearlessSeries() {
+  if (session && !session.finished) return;
+  fearlessSeriesGames = [];
+  saveFearlessSeries();
+  session = null;
+  livePreview = null;
+  previewCache.clear();
+  render();
 }
 
 function renderItemStats(stats = {}) {
@@ -939,6 +1027,8 @@ if (scenarioRequested) {
   }
   elements.gameMasterMode.addEventListener("click", () => setSelectedMode("gamemaster"));
   elements.manualMode.addEventListener("click", () => setSelectedMode("manual"));
+  elements.fearlessMode.addEventListener("change", renderFearlessSeriesStatus);
+  elements.resetFearlessSeries.addEventListener("click", resetFearlessSeries);
   elements.startDraft.addEventListener("click", startDraft);
   elements.copyDraft.addEventListener("click", copyDraft);
   elements.search.addEventListener("input", renderGrid);
@@ -950,7 +1040,7 @@ if (scenarioRequested) {
     const button = event.target.closest("button.champion-grid-cell");
     if (!button || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     event.preventDefault();
-    const buttons = [...elements.grid.querySelectorAll("button.champion-grid-cell")];
+    const buttons = [...elements.grid.querySelectorAll("button.champion-grid-cell:not(:disabled)")];
     const index = buttons.indexOf(button);
     const columns = getComputedStyle(elements.grid).gridTemplateColumns.split(" ").length;
     const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1

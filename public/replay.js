@@ -127,7 +127,7 @@ function renderReplayCharts(payload) {
   elements.goldChartEmpty.textContent = goldRendered
     ? ""
     : "Insufficient Data — at least two complete, simultaneous full-state cumulative team-gold snapshots during the game are required. Player net worth and position tracks are not substituted.";
-  elements.goldChartSource.textContent = `Source: ${payload.goldSnapshotSource ?? "full-state cumulative team gold unavailable"}. Only synchronized team totals are plotted.`;
+  elements.goldChartSource.textContent = `Source: ${payload.goldSnapshotSource ?? "full-state cumulative team gold unavailable"}. Gold is synchronized observed data; the displayed win probability is a heuristic logistic transform (not an empirical win rate).`;
 
   const objectivesRendered = appendReplayChart(elements.objectiveChart, objectiveSvg);
   elements.objectiveChartEmpty.hidden = objectivesRendered;

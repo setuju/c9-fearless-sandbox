@@ -55,6 +55,8 @@ test("landing hub, simulator, scenario, and replay have working navigation and a
   assert.match(simulator, /id="live-conflict"/);
   assert.match(simulator, /id="mode-gamemaster"[^>]*>GameMaster/);
   assert.match(simulator, /id="mode-manual"[^>]*>Manual Draftpick/);
+  assert.match(simulator, /id="fearless-mode"[\s\S]*value="hard"[\s\S]*value="soft"/);
+  assert.match(simulator, /id="fearless-series-status"/);
   assert.match(simulator, /id="post-draft-analysis"[^>]*hidden/);
   assert.match(simulator, /id="analysis-draft-source"/);
   assert.match(simulator, /id="analysis-items-source"/);
@@ -63,6 +65,10 @@ test("landing hub, simulator, scenario, and replay have working navigation and a
   assert.match(simulatorClient, /projectionSources\?\.draftWinPct\?\.source/);
   assert.match(simulatorClient, /Heuristic draft-only fallback/);
   assert.match(simulatorClient, /mode: selectedMode/);
+  assert.match(simulatorClient, /fearlessMode: elements\.fearlessMode\.value/);
+  assert.match(simulatorClient, /previousGames: fearlessSeriesGames\.map/);
+  assert.match(simulatorClient, /availabilityBySide/);
+  assert.match(simulatorClient, /fearless-hard/);
   assert.match(simulatorClient, /GameMaster is evaluating available options/);
   assert.match(simulatorClient, /\/api\/simulator\/intent/);
   assert.match(simulatorClient, /\/api\/simulator\/preview/);
