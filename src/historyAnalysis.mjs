@@ -32,6 +32,19 @@ function timeSeconds(event) {
     : Number(parts[1]) * 3600 + Number(parts[2]) * 60 + Number(parts[3]);
 }
 
+function eventProvenance(event) {
+  const eventIndex = event?.eventIndex ?? null;
+  const sequenceNumber = event?.sequenceNumber ?? null;
+  if (eventIndex === null && sequenceNumber === null) return null;
+  return {
+    kind: "event",
+    eventIndex,
+    sequenceNumber,
+    eventType: event?.type ?? null,
+    timeSec: timeSeconds(event),
+  };
+}
+
 function distance(left, right) {
   if (!hasPosition(left) || !hasPosition(right)) return null;
   const x = Number(left.x) - Number(right.x);
@@ -60,6 +73,9 @@ function normalizeKills(game, timeline) {
       distanceUnits: event.distanceUnits ?? distance(event.killerPos ?? event.stats?.position, event.victimPos ?? event.targetPosition),
       killerRole: event.role,
       victimRole: event.targetRole,
+      eventIndex: event.eventIndex,
+      sequenceNumber: event.sequenceNumber,
+      type: event.type,
     }));
   const seen = new Set();
   return source.filter((kill) => {
@@ -106,6 +122,8 @@ function normalizeObjectives(game, timeline) {
   return timeline.filter((event) => /slay/i.test(event.type)).map((event) => ({
     type: event.type,
     timeSec: timeSeconds(event),
+    eventIndex: event.eventIndex,
+    sequenceNumber: event.sequenceNumber,
     playerId: event.playerId,
     teamId: event.teamId,
     pos: event.stats?.position ?? null,
@@ -115,8 +133,12 @@ function normalizeObjectives(game, timeline) {
 function inventoryAt25(game) {
   const tracks = game.inventoryTracks ?? game.inventoriesAt25 ?? [];
   const atTwentyFive = tracks.filter((entry) => Number(entry.timeSec) <= 25 * 60).at(-1);
-  if (atTwentyFive) return { entries: atTwentyFive.players ?? atTwentyFive.inventory ?? [], observedAt25: true };
-  return { entries: game.finalInventory ?? [], observedAt25: false };
+  if (atTwentyFive) return {
+    entries: atTwentyFive.players ?? atTwentyFive.inventory ?? [],
+    observedAt25: true,
+    timeSec: Number(atTwentyFive.timeSec),
+  };
+  return { entries: game.finalInventory ?? [], observedAt25: false, timeSec: null };
 }
 
 function buildMistakes(game, kills, positions, objectives, roleById, fallbackLog, skippedRules) {
@@ -135,6 +157,7 @@ function buildMistakes(game, kills, positions, objectives, roleById, fallbackLog
       role,
       teamId: kill.victimTeamId,
       confidence: "high",
+      provenance: eventProvenance(kill),
       evidence: { killerId: kill.killerId, killerTeamId: kill.killerTeamId, distanceUnits: kill.distanceUnits },
       remediation: `${role ?? "The player"} should preserve a safe route and track missing opponents; review the wave and nearby vision before contesting the next early trade.`,
     });
@@ -161,6 +184,7 @@ function buildMistakes(game, kills, positions, objectives, roleById, fallbackLog
           role: objective.playerId ? roleById.get(String(objective.playerId)) ?? null : null,
           teamId: affectedTeamId,
           confidence: "medium",
+          provenance: eventProvenance(objective),
           evidence: { objectiveType: objective.type, securedByTeamId: objective.teamId, radiusUnits: 2000, lookbackSec: 15 },
           remediation: "Scout objective setup earlier, keep a teammate in contest range, or trade cross-map deliberately instead of yielding the objective without nearby support.",
         });
@@ -183,6 +207,7 @@ function buildMistakes(game, kills, positions, objectives, roleById, fallbackLog
           role: event.playerId ? roleById.get(String(event.playerId)) ?? null : null,
           teamId: affectedTeamId,
           confidence: "medium",
+          provenance: eventProvenance(event),
           evidence: { structureType: event.type, destroyedByTeamId: event.teamId, radiusUnits: 1500, lookbackSec: 10 },
           remediation: "Track the opposing wave and jungle position; defend the plate with nearby numbers or concede it only when the cross-map trade is favorable.",
         });
@@ -201,6 +226,12 @@ function buildMistakes(game, kills, positions, objectives, roleById, fallbackLog
       role: roleById.get(String(player.playerId)) ?? null,
       teamId: player.teamId ?? null,
       confidence: "low",
+      provenance: {
+        kind: "snapshot",
+        snapshot: inventory.observedAt25 ? "minute-25-inventory" : "final-inventory-proxy",
+        timeSec: inventory.timeSec,
+        playerId: player.playerId,
+      },
       evidence: {
         observedItemEntries: itemCount,
         inventoryObservedAt25: inventory.observedAt25,
@@ -421,7 +452,15 @@ export function analyzeGame(input, championRoles, profilesByTeam = null) {
   const objectives = normalizeObjectives(game, timeline);
   const structures = Array.isArray(game.structures) ? game.structures : timeline
     .filter((event) => /destroyTurretPlate/i.test(event.type))
-    .map((event) => ({ type: event.type, timeSec: timeSeconds(event), playerId: event.playerId, teamId: event.teamId, pos: event.stats?.position ?? null }));
+    .map((event) => ({
+      type: event.type,
+      timeSec: timeSeconds(event),
+      eventIndex: event.eventIndex,
+      sequenceNumber: event.sequenceNumber,
+      playerId: event.playerId,
+      teamId: event.teamId,
+      pos: event.stats?.position ?? null,
+    }));
   const positionsAvailable = positions.length > 0;
   const killsAvailable = game.dataAvailability?.kills !== false && (Array.isArray(game.kills) || timeline.some((event) => /killed-player|multikilled-player/i.test(event.type)));
   const finalInventoryAvailable = Array.isArray(game.finalInventory) && game.finalInventory.length > 0;

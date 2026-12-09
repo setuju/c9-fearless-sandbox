@@ -1,4 +1,4 @@
-import { itemInitials, renderEventCard } from "./history-timeline.mjs";
+import { itemInitials, renderEventCard, resolveEventProvenanceId } from "./history-timeline.mjs";
 import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJsonl } from "./history-upload.mjs";
 import { createReplayPlayback } from "./replay-playback.mjs";
 import { appendReplayChart, buildGoldDeltaPoints, buildMajorObjectiveTimings, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
@@ -305,6 +305,27 @@ function formatMistakeEvidence(evidenceJson) {
   return details.length ? `${details.join("; ")}.` : empty;
 }
 
+function provenanceLabel(mistake) {
+  const provenance = mistake?.provenance;
+  if (provenance?.kind === "event") {
+    const sourceId = resolveEventProvenanceId(provenance, activeReplayPayload?.timeline ?? replayTimeline);
+    return sourceId ?? "Unavailable (source event not found)";
+  }
+  if (provenance?.kind === "snapshot") {
+    let hash = 2166136261;
+    for (const character of String(provenance.playerId ?? "unknown")) {
+      hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+    }
+    const snapshotType = provenance.snapshot === "minute-25-inventory" ? "INV25" : "FINAL";
+    const time = provenance.timeSec !== null && provenance.timeSec !== undefined
+      && Number.isFinite(Number(provenance.timeSec)) ? Math.round(Number(provenance.timeSec)) : "unknown";
+    const id = `SN-${snapshotType}-${time}-${(hash >>> 0).toString(36)}`;
+    const description = snapshotType === "INV25" ? "minute-25 inventory snapshot" : "final-inventory proxy";
+    return `${id} (${description})`;
+  }
+  return "Unavailable (no source reference)";
+}
+
 function generateTacticalBriefing(data) {
   const game = data?.game ?? {};
   const markdownText = (value) => String(value ?? "Unavailable")
@@ -394,9 +415,11 @@ function renderActiveMistakes({ index, mistakes }) {
     heading.textContent = `${String(mistake.type ?? "Review cue").replaceAll("_", " ")} · ${formatTime(mistake.timeSec)} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence ?? "confidence unavailable"} confidence`;
     const evidence = document.createElement("p");
     evidence.textContent = `Observed evidence: ${formatMistakeEvidence(mistake.evidence)}`;
+    const provenance = document.createElement("p");
+    provenance.textContent = `Provenance: ${provenanceLabel(mistake)}`;
     const remediation = document.createElement("p");
     remediation.textContent = `Review suggestion: ${mistake.remediation ?? "Review the surrounding timeline events."}`;
-    item.append(heading, evidence, remediation);
+    item.append(heading, evidence, provenance, remediation);
     return item;
   }));
   elements.mistakeOverlay.hidden = false;
@@ -603,9 +626,11 @@ function renderMistakeAnalysis(data) {
       heading.textContent = `${String(mistake.type).replaceAll("_", " ")}${time} · ${mistake.role ?? "role unavailable"} · ${mistake.confidence} confidence`;
       const evidence = document.createElement("p");
       evidence.textContent = `Observed evidence: ${formatMistakeEvidence(mistake.evidence)}`;
+      const provenance = document.createElement("p");
+      provenance.textContent = `Provenance: ${provenanceLabel(mistake)}`;
       const remediation = document.createElement("p");
       remediation.textContent = `Remediation: ${mistake.remediation}`;
-      item.append(heading, evidence, remediation);
+      item.append(heading, evidence, provenance, remediation);
       list.append(item);
     }
     elements.mistakeContent.append(list);

@@ -656,6 +656,7 @@ h1 span { color: var(--accent); }
 .event-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; min-width: 0; }
 .event-card-heading-group { display: grid; gap: 4px; min-width: 0; }
 .event-card-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; color: #cbd5e1; font: 13px "JetBrains Mono", monospace; }
+.event-card-provenance { flex: 0 1 auto; max-width: 100%; overflow: hidden; color: #94a3b8; font: 13px "JetBrains Mono", monospace; text-overflow: ellipsis; white-space: nowrap; }
 .event-card-seq { color: #f0c869; font: 700 clamp(18px, 2vw, 24px) "Cinzel", Georgia, serif; font-family: "Cinzel", Georgia, serif; font-size: clamp(18px, 2vw, 24px); font-weight: 700; }
 .event-card-side, .event-card-role { flex: 0 0 auto; padding: 3px 9px; border: 1px solid transparent; border-radius: 6px; font: 700 13px "Inter", system-ui, sans-serif; letter-spacing: .06em; }
 .event-card-side[data-side="blue"] { border-color: rgba(56, 189, 248, .5); background: rgba(56, 189, 248, .2); color: #7dd3fc; }

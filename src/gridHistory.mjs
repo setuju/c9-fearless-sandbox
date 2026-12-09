@@ -963,6 +963,9 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   const inventories = inventoryFromTimeline(timeline, roster);
   const kills = timeline.filter((event) => event.kind === "combat").map((event) => ({
     timeSec: event.timeSec,
+    eventIndex: event.eventIndex,
+    sequenceNumber: event.sequenceNumber,
+    type: event.type,
     killerId: event.playerId,
     killerTeamId: event.teamId,
     killerRole: event.role,
@@ -976,6 +979,8 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   const objectives = timeline.filter((event) => event.kind === "objective").map((event) => ({
     type: event.type,
     timeSec: event.timeSec,
+    eventIndex: event.eventIndex,
+    sequenceNumber: event.sequenceNumber,
     playerId: event.playerId,
     teamId: event.teamId,
     pos: event.position,
@@ -983,6 +988,8 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   const structures = timeline.filter((event) => event.kind === "structure").map((event) => ({
     type: event.type,
     timeSec: event.timeSec,
+    eventIndex: event.eventIndex,
+    sequenceNumber: event.sequenceNumber,
     playerId: event.playerId,
     teamId: event.teamId,
     pos: event.position,

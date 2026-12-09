@@ -5,6 +5,44 @@ function normalizedName(name) {
   return String(name ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
 }
 
+function provenanceToken(value, fallback = "unknown") {
+  return String(value ?? fallback).toLocaleLowerCase("en-US")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40) || fallback;
+}
+
+export function buildEventProvenanceId(event = {}) {
+  const hasGameTime = event.timeSec !== null && event.timeSec !== undefined && String(event.timeSec).trim() !== "";
+  const gameTime = hasGameTime ? Number(event.timeSec) : Number.NaN;
+  const occurredAt = Date.parse(String(event.occurredAt ?? ""));
+  const timestamp = Number.isFinite(gameTime) && gameTime >= 0
+    ? String(Math.round(gameTime * 1000))
+    : Number.isFinite(occurredAt) ? String(occurredAt) : "unknown";
+  const eventType = provenanceToken(event.type ?? event.kind, "event");
+  const sourceIndex = event.eventIndex !== null && event.eventIndex !== undefined
+    ? `i${provenanceToken(event.eventIndex)}`
+    : `s${provenanceToken(event.sequenceNumber, "0")}`;
+  return `EV-${timestamp}-${eventType}-${sourceIndex}`;
+}
+
+export function resolveEventProvenanceId(provenance, events) {
+  if (provenance?.kind !== "event" || !Array.isArray(events)) return null;
+  const hasEventIndex = provenance.eventIndex !== null && provenance.eventIndex !== undefined;
+  if (!hasEventIndex && (provenance.sequenceNumber === null || provenance.sequenceNumber === undefined
+    || !provenance.eventType)) return null;
+  const matches = events.filter((event) => {
+    if (hasEventIndex && String(event.eventIndex) !== String(provenance.eventIndex)) return false;
+    if (provenance.sequenceNumber !== null && provenance.sequenceNumber !== undefined
+      && String(event.sequenceNumber) !== String(provenance.sequenceNumber)) return false;
+    if (provenance.eventType && String(event.type) !== String(provenance.eventType)) return false;
+    if (provenance.timeSec !== null && provenance.timeSec !== undefined
+      && Math.round(Number(event.timeSec) * 1000) !== Math.round(Number(provenance.timeSec) * 1000)) return false;
+    return true;
+  });
+  return matches.length === 1 ? buildEventProvenanceId(matches[0]) : null;
+}
+
 function timestampLabel(event) {
   const parsed = Date.parse(String(event.occurredAt ?? ""));
   if (Number.isFinite(parsed)) {
@@ -275,6 +313,8 @@ function renderItems(document, inventory, itemCatalog, callbacks) {
 export function renderEventCard(event, options = {}) {
   const document = options.document ?? globalThis.document;
   const card = makeElement(document, "article", "event-card");
+  const provenanceId = buildEventProvenanceId(event);
+  card.setAttribute("data-provenance-id", provenanceId);
   card.setAttribute("data-kind", String(event.kind ?? "result"));
   card.setAttribute("aria-label", `Timeline event ${event.sequenceNumber ?? ""}: ${event.label ?? "Event observed"}`);
   const championKey = String(event.championKey ?? "").replace(/[^a-zA-Z0-9]/g, "");
@@ -295,6 +335,10 @@ export function renderEventCard(event, options = {}) {
   const heading = makeElement(document, "header", "event-card-header");
   const sequenceText = `#${event.sequenceNumber ?? "—"}${event.draftSlot ? ` · draft ${event.draftSlot}` : ""}`;
   heading.append(makeElement(document, "span", "event-card-seq", sequenceText));
+  const provenanceBadge = makeElement(document, "span", "event-card-provenance", provenanceId);
+  provenanceBadge.title = "Forensic trace · provenance identifier for this source event";
+  provenanceBadge.setAttribute("aria-label", `Provenance ID ${provenanceId}`);
+  heading.append(provenanceBadge);
   if (event.side) {
     const side = String(event.side).toLocaleLowerCase("en-US");
     const badge = makeElement(document, "span", "event-card-side", side.toLocaleUpperCase("en-US"));
