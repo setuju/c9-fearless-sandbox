@@ -1,7 +1,7 @@
 import { itemInitials, renderEventCard } from "./history-timeline.mjs";
 import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJsonl } from "./history-upload.mjs";
 import { createReplayPlayback } from "./replay-playback.mjs";
-import { appendReplayChart, buildGoldDeltaPoints, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
+import { appendReplayChart, buildGoldDeltaPoints, buildMajorObjectiveTimings, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
 
 const elements = {
   replayStatus: document.querySelector("#grid-replay-status"),
@@ -39,6 +39,7 @@ const elements = {
   stepForward: document.querySelector("#timeline-step-forward"),
   timelineSpeed: document.querySelector("#timeline-speed"),
   showMistakes: document.querySelector("#show-what-went-wrong"),
+  briefingDownload: document.querySelector("#download-tactical-briefing"),
   filterMenu: document.querySelector("#timeline-filter"),
   filterCount: document.querySelector("#timeline-filter-count"),
   scrubber: document.querySelector("#timeline-scrubber"),
@@ -72,6 +73,7 @@ let resumeAfterScrub = false;
 let replayTimeline = [];
 let replayCards = new Map();
 let replayMistakes = [];
+let activeReplayPayload = null;
 let hiddenEventCount = 0;
 
 const NO_TIMELINE_EVENTS_MESSAGE = "No relevant timeline events were associated with this game ID.";
@@ -301,6 +303,77 @@ function formatMistakeEvidence(evidenceJson) {
       return `${label.charAt(0).toLocaleUpperCase("en-US")}${label.slice(1)}: ${text}`;
     });
   return details.length ? `${details.join("; ")}.` : empty;
+}
+
+function generateTacticalBriefing(data) {
+  const game = data?.game ?? {};
+  const markdownText = (value) => String(value ?? "Unavailable")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/([\\`*_{}\[\]()!<>|])/g, "\\$1");
+  const teams = Array.isArray(game.teams)
+    ? game.teams.map((team) => String(team?.name ?? "").trim()).filter(Boolean)
+    : [];
+  const winnerTeamId = game.winnerTeamId ?? game.winner?.id;
+  const winnerTeam = winnerTeamId !== null && winnerTeamId !== undefined && Array.isArray(game.teams)
+    ? game.teams.find((team) => String(team?.id) === String(winnerTeamId))
+    : null;
+  const winner = game.outcomeVerified === true
+    ? game.winner?.name ?? winnerTeam?.name ?? "Winner unavailable"
+    : "Unverified";
+  const mistakes = Array.isArray(data?.mistakes) ? data.mistakes.slice(0, 3) : [];
+  const mistakeLines = mistakes.length
+    ? mistakes.map((mistake) => {
+      const time = gameSeconds(mistake?.timeSec) === null ? "Time unavailable" : formatTime(mistake.timeSec);
+      const type = String(mistake?.type ?? "Review cue").replaceAll("_", " ");
+      return `- ${time} · ${markdownText(type)}: ${markdownText(formatMistakeEvidence(mistake?.evidence))}`;
+    })
+    : ["- No event-based mistakes were available for this replay."];
+  const objectives = Array.isArray(data?.objectiveTimings) ? data.objectiveTimings : [];
+  const objectiveLines = objectives.length
+    ? objectives.map((objective) => `- ${formatTime(objective.timeSec)} — ${markdownText(objective.label)}`)
+    : ["- No timed Drake or Baron events were available in the observed timeline."];
+
+  return [
+    "# Tactical Briefing",
+    "",
+    "## Match Info",
+    `- Teams: ${markdownText(teams.length ? teams.join(" vs ") : "Unavailable")}`,
+    `- Winner: ${markdownText(winner)}`,
+    "",
+    "## Top 3 Mistakes",
+    ...mistakeLines,
+    "",
+    "## Key Objective Timings",
+    ...objectiveLines,
+    "",
+    "## Coach's Note",
+    "Use these event cues to guide film review, not as proof of cause. GRID event absence is not evidence that an event did not happen.",
+    "",
+  ].join("\n");
+}
+
+function downloadMarkdownFile(markdown, platform) {
+  const blob = new platform.Blob([markdown], { type: "text/markdown;charset=utf-8" });
+  const objectUrl = platform.URL.createObjectURL(blob);
+  const link = platform.document.createElement("a");
+  link.href = objectUrl;
+  link.download = "tactical-briefing.md";
+  link.hidden = true;
+  platform.document.body.append(link);
+  link.click();
+  link.remove();
+  (platform.setTimeout ?? setTimeout)(() => platform.URL.revokeObjectURL(objectUrl), 0);
+}
+
+function downloadTacticalBriefing() {
+  if (!activeReplayPayload) return;
+  const analysis = activeReplayPayload.analysis?.mistakeAnalysis;
+  const markdown = generateTacticalBriefing({
+    game: activeReplayPayload.game,
+    mistakes: analysis?.mistakes ?? [],
+    objectiveTimings: buildMajorObjectiveTimings(activeReplayPayload.timeline),
+  });
+  downloadMarkdownFile(markdown, { document, Blob, URL });
 }
 
 function renderActiveMistakes({ index, mistakes }) {
@@ -632,6 +705,8 @@ async function renderGridReplay(payload) {
   playback.reset();
   await loadDetailsCatalogs();
   const { game, analysis = {}, timeline = [], stream = {} } = payload;
+  activeReplayPayload = payload;
+  elements.briefingDownload.disabled = false;
   const mistakeAnalysis = analysis.mistakeAnalysis ?? null;
   elements.result.hidden = false;
   elements.resultTitle.textContent = `${(game.teams ?? []).map((team) => team.name).join(" vs ")} · game ${game.gameNumber}`;
@@ -856,6 +931,7 @@ elements.stepBackward.addEventListener("click", stepBackward);
 elements.stepForward.addEventListener("click", stepForward);
 elements.timelineSpeed.addEventListener("change", () => playback.setSpeed(elements.timelineSpeed.value));
 elements.showMistakes.addEventListener("click", () => playback.setMistakesVisible(!playback.getState().mistakesVisible));
+elements.briefingDownload.addEventListener("click", downloadTacticalBriefing);
 elements.scrubber.addEventListener("input", seekFromScrubber);
 elements.scrubber.addEventListener("change", finishScrub);
 for (const { key, shown } of EVENT_FILTERS) {

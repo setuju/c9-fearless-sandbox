@@ -72,6 +72,16 @@ function majorObjectiveLabel(event) {
   return null;
 }
 
+export function buildMajorObjectiveTimings(events) {
+  return (Array.isArray(events) ? events : [])
+    .map((event) => ({
+      label: majorObjectiveLabel(event),
+      timeSec: finiteNonNegative(event?.timeSec),
+    }))
+    .filter((event) => event.label && event.timeSec !== null)
+    .sort((left, right) => left.timeSec - right.timeSec);
+}
+
 export function buildGoldDeltaPoints(snapshots, objectiveEvents = []) {
   const byTime = new Map();
   for (const snapshot of Array.isArray(snapshots) ? snapshots : []) {
@@ -132,12 +142,7 @@ export function renderGoldDeltaSvg(points, objectiveEvents = []) {
   if (safePoints.some((point) => point.timeSec === null
     || !Number.isFinite(point.goldDelta))
     || new Set(safePoints.map((point) => point.timeSec)).size < 2) return null;
-  const objectiveMarkers = (Array.isArray(objectiveEvents) ? objectiveEvents : [])
-    .map((event) => ({
-      label: majorObjectiveLabel(event),
-      timeSec: finiteNonNegative(event?.timeSec),
-    }))
-    .filter((event) => event.label && event.timeSec !== null);
+  const objectiveMarkers = buildMajorObjectiveTimings(objectiveEvents);
   const probabilityPoints = buildWinProbabilityPoints(safePoints);
   const width = 720;
   const height = 320;
