@@ -59,7 +59,7 @@ change it to `node --test tests/` (directory form breaks on mixed .mjs/.ts).
 
 After any change that touches `src/`, `public/`, `scripts/`, or `tests/`:
 
-1. `npm test` → must report **222 pass, 0 fail**
+1. `npm test` → must report **223 pass, 0 fail**
 2. `npm run test:vercel` → must report **11 pass, 0 fail**
 3. If UI or verification touched: `CHROME_BIN=/usr/bin/chromium npm run verify:step27`
    → must print `STEP 27 PASSED`
