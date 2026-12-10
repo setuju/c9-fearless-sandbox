@@ -18,7 +18,7 @@ with GRID replay, empirical vs heuristic labeling, and deterministic CDP verific
 |---|---|
 | Install | `npm install` |
 | Dev server | `npm run dev` (port 4173) |
-| Unit tests (222) | `npm test` |
+| Unit tests (223) | `npm test` |
 | Vercel suite (11) | `npm run test:vercel` |
 | Fixture test (TS) | `npm run test:fixture` |
 | Build GRID fixture | `npm run build:fixture` |

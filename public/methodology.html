@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="Scientific framework and engineering methodology of C9 Coach Lab: DIKW pipeline, zero-leak processing, Wilson score intervals, logistic win curves, and forensic trace provenance.">
+    <title>Methodology &amp; Scientific Framework · C9 Coach Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/story.css">
+  </head>
+  <body>
+    <div class="app-shell story-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">C9 COACH LAB<span>SCIENTIFIC FRAMEWORK &amp; METHODOLOGY</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot" aria-hidden="true"></span> EMPIRICAL × MATHEMATICAL RIGOR</span>
+      </header>
+
+      <nav class="top-nav story-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/teams" class="nav-link">Teams</a>
+        <a href="/replay" class="nav-link">Replay</a>
+        <a href="/scenario" class="nav-link">Scenario</a>
+        <a href="/story" class="nav-link">Story</a>
+        <a href="/methodology" class="nav-link" aria-current="page">Methodology</a>
+      </nav>
+
+      <main class="story-main">
+        <section class="story-hero" aria-labelledby="methodology-title">
+          <div class="story-hero-copy">
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> SCIENTIFIC RIGOR &amp; REPRODUCIBILITY</p>
+            <h1 id="methodology-title">Engineering &amp; Statistical <span>Methodology.</span></h1>
+            <p class="story-lede">The architectural foundations, statistical bounds, mathematical formulations, and engineering controls powering the C9 Fearless Sandbox platform.</p>
+            <a class="story-hero-link" href="#dikw-pipeline">Explore the framework <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="story-hero-signal" aria-label="Methodology pipeline summary">
+            <span>DATA</span><i aria-hidden="true"></i><span>EVIDENCE</span><i aria-hidden="true"></i><span>WISDOM</span>
+            <strong>Empirical observations <b>×</b> Heuristic boundaries</strong>
+          </div>
+        </section>
+
+        <!-- Section 1: The DIKW Pipeline -->
+        <section class="story-section" id="dikw-pipeline" aria-labelledby="dikw-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">01 / ARCHITECTURAL ONTOLOGY</p>
+              <h2 id="dikw-title">The DIKW Pipeline.</h2>
+            </div>
+            <p class="story-section-aside">Transforming raw telemetry into sound competitive decisions without confusing observation with causal certainty.</p>
+          </div>
+          <p class="story-section-intro">Competitive esports analytics frequently collapses distinct epistemic layers into monolithic "AI scores." C9 Coach Lab enforces the classic Data-Information-Knowledge-Wisdom (DIKW) hierarchy across distinct application modules:</p>
+          <div class="story-dikw-pipeline">
+            <article>
+              <span>LEVEL 1 · DATA</span>
+              <h3><a href="/replay">Raw Event Streams</a></h3>
+              <p>Chronological game feeds from GRID (LoL state snapshots, kills, objective drops, purchases, level-ups). Preserved in original sequence with immutable event timestamps.</p>
+            </article>
+            <article>
+              <span>LEVEL 2 · INFORMATION</span>
+              <h3><a href="/teams">Aggregated Metrics</a></h3>
+              <p>Structured statistics: cumulative gold deltas, objective trade matrices, and role pick/ban frequencies extracted across finished, verified matches.</p>
+            </article>
+            <article>
+              <span>LEVEL 3 · KNOWLEDGE</span>
+              <h3><a href="/simulator">Decision Models</a></h3>
+              <p>Fearless rule engines, role availability pools, intent alignment models, and multi-game draft state machines that quantify tactical trade-offs.</p>
+            </article>
+            <article>
+              <span>LEVEL 4 · WISDOM</span>
+              <h3>Tactical Briefings</h3>
+              <p>Actionable coaching decisions: exploiting opponent comfort deficits, executing tactical series pivots, and contextual remediation during tournament timeouts.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 2: Zero-Leak Data Architecture -->
+        <section class="story-section" id="zero-leak" aria-labelledby="zero-leak-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">02 / DATA INTEGRITY &amp; PRIVACY</p>
+              <h2 id="zero-leak-title">Zero-Leak Data Architecture.</h2>
+            </div>
+            <p class="story-section-aside">Local in-browser decompression and parsing guarantee zero data exfiltration of proprietary team scrims.</p>
+          </div>
+          <p class="story-section-intro">Professional teams cannot risk proprietary scrimmage data leaking to third-party cloud servers. Our architecture enforces a client-side execution sandbox:</p>
+          <div class="story-integrity-grid">
+            <article>
+              <span class="story-card-kicker">LOCAL EXECUTION</span>
+              <h3>Client-Side Decompression</h3>
+              <p>Using <code>fzstd</code>, series archives (<code>.jsonl.zst</code>) and uncompressed JSON Lines are decompressed and parsed entirely inside the user's browser memory.</p>
+            </article>
+            <article>
+              <span class="story-card-kicker">ZERO EXFILTRATION</span>
+              <h3>No File Uploads</h3>
+              <p>The server never receives match telemetry files. Network inspectors confirm zero HTTP POST payloads containing game data; the backend only serves static code and Data Dragon references.</p>
+            </article>
+            <article>
+              <span class="story-card-kicker">DETERMINISTIC ISOLATION</span>
+              <h3>Sandboxed State</h3>
+              <p>Parsing pipelines isolate each series session. Reconstructed timelines, player coordinate mappings, and inventory snapshots remain volatile in browser session memory.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 3: Statistical Rigor -->
+        <section class="story-section" id="statistical-rigor" aria-labelledby="stats-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">03 / MATHEMATICAL FORMULATIONS</p>
+              <h2 id="stats-title">Statistical Rigor.</h2>
+            </div>
+            <p class="story-section-aside">Rejecting naive percentage claims in favor of interval estimation and explicit heuristic modeling.</p>
+          </div>
+          <p class="story-section-intro">Esports broadcasts frequently report misleading figures such as "100% win rate (1-0)" or "50% win rate (5-5)". We treat win rates as binomial proportions subject to estimation uncertainty.</p>
+
+          <article class="story-architecture-card" style="margin-bottom: 20px;">
+            <span class="story-card-kicker">INTERVAL ESTIMATION · EMPIRICAL</span>
+            <h3>Wilson Score Interval</h3>
+            <p>For a binomial proportion $\hat{p} = w / n$ from $n$ trials with $w$ successes, the normal approximation interval fails badly when $n$ is small or $\hat{p}$ is near 0 or 1. We compute the asymmetric Wilson score interval with continuity correction at 95% confidence level ($z = 1.96$):</p>
+            <div class="story-code-window" style="margin: 16px 0;">
+              <div class="story-code-window-bar"><span>Mathematical Formulation</span><span>Wilson Score Interval</span></div>
+              <pre><code>                  p̂ + z²/(2n)  ±  z · √( (p̂(1 - p̂) + z²/(4n)) / n )
+Wilson Interval = ———————————————————————————————————————————————————
+                                    1 + z²/n
+
+where:
+  • n  = total verified games (sample size)
+  • w  = observed wins
+  • p̂  = observed win proportion (w / n)
+  • z  = 1.96 (standard normal quantile for two-sided 95% CI, α = 0.05)
+  • Lower Bound: W_lower = (p̂ + z²/(2n) - z·√(...)) / (1 + z²/n)</code></pre>
+            </div>
+            <p><strong>Small Sample Guardrail:</strong> When $n < 5$, the interface automatically appends a visible <span class="badge" style="background:#282b30; color:#cbd5e1; border:1px solid #475569; padding:2px 6px; border-radius:4px; font-size:12px;">Small Sample</span> badge and displays the full confidence interval (e.g., <code>50% (95% CI: 19% - 81%)</code>) to prevent coaches from mistaking low-n variance for tactical superiority.</p>
+          </article>
+
+          <article class="story-architecture-card">
+            <span class="story-card-kicker">WIN PROBABILITY MODEL · HEURISTIC</span>
+            <h3>Logistic Regression Sigmoid Curve</h3>
+            <p>During match timeline replay, the relationship between team gold advantage and match outcome is modeled via a calibrated logistic function rather than a step-function or unverified neural forecast:</p>
+            <div class="story-code-window" style="margin: 16px 0;">
+              <div class="story-code-window-bar"><span>Logistic Formulation</span><span>Sigmoid Win Curve</span></div>
+              <pre><code>                             1
+P(Win_Blue) = ——————————————————————————————
+                1 + exp( -ΔGold / 4000 )
+
+where:
+  • ΔGold = TotalGold_Blue - TotalGold_Red
+  • Scale parameter k = 4000 gold (calibrated empirical transition width)
+  • P(Win_Blue) = 0.50 (50.0%) when ΔGold = 0
+  • P(Win_Blue) ≈ 0.73 (73.1%) when ΔGold = +4,000
+  • P(Win_Blue) ≈ 0.88 (88.1%) when ΔGold = +8,000</code></pre>
+            </div>
+            <p><strong>Explicit Boundary Labeling:</strong> The curve is plotted alongside the cumulative gold delta on a dedicated secondary Y-axis (0% to 100%) and explicitly marked as <em>“Win Probability (heuristic)”</em> to remind analysts that momentum shifts and scaling spikes are not captured by a static gold differential model.</p>
+          </article>
+        </section>
+
+        <!-- Section 4: Advanced Draft Mechanics -->
+        <section class="story-section" id="draft-mechanics" aria-labelledby="draft-mechanics-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">04 / COMPETITIVE RULES &amp; HEURISTICS</p>
+              <h2 id="draft-mechanics-title">Advanced Draft Mechanics.</h2>
+            </div>
+            <p class="story-section-aside">Modeling modern Fearless tournament rule sets and scouting opponent champion pool exhaustion.</p>
+          </div>
+          <p class="story-section-intro">Drafting under Fearless restrictions introduces multi-game combinatorial constraints that standard single-game simulators cannot evaluate:</p>
+          <div class="story-guardrail-notes">
+            <article>
+              <span class="story-note-index">01</span>
+              <h3>Initiative Lock</h3>
+              <p>Permits testing both First Selection (Slot 1 pick privilege) and Side Advantage across games. Red side can simulate securing the opening pick action if tournament rules grant selection initiative.</p>
+            </article>
+            <article>
+              <span class="story-note-index">02</span>
+              <h3>Comfort Deficit Alert</h3>
+              <p>Tracks opponent champion mastery per role using historical relative pick frequency (<code>comfortScore &ge; 65</code>). If remaining comfort champions drop to $\le 3$, a red warning alerts coaches to apply target bans.</p>
+            </article>
+            <article>
+              <span class="story-note-index">03</span>
+              <h3>Hard vs Soft Fearless</h3>
+              <p>Supports <strong>Hard Fearless</strong> (champions picked by <em>either</em> team in previous games become locked for both) and <strong>Soft Fearless</strong> (locks only each team's own prior selections).</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 5: Forensic Trace & AI Grounding -->
+        <section class="story-section" id="forensic-trace" aria-labelledby="forensic-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">05 / VERIFIABLE EXPLANATIONS</p>
+              <h2 id="forensic-title">Forensic Trace &amp; AI Grounding.</h2>
+            </div>
+            <p class="story-section-aside">Every insight and review cue is cryptographically anchored to immutable event telemetry.</p>
+          </div>
+          <p class="story-section-intro">Generative AI models often produce convincing hallucinations when analyzing match outcomes. To guarantee trustworthiness, C9 Coach Lab implements a strict deterministic provenance architecture:</p>
+          <div class="story-architecture-grid">
+            <article class="story-architecture-card">
+              <span class="story-card-kicker">PROVENANCE COORDINATES</span>
+              <h3>Deterministic Event IDs</h3>
+              <p>Every timeline event card and post-game review cue carries a unique provenance identifier: <code>data-provenance-id="EV-{timestamp}-{eventType}"</code> (or snapshot coordinate <code>SNAP-{timestamp}-inventory</code>). Clicking a review cue immediately navigates the timeline to the exact source event.</p>
+            </article>
+            <article class="story-architecture-card">
+              <span class="story-card-kicker">CAUSAL BOUNDARIES</span>
+              <h3>Descriptive vs Causal Integrity</h3>
+              <p>Review cues state what was observed (e.g. <em>“Player was killed by an enemy from 621 units away”</em>) rather than claiming causal certainty (e.g. <em>“This death lost the game”</em>). Causal attribution is reserved for human coaching deliberation.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 6: The Agentic Engineering Workflow -->
+        <section class="story-section" id="agentic-workflow" aria-labelledby="agentic-title">
+          <div class="story-section-heading">
+            <div>
+              <p class="eyebrow">06 / VERIFIED AUTONOMY</p>
+              <h2 id="agentic-title">The Agentic Engineering Workflow.</h2>
+            </div>
+            <p class="story-section-aside">The JetBrains AI agent operates under strict contractual gates: red tests first, safe rollback on failure.</p>
+          </div>
+          <p class="story-section-intro">Development of C9 Coach Lab by JetBrains AI Junie follows an unyielding six-stage verification protocol defined in <code>.junie/AGENTS.md</code>:</p>
+          <div class="story-code-window">
+            <div class="story-code-window-bar"><span>Task Contract</span><span>Strict Workflow Protocol</span></div>
+            <pre><code>1. RECON          : Inspect working tree and target files. Working tree must be 100% clean.
+2. SMOKE TEST     : Author a targeted test reproducing the gap or asserting the new requirement.
+                    Run the test; it MUST fail initially (red).
+3. IMPLEMENT      : Apply the minimal, focused code change.
+4. VERIFY LOOP    : Execute the smoke test until green.
+5. FULL REGRESSION: Run `npm test` and `npm run test:vercel`.
+                    Run CDP headless Chromium verification (`verify:step27`).
+                    ALL suites must pass with zero failures.
+6. AUTONOMOUS GIT : Commit with standardized conventional commit message and push to main.
+                    IF ANY GATE FAILS: Safe rollback (`git reset --hard HEAD && git clean -fd`).</code></pre>
+          </div>
+        </section>
+      </main>
+
+      <footer class="story-footer">
+        <a href="/">← Back to the coaching hub</a>
+        <a href="/story">Workflow Story</a>
+        <span>EMPIRICAL METRICS · STATISTICALLY BOUNDED</span>
+        <nav class="legal-links" aria-label="Legal and information">
+          <a href="/methodology" aria-current="page">Methodology</a>
+          <a href="/how-to-use">How to use</a>
+          <a href="/license">License</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/credits">Credits</a>
+          <a href="/contact">Contact</a>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>
