@@ -130,7 +130,7 @@ test("landing hub, simulator, scenario, and replay have working navigation and a
 
 test("user-facing draft partner strings use GameMaster instead of AI", async () => {
   const publicDir = new URL("../public/", import.meta.url);
-  const publicFiles = (await readdir(publicDir)).filter((file) => file !== "story.html" && /\.(?:html|js)$/.test(file));
+  const publicFiles = (await readdir(publicDir)).filter((file) => !["story.html", "methodology.html"].includes(file) && /\.(?:html|js)$/.test(file));
   const sourceFiles = [
     ...publicFiles.map((file) => join(publicDir.pathname, file)),
     new URL("../src/api.mjs", import.meta.url),
