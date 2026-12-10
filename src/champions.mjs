@@ -224,6 +224,8 @@ function mapTopPairs(pairs, counter = false) {
     .filter(({ count, wins }) => count >= 2 && (!counter || wins > 0))
     .map(({ champion, count, wins }) => ({
       champion,
+      wins,
+      sampleSize: count,
       togetherCount: count,
       againstCount: wins,
       meetingCount: count,
@@ -252,13 +254,17 @@ function profileForChampion(key, aggregates) {
     roleDistribution,
     patchDistribution: Object.fromEntries([...item.patchDistribution.entries()]
       .sort(([left], [right]) => left.localeCompare(right, "en-US"))),
-    topSynergyPartners: mapTopPairs(item.synergy).map(({ champion, togetherCount, winRate }) => ({
+    topSynergyPartners: mapTopPairs(item.synergy).map(({ champion, wins, sampleSize, togetherCount, winRate }) => ({
       champion,
+      wins,
+      sampleSize,
       togetherCount,
       winRate,
     })),
-    topCounterPicks: mapTopPairs(item.counters, true).map(({ champion, againstCount, meetingCount, winRate }) => ({
+    topCounterPicks: mapTopPairs(item.counters, true).map(({ champion, wins, sampleSize, againstCount, meetingCount, winRate }) => ({
       champion,
+      wins,
+      sampleSize,
       againstCount,
       meetingCount,
       winRate,

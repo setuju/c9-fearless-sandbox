@@ -14,11 +14,12 @@ const roles = {
   },
 };
 
-function game({ seriesId, gameNumber, eligible = true, kcTempo = {}, actions = [] }) {
+function game({ seriesId, gameNumber, eligible = true, winnerTeamId = null, kcTempo = {}, actions = [] }) {
   return {
     seriesId,
     gameNumber,
     eligible,
+    winnerTeamId,
     teams: [
       { id: `kc-${gameNumber}`, name: "Karmine Corp", side: "blue" },
       { id: `c9-${gameNumber}`, name: "C9 Kia", side: "red" },
@@ -40,6 +41,7 @@ test("team index aggregates completed samples, role-tagged picks and bans, and p
     game({
       seriesId: "private-series-1",
       gameNumber: 1,
+      winnerTeamId: "kc-1",
       kcTempo: { firstVoidgrubSeconds: 430, firstDragonSeconds: 520 },
       actions: [
         { team: "kc", type: "pick", champion: "Ahri" },
@@ -51,6 +53,7 @@ test("team index aggregates completed samples, role-tagged picks and bans, and p
     game({
       seriesId: "private-series-1",
       gameNumber: 2,
+      winnerTeamId: "c9-2",
       kcTempo: { firstVoidgrubSeconds: 410 },
       actions: [
         { team: "kc", type: "pick", champion: "Ahri" },
@@ -64,15 +67,25 @@ test("team index aggregates completed samples, role-tagged picks and bans, and p
   const cloud9 = index.teams[1];
   assert.equal(kc.totalSeriesPlayed, 1);
   assert.equal(kc.eligibleGames, 2);
-  assert.deepEqual(kc.topPicksByRole.MID[0], { champion: "Ahri", count: 2, ratePerGame: 1 });
-  assert.deepEqual(kc.topPicksByRole.TOP[0], { champion: "Poppy", count: 1, ratePerGame: 0.5 });
-  assert.deepEqual(kc.topPicksByRole.JUNGLE[0], { champion: "Poppy", count: 1, ratePerGame: 0.5 });
-  assert.deepEqual(kc.topBansByRole.BOT[0], { champion: "Jinx", count: 2, ratePerGame: 1 });
+  assert.deepEqual(kc.topPicksByRole.MID[0], {
+    champion: "Ahri", count: 2, ratePerGame: 1, wins: 1, sampleSize: 2, winRate: 0.5,
+  });
+  assert.deepEqual(kc.topPicksByRole.TOP[0], {
+    champion: "Poppy", count: 1, ratePerGame: 0.5, wins: 1, sampleSize: 1, winRate: 1,
+  });
+  assert.deepEqual(kc.topPicksByRole.JUNGLE[0], {
+    champion: "Poppy", count: 1, ratePerGame: 0.5, wins: 1, sampleSize: 1, winRate: 1,
+  });
+  assert.deepEqual(kc.topBansByRole.BOT[0], {
+    champion: "Jinx", count: 2, ratePerGame: 1, wins: 1, sampleSize: 2, winRate: 0.5,
+  });
   assert.equal(kc.tempoFingerprint.firstVoidgrub.averageSeconds, 420);
   assert.equal(kc.tempoFingerprint.firstVoidgrub.sampleSize, 2);
   assert.equal(kc.tempoFingerprint.firstDragon.averageSeconds, 520);
   assert.equal(kc.tempoFingerprint.firstDragon.sampleSize, 1);
-  assert.deepEqual(cloud9.topPicksByRole.TOP[0], { champion: "Aatrox", count: 1, ratePerGame: 0.5 });
+  assert.deepEqual(cloud9.topPicksByRole.TOP[0], {
+    champion: "Aatrox", count: 1, ratePerGame: 0.5, wins: 0, sampleSize: 1, winRate: 0,
+  });
   assert.equal(cloud9.tempoFingerprint.firstDragon.averageSeconds, 470);
   assert.equal(cloud9.tempoFingerprint.firstVoidgrub.averageSeconds, null);
 });
@@ -121,7 +134,7 @@ test("team intelligence page explains source boundaries and renders small-sample
   ]);
   assert.match(html, /href="\/teams" class="nav-link" aria-current="page">Teams/);
   assert.match(html, /Winner’s Logic/);
-  assert.match(html, /not win rates, predictions, or proof/);
+  assert.match(html, /not predictions or proof/);
   assert.match(script, /request\("\/api\/teams"\)/);
   assert.match(script, /request\("\/api\/champions"\)/);
   assert.match(script, /squareIconUrl/);

@@ -17,8 +17,10 @@ type GameMetadata = {
   seriesId: string;
   number: number;
   startedAt: string;
+  winnerTeamId: string;
   teams: TeamMetadata[];
   draftActions: Map<number, { teamId: string; type: string; champion: string }>;
+  players: { playerId: string; teamId: string; name: string; champion: string; participationStatus: string }[];
   firstObjectivesByTeam: Record<string, { firstVoidgrubSeconds?: number; firstDragonSeconds?: number }>;
 };
 
@@ -52,8 +54,10 @@ function buildGame(row: CsvRow): GameMetadata {
     seriesId: String(row.series_id),
     number,
     startedAt: String(row.started_at ?? ''),
+    winnerTeamId: String(row.winner_team_id ?? ''),
     teams,
     draftActions: new Map(),
+    players: [],
     firstObjectivesByTeam: Object.fromEntries(teams.map((team) => [team.id, {}])),
   };
 }
@@ -200,9 +204,10 @@ async function main(): Promise<void> {
     throw new Error(`Local GRID metadata is unavailable under ${GRID}; set STL_DATA_DIR to the GRID starter directory.`);
   }
 
-  const [gameRows, seriesRows, roleContents] = await Promise.all([
+  const [gameRows, seriesRows, rosterRows, roleContents] = await Promise.all([
     readFile(gamesPath, 'utf8').then(parseCsv),
     readFile(seriesPath, 'utf8').then(parseCsv),
+    readFile(join(GRID, 'meta', 'rosters.csv'), 'utf8').then(parseCsv),
     readFile(rolesPath, 'utf8'),
   ]);
   const seriesById = new Map(seriesRows.map((row) => [String(row.series_id ?? ''), row]));
@@ -219,6 +224,22 @@ async function main(): Promise<void> {
   const metadataGames = selectedRows
     .filter((row) => seriesWithFeeds.has(String(row.series_id)))
     .map(buildGame);
+  const selectedGameIds = new Set(metadataGames.map((game) => game.id));
+  const playersByGame = new Map<string, GameMetadata['players']>();
+  for (const row of rosterRows) {
+    const gameId = String(row.game_id ?? '');
+    const teamId = String(row.team_id ?? '');
+    const playerId = String(row.player_id ?? '');
+    const name = String(row.player_name ?? '').trim();
+    const champion = String(row.character_name ?? '').trim();
+    const participationStatus = String(row.participation_status ?? '').toLocaleLowerCase('en-US');
+    if (String(row.title ?? '').toLocaleLowerCase('en-US') !== 'lol'
+      || !selectedGameIds.has(gameId) || !playerId || !name || !champion || participationStatus !== 'active') continue;
+    const players = playersByGame.get(gameId) ?? [];
+    players.push({ playerId, teamId, name, champion, participationStatus });
+    playersByGame.set(gameId, players);
+  }
+  for (const game of metadataGames) game.players = playersByGame.get(game.id) ?? [];
   const gamesBySeries = new Map<string, GameMetadata[]>();
   for (const game of metadataGames) {
     const group = gamesBySeries.get(game.seriesId) ?? [];
@@ -234,8 +255,10 @@ async function main(): Promise<void> {
     seriesId: game.seriesId,
     gameNumber: game.number,
     eligible: true,
+    winnerTeamId: game.winnerTeamId,
     teams: game.teams,
     draftActions: [...game.draftActions.values()],
+    players: game.players,
     firstObjectivesByTeam: game.firstObjectivesByTeam,
   }));
   const index = buildTeamIndex(aggregateGames, JSON.parse(roleContents));

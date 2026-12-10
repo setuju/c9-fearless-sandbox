@@ -242,12 +242,16 @@ test("champion detail route caches Data Dragon details and derives profile-only 
     assert.deepEqual(champion.profile.roleDistribution, { MID: 2 });
     assert.deepEqual(champion.profile.topSynergyPartners[0], {
       champion: "Nautilus",
+      wins: 1,
+      sampleSize: 2,
       togetherCount: 2,
       winRate: 0.5,
     });
     assert.deepEqual(champion.profile.topSynergyPartners.map((pair) => pair.champion), ["Nautilus", "Rell"]);
     assert.deepEqual(champion.profile.topCounterPicks[0], {
       champion: "Sylas",
+      wins: 1,
+      sampleSize: 2,
       againstCount: 1,
       meetingCount: 2,
       winRate: 0.5,

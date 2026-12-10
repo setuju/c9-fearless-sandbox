@@ -1,3 +1,5 @@
+import { formatWilsonRate, wilsonInterval } from "./wilson.mjs";
+
 const elements = typeof document === "undefined" ? {} : {
   comparison: document.querySelector("#team-comparison"),
   error: document.querySelector("#teams-error"),
@@ -13,6 +15,10 @@ const MINIMUM_COMFORT_GAMES = 2;
 const MAX_COMFORT_POOL_FOR_ALERT = 3;
 let teamProfiles = [];
 const exclusionsByTeam = new Map();
+
+export function wilsonLowerBound(wins, total, z = 1.96) {
+  return wilsonInterval(wins, total, z)?.lower ?? null;
+}
 
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -57,6 +63,13 @@ function formatRate(rate) {
   return Number.isFinite(value) ? `${Math.round(value * 100)}% / game` : "—";
 }
 
+function appendWinRate(parent, wins, total, label) {
+  const sampleSize = Number(total) || 0;
+  const summary = makeElement("span", "team-action-win-rate", `${label}: ${formatWilsonRate(wins, total)}`);
+  if (sampleSize < 5) summary.append(makeElement("span", "team-small-sample-badge", "Small Sample"));
+  parent.append(summary);
+}
+
 function formatTime(seconds) {
   if (seconds === null || seconds === undefined || seconds === "") return "Not available";
   const value = Number(seconds);
@@ -95,6 +108,7 @@ function renderActionRows(entries, catalog) {
     const name = makeElement("span", "team-action-name", entry.champion);
     const detail = makeElement("span", "team-action-count", `${entry.count} · ${formatRate(entry.ratePerGame)}`);
     row.append(name, detail);
+    appendWinRate(row, entry.wins, entry.sampleSize, "Team win rate");
     list.append(row);
   }
   return list;
@@ -125,7 +139,7 @@ function renderTempoMetric(title, metric) {
   return card;
 }
 
-function renderTeamProfile(team, threshold, catalog) {
+export function renderTeamProfile(team, threshold, catalog) {
   const article = makeElement("article", "team-profile panel");
   article.append(makeElement("div", "team-profile-kicker", "EMPIRICAL PROFILE"));
   const heading = makeElement("div", "team-profile-heading");
@@ -147,6 +161,9 @@ function renderTeamProfile(team, threshold, catalog) {
     makeElement("div", "team-profile-stat", `${Number(team.eligibleGames) || 0} eligible games`),
     makeElement("div", "team-profile-stat", `${Number(team.tempoFingerprint?.firstVoidgrub?.sampleSize) || 0} Voidgrub timing samples`),
   );
+  const record = makeElement("div", "team-profile-stat team-profile-win-rate");
+  appendWinRate(record, team.record?.wins, team.record?.total, "Verified team record");
+  stats.append(record);
   article.append(stats);
 
   const tempo = makeElement("section", "team-tempo-section");
@@ -161,8 +178,33 @@ function renderTeamProfile(team, threshold, catalog) {
     tempo,
     renderRoleGroups("Top picks by curated role tag", team.topPicksByRole, catalog),
     renderRoleGroups("Top bans by champion role tag", team.topBansByRole, catalog),
+    renderPlayerRates(team.playerRecords),
   );
   return article;
+}
+
+function renderPlayerRates(playerRecords) {
+  const section = makeElement("section", "team-player-rates");
+  section.append(makeElement("h3", "team-role-group-title", "Player Win Rates · active roster"));
+  const list = makeElement("ul", "team-action-list team-player-rate-list");
+  if (!Array.isArray(playerRecords) || !playerRecords.length) {
+    list.append(makeElement("li", "team-action-empty", "No active-roster outcome data is available."));
+  } else {
+    for (const player of playerRecords) {
+      const row = makeElement("li", "team-player-rate-row");
+      const roles = Array.isArray(player.roles) && player.roles.length ? ` · ${player.roles.join(" / ")}` : " · role unavailable";
+      row.append(makeElement("strong", "team-player-name", `${player.name}${roles}`));
+      appendWinRate(row, player.wins, player.sampleSize, "Player team-game record");
+      for (const [role, bans] of Object.entries(player.teamBanContextByRole ?? {})) {
+        for (const ban of bans) {
+          appendWinRate(row, ban.teamWins, ban.sampleSize, `${role} ${ban.champion} team-ban context while player active`);
+        }
+      }
+      list.append(row);
+    }
+  }
+  section.append(list);
+  return section;
 }
 
 function renderWinnerLogic(team, catalog) {

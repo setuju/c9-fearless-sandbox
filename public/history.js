@@ -1,3 +1,5 @@
+import { formatWilsonRate } from "./wilson.mjs";
+
 const elements = {
   setup: document.querySelector("#setup-view"),
   play: document.querySelector("#play-view"),
@@ -469,10 +471,20 @@ function renderMatchupPairs(container, pairs, countKey, emptyMessage) {
     const name = document.createElement("strong");
     name.textContent = pair.champion;
     const count = document.createElement("span");
+    const sampleSize = Number(pair.sampleSize ?? (countKey === "againstCount" ? pair.meetingCount : pair.togetherCount)) || 0;
+    const confidence = Number.isInteger(pair.wins)
+      ? `${formatWilsonRate(pair.wins, sampleSize)} ${countKey === "againstCount" ? "observed win rate" : "team win rate"}`
+      : "win rate unavailable (verified counts missing)";
     count.textContent = countKey === "againstCount"
-      ? `${pair.againstCount} wins from ${pair.meetingCount} meetings · ${Math.round(pair.winRate * 100)}% observed win rate`
-      : `${pair.togetherCount} games together · ${pair.winRate === null ? "win rate unavailable" : `${Math.round(pair.winRate * 100)}% team win rate`}`;
+      ? `${pair.againstCount} wins from ${pair.meetingCount} meetings · ${confidence}`
+      : `${pair.togetherCount} games together · ${confidence}`;
     row.append(name, count);
+    if (sampleSize < 5) {
+      const badge = document.createElement("span");
+      badge.className = "team-small-sample-badge";
+      badge.textContent = "Small Sample";
+      row.append(badge);
+    }
     container.append(row);
   }
 }

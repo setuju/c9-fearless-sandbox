@@ -374,6 +374,7 @@ export function analyzeWhatIf(game, championRoles, profilesByTeam) {
         .map((alternative) => ({
           champion: alternative.champion,
           frequency: alternative.sampleSize,
+          wins: alternative.wins,
           winRateWhenChosen: alternative.wins / alternative.sampleSize,
           sampleSize: alternative.sampleSize,
           source: "empirical",

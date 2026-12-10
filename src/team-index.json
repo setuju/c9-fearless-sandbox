@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "label": "Empirical GRID aggregate",
-    "description": "Finished, session-valid games with available GRID event feeds; no raw events or player rows are included."
+    "description": "Finished, session-valid games with available GRID event feeds; only aggregate player records by public name are included, never raw player IDs or event rows."
   },
-  "roleTagBasis": "Heuristic curated champion-role map; flexible champions are counted under each mapped role, not an observed lane assignment.",
-  "rateBasis": "Observed champion actions per eligible team game; these are not win rates or predictions.",
+  "roleTagBasis": "Heuristic curated champion-role map; team actions can appear under multiple mapped roles, while player roles are assigned only when a picked champion has one mapped role.",
+  "rateBasis": "Action frequencies use eligible team games; win rates use finished games with a verified winner and report wins over the relevant team, player, pick, or ban sample. These descriptive intervals are not predictions or causal claims.",
   "comfortScoreBasis": "Heuristic relative pick-frequency score: champion picks divided by the most-picked champion in the same curated role, scaled to 100; only computed with at least two eligible games.",
   "minimumEligibleGamesForComfortScore": 2,
   "minimumSeriesForInterpretation": 5,
@@ -14,96 +14,1034 @@
       "name": "Karmine Corp",
       "totalSeriesPlayed": 64,
       "eligibleGames": 160,
+      "record": {
+        "wins": 103,
+        "total": 160
+      },
+      "playerRecords": [
+        {
+          "name": "Busio",
+          "roles": [
+            "SUPPORT"
+          ],
+          "wins": 47,
+          "sampleSize": 71,
+          "winRate": 0.662,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Rumble",
+                "count": 12,
+                "teamWins": 8,
+                "sampleSize": 12,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Akali",
+                "count": 10,
+                "teamWins": 8,
+                "sampleSize": 10,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Gwen",
+                "count": 9,
+                "teamWins": 7,
+                "sampleSize": 9,
+                "winRate": 0.7778
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 21,
+                "teamWins": 16,
+                "sampleSize": 21,
+                "winRate": 0.7619
+              },
+              {
+                "champion": "Nocturne",
+                "count": 14,
+                "teamWins": 9,
+                "sampleSize": 14,
+                "winRate": 0.6429
+              },
+              {
+                "champion": "Dr. Mundo",
+                "count": 5,
+                "teamWins": 3,
+                "sampleSize": 5,
+                "winRate": 0.6
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 15,
+                "teamWins": 10,
+                "sampleSize": 15,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Akali",
+                "count": 10,
+                "teamWins": 8,
+                "sampleSize": 10,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Jayce",
+                "count": 5,
+                "teamWins": 4,
+                "sampleSize": 5,
+                "winRate": 0.8
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 25,
+                "teamWins": 17,
+                "sampleSize": 25,
+                "winRate": 0.68
+              },
+              {
+                "champion": "Caitlyn",
+                "count": 9,
+                "teamWins": 8,
+                "sampleSize": 9,
+                "winRate": 0.8889
+              },
+              {
+                "champion": "Ezreal",
+                "count": 7,
+                "teamWins": 5,
+                "sampleSize": 7,
+                "winRate": 0.7143
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 29,
+                "teamWins": 22,
+                "sampleSize": 29,
+                "winRate": 0.7586
+              },
+              {
+                "champion": "Nami",
+                "count": 9,
+                "teamWins": 5,
+                "sampleSize": 9,
+                "winRate": 0.5556
+              },
+              {
+                "champion": "Bard",
+                "count": 6,
+                "teamWins": 4,
+                "sampleSize": 6,
+                "winRate": 0.6667
+              }
+            ]
+          }
+        },
+        {
+          "name": "Caliste",
+          "roles": [
+            "BOT"
+          ],
+          "wins": 103,
+          "sampleSize": 160,
+          "winRate": 0.6438,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Gwen",
+                "count": 27,
+                "teamWins": 19,
+                "sampleSize": 27,
+                "winRate": 0.7037
+              },
+              {
+                "champion": "Rumble",
+                "count": 20,
+                "teamWins": 11,
+                "sampleSize": 20,
+                "winRate": 0.55
+              },
+              {
+                "champion": "K'Sante",
+                "count": 15,
+                "teamWins": 10,
+                "sampleSize": 15,
+                "winRate": 0.6667
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 48,
+                "teamWins": 33,
+                "sampleSize": 48,
+                "winRate": 0.6875
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nocturne",
+                "count": 19,
+                "teamWins": 11,
+                "sampleSize": 19,
+                "winRate": 0.5789
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 21,
+                "teamWins": 12,
+                "sampleSize": 21,
+                "winRate": 0.5714
+              },
+              {
+                "champion": "Taliyah",
+                "count": 21,
+                "teamWins": 11,
+                "sampleSize": 21,
+                "winRate": 0.5238
+              },
+              {
+                "champion": "Azir",
+                "count": 18,
+                "teamWins": 12,
+                "sampleSize": 18,
+                "winRate": 0.6667
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 42,
+                "teamWins": 29,
+                "sampleSize": 42,
+                "winRate": 0.6905
+              },
+              {
+                "champion": "Ezreal",
+                "count": 12,
+                "teamWins": 10,
+                "sampleSize": 12,
+                "winRate": 0.8333
+              },
+              {
+                "champion": "Caitlyn",
+                "count": 11,
+                "teamWins": 9,
+                "sampleSize": 11,
+                "winRate": 0.8182
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 47,
+                "teamWins": 33,
+                "sampleSize": 47,
+                "winRate": 0.7021
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nami",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              }
+            ]
+          }
+        },
+        {
+          "name": "Canna",
+          "roles": [
+            "TOP",
+            "JUNGLE",
+            "MID",
+            "BOT"
+          ],
+          "wins": 103,
+          "sampleSize": 160,
+          "winRate": 0.6438,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Gwen",
+                "count": 27,
+                "teamWins": 19,
+                "sampleSize": 27,
+                "winRate": 0.7037
+              },
+              {
+                "champion": "Rumble",
+                "count": 20,
+                "teamWins": 11,
+                "sampleSize": 20,
+                "winRate": 0.55
+              },
+              {
+                "champion": "K'Sante",
+                "count": 15,
+                "teamWins": 10,
+                "sampleSize": 15,
+                "winRate": 0.6667
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 48,
+                "teamWins": 33,
+                "sampleSize": 48,
+                "winRate": 0.6875
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nocturne",
+                "count": 19,
+                "teamWins": 11,
+                "sampleSize": 19,
+                "winRate": 0.5789
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 21,
+                "teamWins": 12,
+                "sampleSize": 21,
+                "winRate": 0.5714
+              },
+              {
+                "champion": "Taliyah",
+                "count": 21,
+                "teamWins": 11,
+                "sampleSize": 21,
+                "winRate": 0.5238
+              },
+              {
+                "champion": "Azir",
+                "count": 18,
+                "teamWins": 12,
+                "sampleSize": 18,
+                "winRate": 0.6667
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 42,
+                "teamWins": 29,
+                "sampleSize": 42,
+                "winRate": 0.6905
+              },
+              {
+                "champion": "Ezreal",
+                "count": 12,
+                "teamWins": 10,
+                "sampleSize": 12,
+                "winRate": 0.8333
+              },
+              {
+                "champion": "Caitlyn",
+                "count": 11,
+                "teamWins": 9,
+                "sampleSize": 11,
+                "winRate": 0.8182
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 47,
+                "teamWins": 33,
+                "sampleSize": 47,
+                "winRate": 0.7021
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nami",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              }
+            ]
+          }
+        },
+        {
+          "name": "kyeahoo",
+          "roles": [
+            "MID"
+          ],
+          "wins": 47,
+          "sampleSize": 71,
+          "winRate": 0.662,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Rumble",
+                "count": 12,
+                "teamWins": 8,
+                "sampleSize": 12,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Akali",
+                "count": 10,
+                "teamWins": 8,
+                "sampleSize": 10,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Gwen",
+                "count": 9,
+                "teamWins": 7,
+                "sampleSize": 9,
+                "winRate": 0.7778
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 21,
+                "teamWins": 16,
+                "sampleSize": 21,
+                "winRate": 0.7619
+              },
+              {
+                "champion": "Nocturne",
+                "count": 14,
+                "teamWins": 9,
+                "sampleSize": 14,
+                "winRate": 0.6429
+              },
+              {
+                "champion": "Dr. Mundo",
+                "count": 5,
+                "teamWins": 3,
+                "sampleSize": 5,
+                "winRate": 0.6
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 15,
+                "teamWins": 10,
+                "sampleSize": 15,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Akali",
+                "count": 10,
+                "teamWins": 8,
+                "sampleSize": 10,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Jayce",
+                "count": 5,
+                "teamWins": 4,
+                "sampleSize": 5,
+                "winRate": 0.8
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 25,
+                "teamWins": 17,
+                "sampleSize": 25,
+                "winRate": 0.68
+              },
+              {
+                "champion": "Caitlyn",
+                "count": 9,
+                "teamWins": 8,
+                "sampleSize": 9,
+                "winRate": 0.8889
+              },
+              {
+                "champion": "Ezreal",
+                "count": 7,
+                "teamWins": 5,
+                "sampleSize": 7,
+                "winRate": 0.7143
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 29,
+                "teamWins": 22,
+                "sampleSize": 29,
+                "winRate": 0.7586
+              },
+              {
+                "champion": "Nami",
+                "count": 9,
+                "teamWins": 5,
+                "sampleSize": 9,
+                "winRate": 0.5556
+              },
+              {
+                "champion": "Bard",
+                "count": 6,
+                "teamWins": 4,
+                "sampleSize": 6,
+                "winRate": 0.6667
+              }
+            ]
+          }
+        },
+        {
+          "name": "Targamas",
+          "roles": [
+            "SUPPORT"
+          ],
+          "wins": 56,
+          "sampleSize": 89,
+          "winRate": 0.6292,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Gwen",
+                "count": 18,
+                "teamWins": 12,
+                "sampleSize": 18,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "K'Sante",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              },
+              {
+                "champion": "Poppy",
+                "count": 9,
+                "teamWins": 9,
+                "sampleSize": 9,
+                "winRate": 1
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 27,
+                "teamWins": 17,
+                "sampleSize": 27,
+                "winRate": 0.6296
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Skarner",
+                "count": 11,
+                "teamWins": 6,
+                "sampleSize": 11,
+                "winRate": 0.5455
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Taliyah",
+                "count": 17,
+                "teamWins": 9,
+                "sampleSize": 17,
+                "winRate": 0.5294
+              },
+              {
+                "champion": "Azir",
+                "count": 16,
+                "teamWins": 11,
+                "sampleSize": 16,
+                "winRate": 0.6875
+              },
+              {
+                "champion": "Aurora",
+                "count": 7,
+                "teamWins": 3,
+                "sampleSize": 7,
+                "winRate": 0.4286
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 17,
+                "teamWins": 12,
+                "sampleSize": 17,
+                "winRate": 0.7059
+              },
+              {
+                "champion": "Corki",
+                "count": 6,
+                "teamWins": 2,
+                "sampleSize": 6,
+                "winRate": 0.3333
+              },
+              {
+                "champion": "Kalista",
+                "count": 6,
+                "teamWins": 3,
+                "sampleSize": 6,
+                "winRate": 0.5
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nautilus",
+                "count": 18,
+                "teamWins": 11,
+                "sampleSize": 18,
+                "winRate": 0.6111
+              },
+              {
+                "champion": "Rell",
+                "count": 9,
+                "teamWins": 8,
+                "sampleSize": 9,
+                "winRate": 0.8889
+              }
+            ]
+          }
+        },
+        {
+          "name": "Vladi",
+          "roles": [
+            "MID",
+            "BOT"
+          ],
+          "wins": 56,
+          "sampleSize": 89,
+          "winRate": 0.6292,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Gwen",
+                "count": 18,
+                "teamWins": 12,
+                "sampleSize": 18,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "K'Sante",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              },
+              {
+                "champion": "Poppy",
+                "count": 9,
+                "teamWins": 9,
+                "sampleSize": 9,
+                "winRate": 1
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 27,
+                "teamWins": 17,
+                "sampleSize": 27,
+                "winRate": 0.6296
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Skarner",
+                "count": 11,
+                "teamWins": 6,
+                "sampleSize": 11,
+                "winRate": 0.5455
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Taliyah",
+                "count": 17,
+                "teamWins": 9,
+                "sampleSize": 17,
+                "winRate": 0.5294
+              },
+              {
+                "champion": "Azir",
+                "count": 16,
+                "teamWins": 11,
+                "sampleSize": 16,
+                "winRate": 0.6875
+              },
+              {
+                "champion": "Aurora",
+                "count": 7,
+                "teamWins": 3,
+                "sampleSize": 7,
+                "winRate": 0.4286
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 17,
+                "teamWins": 12,
+                "sampleSize": 17,
+                "winRate": 0.7059
+              },
+              {
+                "champion": "Corki",
+                "count": 6,
+                "teamWins": 2,
+                "sampleSize": 6,
+                "winRate": 0.3333
+              },
+              {
+                "champion": "Kalista",
+                "count": 6,
+                "teamWins": 3,
+                "sampleSize": 6,
+                "winRate": 0.5
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nautilus",
+                "count": 18,
+                "teamWins": 11,
+                "sampleSize": 18,
+                "winRate": 0.6111
+              },
+              {
+                "champion": "Rell",
+                "count": 9,
+                "teamWins": 8,
+                "sampleSize": 9,
+                "winRate": 0.8889
+              }
+            ]
+          }
+        },
+        {
+          "name": "Yike",
+          "roles": [
+            "TOP",
+            "JUNGLE"
+          ],
+          "wins": 103,
+          "sampleSize": 160,
+          "winRate": 0.6438,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Gwen",
+                "count": 27,
+                "teamWins": 19,
+                "sampleSize": 27,
+                "winRate": 0.7037
+              },
+              {
+                "champion": "Rumble",
+                "count": 20,
+                "teamWins": 11,
+                "sampleSize": 20,
+                "winRate": 0.55
+              },
+              {
+                "champion": "K'Sante",
+                "count": 15,
+                "teamWins": 10,
+                "sampleSize": 15,
+                "winRate": 0.6667
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 48,
+                "teamWins": 33,
+                "sampleSize": 48,
+                "winRate": 0.6875
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nocturne",
+                "count": 19,
+                "teamWins": 11,
+                "sampleSize": 19,
+                "winRate": 0.5789
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 21,
+                "teamWins": 12,
+                "sampleSize": 21,
+                "winRate": 0.5714
+              },
+              {
+                "champion": "Taliyah",
+                "count": 21,
+                "teamWins": 11,
+                "sampleSize": 21,
+                "winRate": 0.5238
+              },
+              {
+                "champion": "Azir",
+                "count": 18,
+                "teamWins": 12,
+                "sampleSize": 18,
+                "winRate": 0.6667
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 42,
+                "teamWins": 29,
+                "sampleSize": 42,
+                "winRate": 0.6905
+              },
+              {
+                "champion": "Ezreal",
+                "count": 12,
+                "teamWins": 10,
+                "sampleSize": 12,
+                "winRate": 0.8333
+              },
+              {
+                "champion": "Caitlyn",
+                "count": 11,
+                "teamWins": 9,
+                "sampleSize": 11,
+                "winRate": 0.8182
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 47,
+                "teamWins": 33,
+                "sampleSize": 47,
+                "winRate": 0.7021
+              },
+              {
+                "champion": "Maokai",
+                "count": 24,
+                "teamWins": 16,
+                "sampleSize": 24,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Nami",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              }
+            ]
+          }
+        }
+      ],
       "picksByRole": {
         "TOP": [
           {
             "champion": "Rumble",
             "count": 29,
             "ratePerGame": 0.1812,
+            "wins": 22,
+            "sampleSize": 29,
+            "winRate": 0.7586,
             "comfortScore": 100
           },
           {
             "champion": "Gnar",
             "count": 20,
             "ratePerGame": 0.125,
+            "wins": 14,
+            "sampleSize": 20,
+            "winRate": 0.7,
             "comfortScore": 69
           },
           {
             "champion": "Jayce",
             "count": 18,
             "ratePerGame": 0.1125,
+            "wins": 11,
+            "sampleSize": 18,
+            "winRate": 0.6111,
             "comfortScore": 62
           },
           {
             "champion": "Ambessa",
             "count": 17,
             "ratePerGame": 0.1062,
+            "wins": 12,
+            "sampleSize": 17,
+            "winRate": 0.7059,
             "comfortScore": 59
           },
           {
             "champion": "Aurora",
             "count": 14,
             "ratePerGame": 0.0875,
+            "wins": 7,
+            "sampleSize": 14,
+            "winRate": 0.5,
             "comfortScore": 48
           },
           {
             "champion": "Renekton",
             "count": 10,
             "ratePerGame": 0.0625,
+            "wins": 7,
+            "sampleSize": 10,
+            "winRate": 0.7,
             "comfortScore": 34
           },
           {
             "champion": "K'Sante",
             "count": 9,
             "ratePerGame": 0.0563,
+            "wins": 4,
+            "sampleSize": 9,
+            "winRate": 0.4444,
             "comfortScore": 31
           },
           {
             "champion": "Poppy",
             "count": 8,
             "ratePerGame": 0.05,
+            "wins": 4,
+            "sampleSize": 8,
+            "winRate": 0.5,
             "comfortScore": 28
           },
           {
             "champion": "Akali",
             "count": 7,
             "ratePerGame": 0.0437,
+            "wins": 4,
+            "sampleSize": 7,
+            "winRate": 0.5714,
             "comfortScore": 24
           },
           {
             "champion": "Aatrox",
             "count": 6,
             "ratePerGame": 0.0375,
+            "wins": 2,
+            "sampleSize": 6,
+            "winRate": 0.3333,
             "comfortScore": 21
           },
           {
             "champion": "Gwen",
             "count": 4,
             "ratePerGame": 0.025,
+            "wins": 2,
+            "sampleSize": 4,
+            "winRate": 0.5,
             "comfortScore": 14
           },
           {
             "champion": "Jax",
             "count": 4,
             "ratePerGame": 0.025,
+            "wins": 3,
+            "sampleSize": 4,
+            "winRate": 0.75,
             "comfortScore": 14
           },
           {
             "champion": "Dr. Mundo",
             "count": 2,
             "ratePerGame": 0.0125,
+            "wins": 2,
+            "sampleSize": 2,
+            "winRate": 1,
             "comfortScore": 7
           },
           {
             "champion": "Camille",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 1,
+            "sampleSize": 1,
+            "winRate": 1,
             "comfortScore": 3
           },
           {
             "champion": "Ornn",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 0,
+            "sampleSize": 1,
+            "winRate": 0,
             "comfortScore": 3
           }
         ],
@@ -112,84 +1050,126 @@
             "champion": "Vi",
             "count": 24,
             "ratePerGame": 0.15,
+            "wins": 17,
+            "sampleSize": 24,
+            "winRate": 0.7083,
             "comfortScore": 100
           },
           {
             "champion": "Xin Zhao",
             "count": 23,
             "ratePerGame": 0.1437,
+            "wins": 15,
+            "sampleSize": 23,
+            "winRate": 0.6522,
             "comfortScore": 96
           },
           {
             "champion": "Wukong",
             "count": 16,
             "ratePerGame": 0.1,
+            "wins": 10,
+            "sampleSize": 16,
+            "winRate": 0.625,
             "comfortScore": 67
           },
           {
             "champion": "Maokai",
             "count": 11,
             "ratePerGame": 0.0688,
+            "wins": 8,
+            "sampleSize": 11,
+            "winRate": 0.7273,
             "comfortScore": 46
           },
           {
             "champion": "Sejuani",
             "count": 11,
             "ratePerGame": 0.0688,
+            "wins": 6,
+            "sampleSize": 11,
+            "winRate": 0.5455,
             "comfortScore": 46
           },
           {
             "champion": "Skarner",
             "count": 9,
             "ratePerGame": 0.0563,
+            "wins": 6,
+            "sampleSize": 9,
+            "winRate": 0.6667,
             "comfortScore": 38
           },
           {
             "champion": "Poppy",
             "count": 8,
             "ratePerGame": 0.05,
+            "wins": 4,
+            "sampleSize": 8,
+            "winRate": 0.5,
             "comfortScore": 33
           },
           {
             "champion": "Ivern",
             "count": 4,
             "ratePerGame": 0.025,
+            "wins": 3,
+            "sampleSize": 4,
+            "winRate": 0.75,
             "comfortScore": 17
           },
           {
             "champion": "Lillia",
             "count": 4,
             "ratePerGame": 0.025,
+            "wins": 4,
+            "sampleSize": 4,
+            "winRate": 1,
             "comfortScore": 17
           },
           {
             "champion": "Nidalee",
             "count": 3,
             "ratePerGame": 0.0187,
+            "wins": 0,
+            "sampleSize": 3,
+            "winRate": 0,
             "comfortScore": 13
           },
           {
             "champion": "Nocturne",
             "count": 3,
             "ratePerGame": 0.0187,
+            "wins": 2,
+            "sampleSize": 3,
+            "winRate": 0.6667,
             "comfortScore": 13
           },
           {
             "champion": "Dr. Mundo",
             "count": 2,
             "ratePerGame": 0.0125,
+            "wins": 2,
+            "sampleSize": 2,
+            "winRate": 1,
             "comfortScore": 8
           },
           {
             "champion": "Lee Sin",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 1,
+            "sampleSize": 1,
+            "winRate": 1,
             "comfortScore": 4
           },
           {
             "champion": "Viego",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 0,
+            "sampleSize": 1,
+            "winRate": 0,
             "comfortScore": 4
           }
         ],
@@ -198,102 +1178,153 @@
             "champion": "Azir",
             "count": 27,
             "ratePerGame": 0.1688,
+            "wins": 18,
+            "sampleSize": 27,
+            "winRate": 0.6667,
             "comfortScore": 100
           },
           {
             "champion": "Corki",
             "count": 23,
             "ratePerGame": 0.1437,
+            "wins": 14,
+            "sampleSize": 23,
+            "winRate": 0.6087,
             "comfortScore": 85
           },
           {
             "champion": "Viktor",
             "count": 19,
             "ratePerGame": 0.1187,
+            "wins": 15,
+            "sampleSize": 19,
+            "winRate": 0.7895,
             "comfortScore": 70
           },
           {
             "champion": "Jayce",
             "count": 18,
             "ratePerGame": 0.1125,
+            "wins": 11,
+            "sampleSize": 18,
+            "winRate": 0.6111,
             "comfortScore": 67
           },
           {
             "champion": "Taliyah",
             "count": 15,
             "ratePerGame": 0.0938,
+            "wins": 10,
+            "sampleSize": 15,
+            "winRate": 0.6667,
             "comfortScore": 56
           },
           {
             "champion": "Aurora",
             "count": 14,
             "ratePerGame": 0.0875,
+            "wins": 7,
+            "sampleSize": 14,
+            "winRate": 0.5,
             "comfortScore": 52
           },
           {
             "champion": "Ryze",
             "count": 14,
             "ratePerGame": 0.0875,
+            "wins": 8,
+            "sampleSize": 14,
+            "winRate": 0.5714,
             "comfortScore": 52
           },
           {
             "champion": "Galio",
             "count": 11,
             "ratePerGame": 0.0688,
+            "wins": 6,
+            "sampleSize": 11,
+            "winRate": 0.5455,
             "comfortScore": 41
           },
           {
             "champion": "Yone",
             "count": 9,
             "ratePerGame": 0.0563,
+            "wins": 7,
+            "sampleSize": 9,
+            "winRate": 0.7778,
             "comfortScore": 33
           },
           {
             "champion": "Ahri",
             "count": 8,
             "ratePerGame": 0.05,
+            "wins": 6,
+            "sampleSize": 8,
+            "winRate": 0.75,
             "comfortScore": 30
           },
           {
             "champion": "Orianna",
             "count": 8,
             "ratePerGame": 0.05,
+            "wins": 5,
+            "sampleSize": 8,
+            "winRate": 0.625,
             "comfortScore": 30
           },
           {
             "champion": "Akali",
             "count": 7,
             "ratePerGame": 0.0437,
+            "wins": 4,
+            "sampleSize": 7,
+            "winRate": 0.5714,
             "comfortScore": 26
           },
           {
             "champion": "Sylas",
             "count": 6,
             "ratePerGame": 0.0375,
+            "wins": 2,
+            "sampleSize": 6,
+            "winRate": 0.3333,
             "comfortScore": 22
           },
           {
             "champion": "Hwei",
             "count": 5,
             "ratePerGame": 0.0313,
+            "wins": 5,
+            "sampleSize": 5,
+            "winRate": 1,
             "comfortScore": 19
           },
           {
             "champion": "Zyra",
             "count": 3,
             "ratePerGame": 0.0187,
+            "wins": 2,
+            "sampleSize": 3,
+            "winRate": 0.6667,
             "comfortScore": 11
           },
           {
             "champion": "LeBlanc",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 0,
+            "sampleSize": 1,
+            "winRate": 0,
             "comfortScore": 4
           },
           {
             "champion": "Syndra",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 0,
+            "sampleSize": 1,
+            "winRate": 0,
             "comfortScore": 4
           }
         ],
@@ -302,84 +1333,126 @@
             "champion": "Corki",
             "count": 23,
             "ratePerGame": 0.1437,
+            "wins": 14,
+            "sampleSize": 23,
+            "winRate": 0.6087,
             "comfortScore": 100
           },
           {
             "champion": "Ezreal",
             "count": 19,
             "ratePerGame": 0.1187,
+            "wins": 13,
+            "sampleSize": 19,
+            "winRate": 0.6842,
             "comfortScore": 83
           },
           {
             "champion": "Varus",
             "count": 18,
             "ratePerGame": 0.1125,
+            "wins": 10,
+            "sampleSize": 18,
+            "winRate": 0.5556,
             "comfortScore": 78
           },
           {
             "champion": "Ashe",
             "count": 14,
             "ratePerGame": 0.0875,
+            "wins": 10,
+            "sampleSize": 14,
+            "winRate": 0.7143,
             "comfortScore": 61
           },
           {
             "champion": "Jhin",
             "count": 13,
             "ratePerGame": 0.0813,
+            "wins": 6,
+            "sampleSize": 13,
+            "winRate": 0.4615,
             "comfortScore": 57
           },
           {
             "champion": "Sivir",
             "count": 9,
             "ratePerGame": 0.0563,
+            "wins": 6,
+            "sampleSize": 9,
+            "winRate": 0.6667,
             "comfortScore": 39
           },
           {
             "champion": "Xayah",
             "count": 9,
             "ratePerGame": 0.0563,
+            "wins": 7,
+            "sampleSize": 9,
+            "winRate": 0.7778,
             "comfortScore": 39
           },
           {
             "champion": "Kalista",
             "count": 8,
             "ratePerGame": 0.05,
+            "wins": 8,
+            "sampleSize": 8,
+            "winRate": 1,
             "comfortScore": 35
           },
           {
             "champion": "Zeri",
             "count": 7,
             "ratePerGame": 0.0437,
+            "wins": 5,
+            "sampleSize": 7,
+            "winRate": 0.7143,
             "comfortScore": 30
           },
           {
             "champion": "Caitlyn",
             "count": 6,
             "ratePerGame": 0.0375,
+            "wins": 3,
+            "sampleSize": 6,
+            "winRate": 0.5,
             "comfortScore": 26
           },
           {
             "champion": "Kai'Sa",
             "count": 5,
             "ratePerGame": 0.0313,
+            "wins": 2,
+            "sampleSize": 5,
+            "winRate": 0.4,
             "comfortScore": 22
           },
           {
             "champion": "Aphelios",
             "count": 3,
             "ratePerGame": 0.0187,
+            "wins": 2,
+            "sampleSize": 3,
+            "winRate": 0.6667,
             "comfortScore": 13
           },
           {
             "champion": "Jinx",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 0,
+            "sampleSize": 1,
+            "winRate": 0,
             "comfortScore": 4
           },
           {
             "champion": "Tristana",
             "count": 1,
             "ratePerGame": 0.0063,
+            "wins": 1,
+            "sampleSize": 1,
+            "winRate": 1,
             "comfortScore": 4
           }
         ],
@@ -388,90 +1461,135 @@
             "champion": "Alistar",
             "count": 19,
             "ratePerGame": 0.1187,
+            "wins": 14,
+            "sampleSize": 19,
+            "winRate": 0.7368,
             "comfortScore": 100
           },
           {
             "champion": "Rakan",
             "count": 17,
             "ratePerGame": 0.1062,
+            "wins": 13,
+            "sampleSize": 17,
+            "winRate": 0.7647,
             "comfortScore": 89
           },
           {
             "champion": "Leona",
             "count": 16,
             "ratePerGame": 0.1,
+            "wins": 11,
+            "sampleSize": 16,
+            "winRate": 0.6875,
             "comfortScore": 84
           },
           {
             "champion": "Nami",
             "count": 15,
             "ratePerGame": 0.0938,
+            "wins": 8,
+            "sampleSize": 15,
+            "winRate": 0.5333,
             "comfortScore": 79
           },
           {
             "champion": "Galio",
             "count": 11,
             "ratePerGame": 0.0688,
+            "wins": 6,
+            "sampleSize": 11,
+            "winRate": 0.5455,
             "comfortScore": 58
           },
           {
             "champion": "Lulu",
             "count": 11,
             "ratePerGame": 0.0688,
+            "wins": 9,
+            "sampleSize": 11,
+            "winRate": 0.8182,
             "comfortScore": 58
           },
           {
             "champion": "Maokai",
             "count": 11,
             "ratePerGame": 0.0688,
+            "wins": 8,
+            "sampleSize": 11,
+            "winRate": 0.7273,
             "comfortScore": 58
           },
           {
             "champion": "Nautilus",
             "count": 10,
             "ratePerGame": 0.0625,
+            "wins": 6,
+            "sampleSize": 10,
+            "winRate": 0.6,
             "comfortScore": 53
           },
           {
             "champion": "Braum",
             "count": 9,
             "ratePerGame": 0.0563,
+            "wins": 6,
+            "sampleSize": 9,
+            "winRate": 0.6667,
             "comfortScore": 47
           },
           {
             "champion": "Bard",
             "count": 8,
             "ratePerGame": 0.05,
+            "wins": 6,
+            "sampleSize": 8,
+            "winRate": 0.75,
             "comfortScore": 42
           },
           {
             "champion": "Rell",
             "count": 8,
             "ratePerGame": 0.05,
+            "wins": 4,
+            "sampleSize": 8,
+            "winRate": 0.5,
             "comfortScore": 42
           },
           {
             "champion": "Renata Glasc",
             "count": 4,
             "ratePerGame": 0.025,
+            "wins": 2,
+            "sampleSize": 4,
+            "winRate": 0.5,
             "comfortScore": 21
           },
           {
             "champion": "Zyra",
             "count": 3,
             "ratePerGame": 0.0187,
+            "wins": 2,
+            "sampleSize": 3,
+            "winRate": 0.6667,
             "comfortScore": 16
           },
           {
             "champion": "Milio",
             "count": 2,
             "ratePerGame": 0.0125,
+            "wins": 2,
+            "sampleSize": 2,
+            "winRate": 1,
             "comfortScore": 11
           },
           {
             "champion": "Thresh",
             "count": 2,
             "ratePerGame": 0.0125,
+            "wins": 1,
+            "sampleSize": 2,
+            "winRate": 0.5,
             "comfortScore": 11
           }
         ]
@@ -481,85 +1599,130 @@
           {
             "champion": "Rumble",
             "count": 29,
-            "ratePerGame": 0.1812
+            "ratePerGame": 0.1812,
+            "wins": 22,
+            "sampleSize": 29,
+            "winRate": 0.7586
           },
           {
             "champion": "Gnar",
             "count": 20,
-            "ratePerGame": 0.125
+            "ratePerGame": 0.125,
+            "wins": 14,
+            "sampleSize": 20,
+            "winRate": 0.7
           },
           {
             "champion": "Jayce",
             "count": 18,
-            "ratePerGame": 0.1125
+            "ratePerGame": 0.1125,
+            "wins": 11,
+            "sampleSize": 18,
+            "winRate": 0.6111
           }
         ],
         "JUNGLE": [
           {
             "champion": "Vi",
             "count": 24,
-            "ratePerGame": 0.15
+            "ratePerGame": 0.15,
+            "wins": 17,
+            "sampleSize": 24,
+            "winRate": 0.7083
           },
           {
             "champion": "Xin Zhao",
             "count": 23,
-            "ratePerGame": 0.1437
+            "ratePerGame": 0.1437,
+            "wins": 15,
+            "sampleSize": 23,
+            "winRate": 0.6522
           },
           {
             "champion": "Wukong",
             "count": 16,
-            "ratePerGame": 0.1
+            "ratePerGame": 0.1,
+            "wins": 10,
+            "sampleSize": 16,
+            "winRate": 0.625
           }
         ],
         "MID": [
           {
             "champion": "Azir",
             "count": 27,
-            "ratePerGame": 0.1688
+            "ratePerGame": 0.1688,
+            "wins": 18,
+            "sampleSize": 27,
+            "winRate": 0.6667
           },
           {
             "champion": "Corki",
             "count": 23,
-            "ratePerGame": 0.1437
+            "ratePerGame": 0.1437,
+            "wins": 14,
+            "sampleSize": 23,
+            "winRate": 0.6087
           },
           {
             "champion": "Viktor",
             "count": 19,
-            "ratePerGame": 0.1187
+            "ratePerGame": 0.1187,
+            "wins": 15,
+            "sampleSize": 19,
+            "winRate": 0.7895
           }
         ],
         "BOT": [
           {
             "champion": "Corki",
             "count": 23,
-            "ratePerGame": 0.1437
+            "ratePerGame": 0.1437,
+            "wins": 14,
+            "sampleSize": 23,
+            "winRate": 0.6087
           },
           {
             "champion": "Ezreal",
             "count": 19,
-            "ratePerGame": 0.1187
+            "ratePerGame": 0.1187,
+            "wins": 13,
+            "sampleSize": 19,
+            "winRate": 0.6842
           },
           {
             "champion": "Varus",
             "count": 18,
-            "ratePerGame": 0.1125
+            "ratePerGame": 0.1125,
+            "wins": 10,
+            "sampleSize": 18,
+            "winRate": 0.5556
           }
         ],
         "SUPPORT": [
           {
             "champion": "Alistar",
             "count": 19,
-            "ratePerGame": 0.1187
+            "ratePerGame": 0.1187,
+            "wins": 14,
+            "sampleSize": 19,
+            "winRate": 0.7368
           },
           {
             "champion": "Rakan",
             "count": 17,
-            "ratePerGame": 0.1062
+            "ratePerGame": 0.1062,
+            "wins": 13,
+            "sampleSize": 17,
+            "winRate": 0.7647
           },
           {
             "champion": "Leona",
             "count": 16,
-            "ratePerGame": 0.1
+            "ratePerGame": 0.1,
+            "wins": 11,
+            "sampleSize": 16,
+            "winRate": 0.6875
           }
         ]
       },
@@ -568,85 +1731,130 @@
           {
             "champion": "Gwen",
             "count": 27,
-            "ratePerGame": 0.1688
+            "ratePerGame": 0.1688,
+            "wins": 19,
+            "sampleSize": 27,
+            "winRate": 0.7037
           },
           {
             "champion": "Rumble",
             "count": 20,
-            "ratePerGame": 0.125
+            "ratePerGame": 0.125,
+            "wins": 11,
+            "sampleSize": 20,
+            "winRate": 0.55
           },
           {
             "champion": "K'Sante",
             "count": 15,
-            "ratePerGame": 0.0938
+            "ratePerGame": 0.0938,
+            "wins": 10,
+            "sampleSize": 15,
+            "winRate": 0.6667
           }
         ],
         "JUNGLE": [
           {
             "champion": "Vi",
             "count": 48,
-            "ratePerGame": 0.3
+            "ratePerGame": 0.3,
+            "wins": 33,
+            "sampleSize": 48,
+            "winRate": 0.6875
           },
           {
             "champion": "Maokai",
             "count": 24,
-            "ratePerGame": 0.15
+            "ratePerGame": 0.15,
+            "wins": 16,
+            "sampleSize": 24,
+            "winRate": 0.6667
           },
           {
             "champion": "Nocturne",
             "count": 19,
-            "ratePerGame": 0.1187
+            "ratePerGame": 0.1187,
+            "wins": 11,
+            "sampleSize": 19,
+            "winRate": 0.5789
           }
         ],
         "MID": [
           {
             "champion": "Orianna",
             "count": 21,
-            "ratePerGame": 0.1313
+            "ratePerGame": 0.1313,
+            "wins": 12,
+            "sampleSize": 21,
+            "winRate": 0.5714
           },
           {
             "champion": "Taliyah",
             "count": 21,
-            "ratePerGame": 0.1313
+            "ratePerGame": 0.1313,
+            "wins": 11,
+            "sampleSize": 21,
+            "winRate": 0.5238
           },
           {
             "champion": "Azir",
             "count": 18,
-            "ratePerGame": 0.1125
+            "ratePerGame": 0.1125,
+            "wins": 12,
+            "sampleSize": 18,
+            "winRate": 0.6667
           }
         ],
         "BOT": [
           {
             "champion": "Varus",
             "count": 42,
-            "ratePerGame": 0.2625
+            "ratePerGame": 0.2625,
+            "wins": 29,
+            "sampleSize": 42,
+            "winRate": 0.6905
           },
           {
             "champion": "Ezreal",
             "count": 12,
-            "ratePerGame": 0.075
+            "ratePerGame": 0.075,
+            "wins": 10,
+            "sampleSize": 12,
+            "winRate": 0.8333
           },
           {
             "champion": "Caitlyn",
             "count": 11,
-            "ratePerGame": 0.0688
+            "ratePerGame": 0.0688,
+            "wins": 9,
+            "sampleSize": 11,
+            "winRate": 0.8182
           }
         ],
         "SUPPORT": [
           {
             "champion": "Nautilus",
             "count": 47,
-            "ratePerGame": 0.2938
+            "ratePerGame": 0.2938,
+            "wins": 33,
+            "sampleSize": 47,
+            "winRate": 0.7021
           },
           {
             "champion": "Maokai",
             "count": 24,
-            "ratePerGame": 0.15
+            "ratePerGame": 0.15,
+            "wins": 16,
+            "sampleSize": 24,
+            "winRate": 0.6667
           },
           {
             "champion": "Nami",
             "count": 10,
-            "ratePerGame": 0.0625
+            "ratePerGame": 0.0625,
+            "wins": 6,
+            "sampleSize": 10,
+            "winRate": 0.6
           }
         ]
       },
@@ -665,96 +1873,1034 @@
       "name": "Cloud9 Kia",
       "totalSeriesPlayed": 53,
       "eligibleGames": 142,
+      "record": {
+        "wins": 90,
+        "total": 142
+      },
+      "playerRecords": [
+        {
+          "name": "APA",
+          "roles": [
+            "MID"
+          ],
+          "wins": 30,
+          "sampleSize": 46,
+          "winRate": 0.6522,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Ambessa",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              },
+              {
+                "champion": "Akali",
+                "count": 9,
+                "teamWins": 4,
+                "sampleSize": 9,
+                "winRate": 0.4444
+              },
+              {
+                "champion": "Rumble",
+                "count": 8,
+                "teamWins": 7,
+                "sampleSize": 8,
+                "winRate": 0.875
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Nocturne",
+                "count": 8,
+                "teamWins": 7,
+                "sampleSize": 8,
+                "winRate": 0.875
+              },
+              {
+                "champion": "Dr. Mundo",
+                "count": 4,
+                "teamWins": 2,
+                "sampleSize": 4,
+                "winRate": 0.5
+              },
+              {
+                "champion": "Lee Sin",
+                "count": 2,
+                "teamWins": 1,
+                "sampleSize": 2,
+                "winRate": 0.5
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 16,
+                "teamWins": 14,
+                "sampleSize": 16,
+                "winRate": 0.875
+              },
+              {
+                "champion": "Akali",
+                "count": 9,
+                "teamWins": 4,
+                "sampleSize": 9,
+                "winRate": 0.4444
+              },
+              {
+                "champion": "Azir",
+                "count": 8,
+                "teamWins": 5,
+                "sampleSize": 8,
+                "winRate": 0.625
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 18,
+                "teamWins": 12,
+                "sampleSize": 18,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Caitlyn",
+                "count": 2,
+                "teamWins": 1,
+                "sampleSize": 2,
+                "winRate": 0.5
+              },
+              {
+                "champion": "Ezreal",
+                "count": 1,
+                "teamWins": 1,
+                "sampleSize": 1,
+                "winRate": 1
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 4,
+                "teamWins": 3,
+                "sampleSize": 4,
+                "winRate": 0.75
+              },
+              {
+                "champion": "Lulu",
+                "count": 3,
+                "teamWins": 2,
+                "sampleSize": 3,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Rakan",
+                "count": 3,
+                "teamWins": 2,
+                "sampleSize": 3,
+                "winRate": 0.6667
+              }
+            ]
+          }
+        },
+        {
+          "name": "Blaber",
+          "roles": [
+            "TOP",
+            "JUNGLE"
+          ],
+          "wins": 90,
+          "sampleSize": 142,
+          "winRate": 0.6338,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Jayce",
+                "count": 22,
+                "teamWins": 15,
+                "sampleSize": 22,
+                "winRate": 0.6818
+              },
+              {
+                "champion": "Rumble",
+                "count": 19,
+                "teamWins": 16,
+                "sampleSize": 19,
+                "winRate": 0.8421
+              },
+              {
+                "champion": "Ambessa",
+                "count": 15,
+                "teamWins": 9,
+                "sampleSize": 15,
+                "winRate": 0.6
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Nocturne",
+                "count": 23,
+                "teamWins": 12,
+                "sampleSize": 23,
+                "winRate": 0.5217
+              },
+              {
+                "champion": "Vi",
+                "count": 20,
+                "teamWins": 13,
+                "sampleSize": 20,
+                "winRate": 0.65
+              },
+              {
+                "champion": "Lee Sin",
+                "count": 12,
+                "teamWins": 5,
+                "sampleSize": 12,
+                "winRate": 0.4167
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 25,
+                "teamWins": 20,
+                "sampleSize": 25,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Jayce",
+                "count": 22,
+                "teamWins": 15,
+                "sampleSize": 22,
+                "winRate": 0.6818
+              },
+              {
+                "champion": "Azir",
+                "count": 15,
+                "teamWins": 8,
+                "sampleSize": 15,
+                "winRate": 0.5333
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 36,
+                "teamWins": 27,
+                "sampleSize": 36,
+                "winRate": 0.75
+              },
+              {
+                "champion": "Kalista",
+                "count": 14,
+                "teamWins": 9,
+                "sampleSize": 14,
+                "winRate": 0.6429
+              },
+              {
+                "champion": "Ezreal",
+                "count": 9,
+                "teamWins": 6,
+                "sampleSize": 9,
+                "winRate": 0.6667
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 13,
+                "teamWins": 8,
+                "sampleSize": 13,
+                "winRate": 0.6154
+              },
+              {
+                "champion": "Galio",
+                "count": 9,
+                "teamWins": 9,
+                "sampleSize": 9,
+                "winRate": 1
+              },
+              {
+                "champion": "Rakan",
+                "count": 7,
+                "teamWins": 4,
+                "sampleSize": 7,
+                "winRate": 0.5714
+              }
+            ]
+          }
+        },
+        {
+          "name": "Loki",
+          "roles": [
+            "MID",
+            "BOT"
+          ],
+          "wins": 60,
+          "sampleSize": 96,
+          "winRate": 0.625,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Jayce",
+                "count": 19,
+                "teamWins": 12,
+                "sampleSize": 19,
+                "winRate": 0.6316
+              },
+              {
+                "champion": "Rumble",
+                "count": 11,
+                "teamWins": 9,
+                "sampleSize": 11,
+                "winRate": 0.8182
+              },
+              {
+                "champion": "Poppy",
+                "count": 10,
+                "teamWins": 5,
+                "sampleSize": 10,
+                "winRate": 0.5
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 18,
+                "teamWins": 11,
+                "sampleSize": 18,
+                "winRate": 0.6111
+              },
+              {
+                "champion": "Nocturne",
+                "count": 15,
+                "teamWins": 5,
+                "sampleSize": 15,
+                "winRate": 0.3333
+              },
+              {
+                "champion": "Lee Sin",
+                "count": 10,
+                "teamWins": 4,
+                "sampleSize": 10,
+                "winRate": 0.4
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Jayce",
+                "count": 19,
+                "teamWins": 12,
+                "sampleSize": 19,
+                "winRate": 0.6316
+              },
+              {
+                "champion": "Yone",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              },
+              {
+                "champion": "Orianna",
+                "count": 9,
+                "teamWins": 6,
+                "sampleSize": 9,
+                "winRate": 0.6667
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 18,
+                "teamWins": 15,
+                "sampleSize": 18,
+                "winRate": 0.8333
+              },
+              {
+                "champion": "Kalista",
+                "count": 14,
+                "teamWins": 9,
+                "sampleSize": 14,
+                "winRate": 0.6429
+              },
+              {
+                "champion": "Ezreal",
+                "count": 8,
+                "teamWins": 5,
+                "sampleSize": 8,
+                "winRate": 0.625
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 9,
+                "teamWins": 5,
+                "sampleSize": 9,
+                "winRate": 0.5556
+              },
+              {
+                "champion": "Galio",
+                "count": 8,
+                "teamWins": 8,
+                "sampleSize": 8,
+                "winRate": 1
+              },
+              {
+                "champion": "Rakan",
+                "count": 4,
+                "teamWins": 2,
+                "sampleSize": 4,
+                "winRate": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tactical",
+          "roles": [
+            "MID",
+            "BOT"
+          ],
+          "wins": 18,
+          "sampleSize": 32,
+          "winRate": 0.5625,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Jayce",
+                "count": 8,
+                "teamWins": 4,
+                "sampleSize": 8,
+                "winRate": 0.5
+              },
+              {
+                "champion": "Gnar",
+                "count": 5,
+                "teamWins": 4,
+                "sampleSize": 5,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Akali",
+                "count": 2,
+                "teamWins": 0,
+                "sampleSize": 2,
+                "winRate": 0
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Nocturne",
+                "count": 12,
+                "teamWins": 3,
+                "sampleSize": 12,
+                "winRate": 0.25
+              },
+              {
+                "champion": "Lee Sin",
+                "count": 8,
+                "teamWins": 4,
+                "sampleSize": 8,
+                "winRate": 0.5
+              },
+              {
+                "champion": "Vi",
+                "count": 3,
+                "teamWins": 1,
+                "sampleSize": 3,
+                "winRate": 0.3333
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Jayce",
+                "count": 8,
+                "teamWins": 4,
+                "sampleSize": 8,
+                "winRate": 0.5
+              },
+              {
+                "champion": "Orianna",
+                "count": 7,
+                "teamWins": 4,
+                "sampleSize": 7,
+                "winRate": 0.5714
+              },
+              {
+                "champion": "LeBlanc",
+                "count": 4,
+                "teamWins": 3,
+                "sampleSize": 4,
+                "winRate": 0.75
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Caitlyn",
+                "count": 4,
+                "teamWins": 2,
+                "sampleSize": 4,
+                "winRate": 0.5
+              },
+              {
+                "champion": "Corki",
+                "count": 2,
+                "teamWins": 1,
+                "sampleSize": 2,
+                "winRate": 0.5
+              },
+              {
+                "champion": "Ezreal",
+                "count": 2,
+                "teamWins": 0,
+                "sampleSize": 2,
+                "winRate": 0
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 3,
+                "teamWins": 1,
+                "sampleSize": 3,
+                "winRate": 0.3333
+              },
+              {
+                "champion": "Alistar",
+                "count": 1,
+                "teamWins": 0,
+                "sampleSize": 1,
+                "winRate": 0
+              },
+              {
+                "champion": "Galio",
+                "count": 1,
+                "teamWins": 1,
+                "sampleSize": 1,
+                "winRate": 1
+              }
+            ]
+          }
+        },
+        {
+          "name": "Thanatos",
+          "roles": [
+            "TOP",
+            "BOT"
+          ],
+          "wins": 90,
+          "sampleSize": 142,
+          "winRate": 0.6338,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Jayce",
+                "count": 22,
+                "teamWins": 15,
+                "sampleSize": 22,
+                "winRate": 0.6818
+              },
+              {
+                "champion": "Rumble",
+                "count": 19,
+                "teamWins": 16,
+                "sampleSize": 19,
+                "winRate": 0.8421
+              },
+              {
+                "champion": "Ambessa",
+                "count": 15,
+                "teamWins": 9,
+                "sampleSize": 15,
+                "winRate": 0.6
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Nocturne",
+                "count": 23,
+                "teamWins": 12,
+                "sampleSize": 23,
+                "winRate": 0.5217
+              },
+              {
+                "champion": "Vi",
+                "count": 20,
+                "teamWins": 13,
+                "sampleSize": 20,
+                "winRate": 0.65
+              },
+              {
+                "champion": "Lee Sin",
+                "count": 12,
+                "teamWins": 5,
+                "sampleSize": 12,
+                "winRate": 0.4167
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 25,
+                "teamWins": 20,
+                "sampleSize": 25,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Jayce",
+                "count": 22,
+                "teamWins": 15,
+                "sampleSize": 22,
+                "winRate": 0.6818
+              },
+              {
+                "champion": "Azir",
+                "count": 15,
+                "teamWins": 8,
+                "sampleSize": 15,
+                "winRate": 0.5333
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 36,
+                "teamWins": 27,
+                "sampleSize": 36,
+                "winRate": 0.75
+              },
+              {
+                "champion": "Kalista",
+                "count": 14,
+                "teamWins": 9,
+                "sampleSize": 14,
+                "winRate": 0.6429
+              },
+              {
+                "champion": "Ezreal",
+                "count": 9,
+                "teamWins": 6,
+                "sampleSize": 9,
+                "winRate": 0.6667
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 13,
+                "teamWins": 8,
+                "sampleSize": 13,
+                "winRate": 0.6154
+              },
+              {
+                "champion": "Galio",
+                "count": 9,
+                "teamWins": 9,
+                "sampleSize": 9,
+                "winRate": 1
+              },
+              {
+                "champion": "Rakan",
+                "count": 7,
+                "teamWins": 4,
+                "sampleSize": 7,
+                "winRate": 0.5714
+              }
+            ]
+          }
+        },
+        {
+          "name": "Vulcan",
+          "roles": [
+            "TOP",
+            "SUPPORT"
+          ],
+          "wins": 90,
+          "sampleSize": 142,
+          "winRate": 0.6338,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Jayce",
+                "count": 22,
+                "teamWins": 15,
+                "sampleSize": 22,
+                "winRate": 0.6818
+              },
+              {
+                "champion": "Rumble",
+                "count": 19,
+                "teamWins": 16,
+                "sampleSize": 19,
+                "winRate": 0.8421
+              },
+              {
+                "champion": "Ambessa",
+                "count": 15,
+                "teamWins": 9,
+                "sampleSize": 15,
+                "winRate": 0.6
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Nocturne",
+                "count": 23,
+                "teamWins": 12,
+                "sampleSize": 23,
+                "winRate": 0.5217
+              },
+              {
+                "champion": "Vi",
+                "count": 20,
+                "teamWins": 13,
+                "sampleSize": 20,
+                "winRate": 0.65
+              },
+              {
+                "champion": "Lee Sin",
+                "count": 12,
+                "teamWins": 5,
+                "sampleSize": 12,
+                "winRate": 0.4167
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 25,
+                "teamWins": 20,
+                "sampleSize": 25,
+                "winRate": 0.8
+              },
+              {
+                "champion": "Jayce",
+                "count": 22,
+                "teamWins": 15,
+                "sampleSize": 22,
+                "winRate": 0.6818
+              },
+              {
+                "champion": "Azir",
+                "count": 15,
+                "teamWins": 8,
+                "sampleSize": 15,
+                "winRate": 0.5333
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 36,
+                "teamWins": 27,
+                "sampleSize": 36,
+                "winRate": 0.75
+              },
+              {
+                "champion": "Kalista",
+                "count": 14,
+                "teamWins": 9,
+                "sampleSize": 14,
+                "winRate": 0.6429
+              },
+              {
+                "champion": "Ezreal",
+                "count": 9,
+                "teamWins": 6,
+                "sampleSize": 9,
+                "winRate": 0.6667
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 13,
+                "teamWins": 8,
+                "sampleSize": 13,
+                "winRate": 0.6154
+              },
+              {
+                "champion": "Galio",
+                "count": 9,
+                "teamWins": 9,
+                "sampleSize": 9,
+                "winRate": 1
+              },
+              {
+                "champion": "Rakan",
+                "count": 7,
+                "teamWins": 4,
+                "sampleSize": 7,
+                "winRate": 0.5714
+              }
+            ]
+          }
+        },
+        {
+          "name": "Zven",
+          "roles": [
+            "BOT"
+          ],
+          "wins": 72,
+          "sampleSize": 110,
+          "winRate": 0.6545,
+          "teamBanContextByRole": {
+            "TOP": [
+              {
+                "champion": "Rumble",
+                "count": 17,
+                "teamWins": 14,
+                "sampleSize": 17,
+                "winRate": 0.8235
+              },
+              {
+                "champion": "Ambessa",
+                "count": 15,
+                "teamWins": 9,
+                "sampleSize": 15,
+                "winRate": 0.6
+              },
+              {
+                "champion": "Jayce",
+                "count": 14,
+                "teamWins": 11,
+                "sampleSize": 14,
+                "winRate": 0.7857
+              }
+            ],
+            "JUNGLE": [
+              {
+                "champion": "Vi",
+                "count": 17,
+                "teamWins": 12,
+                "sampleSize": 17,
+                "winRate": 0.7059
+              },
+              {
+                "champion": "Nocturne",
+                "count": 11,
+                "teamWins": 9,
+                "sampleSize": 11,
+                "winRate": 0.8182
+              },
+              {
+                "champion": "Poppy",
+                "count": 10,
+                "teamWins": 6,
+                "sampleSize": 10,
+                "winRate": 0.6
+              }
+            ],
+            "MID": [
+              {
+                "champion": "Orianna",
+                "count": 18,
+                "teamWins": 16,
+                "sampleSize": 18,
+                "winRate": 0.8889
+              },
+              {
+                "champion": "Azir",
+                "count": 15,
+                "teamWins": 8,
+                "sampleSize": 15,
+                "winRate": 0.5333
+              },
+              {
+                "champion": "Jayce",
+                "count": 14,
+                "teamWins": 11,
+                "sampleSize": 14,
+                "winRate": 0.7857
+              }
+            ],
+            "BOT": [
+              {
+                "champion": "Varus",
+                "count": 36,
+                "teamWins": 27,
+                "sampleSize": 36,
+                "winRate": 0.75
+              },
+              {
+                "champion": "Kalista",
+                "count": 12,
+                "teamWins": 8,
+                "sampleSize": 12,
+                "winRate": 0.6667
+              },
+              {
+                "champion": "Ezreal",
+                "count": 7,
+                "teamWins": 6,
+                "sampleSize": 7,
+                "winRate": 0.8571
+              }
+            ],
+            "SUPPORT": [
+              {
+                "champion": "Nautilus",
+                "count": 10,
+                "teamWins": 7,
+                "sampleSize": 10,
+                "winRate": 0.7
+              },
+              {
+                "champion": "Galio",
+                "count": 8,
+                "teamWins": 8,
+                "sampleSize": 8,
+                "winRate": 1
+              },
+              {
+                "champion": "Rakan",
+                "count": 7,
+                "teamWins": 4,
+                "sampleSize": 7,
+                "winRate": 0.5714
+              }
+            ]
+          }
+        }
+      ],
       "picksByRole": {
         "TOP": [
           {
             "champion": "Renekton",
             "count": 21,
             "ratePerGame": 0.1479,
+            "wins": 14,
+            "sampleSize": 21,
+            "winRate": 0.6667,
             "comfortScore": 100
           },
           {
             "champion": "Ambessa",
             "count": 20,
             "ratePerGame": 0.1408,
+            "wins": 14,
+            "sampleSize": 20,
+            "winRate": 0.7,
             "comfortScore": 95
           },
           {
             "champion": "Gnar",
             "count": 20,
             "ratePerGame": 0.1408,
+            "wins": 16,
+            "sampleSize": 20,
+            "winRate": 0.8,
             "comfortScore": 95
           },
           {
             "champion": "Aurora",
             "count": 15,
             "ratePerGame": 0.1056,
+            "wins": 10,
+            "sampleSize": 15,
+            "winRate": 0.6667,
             "comfortScore": 71
           },
           {
             "champion": "Rumble",
             "count": 15,
             "ratePerGame": 0.1056,
+            "wins": 9,
+            "sampleSize": 15,
+            "winRate": 0.6,
             "comfortScore": 71
           },
           {
             "champion": "K'Sante",
             "count": 14,
             "ratePerGame": 0.0986,
+            "wins": 8,
+            "sampleSize": 14,
+            "winRate": 0.5714,
             "comfortScore": 67
           },
           {
             "champion": "Poppy",
             "count": 12,
             "ratePerGame": 0.0845,
+            "wins": 9,
+            "sampleSize": 12,
+            "winRate": 0.75,
             "comfortScore": 57
           },
           {
             "champion": "Gwen",
             "count": 7,
             "ratePerGame": 0.0493,
+            "wins": 5,
+            "sampleSize": 7,
+            "winRate": 0.7143,
             "comfortScore": 33
           },
           {
             "champion": "Akali",
             "count": 5,
             "ratePerGame": 0.0352,
+            "wins": 3,
+            "sampleSize": 5,
+            "winRate": 0.6,
             "comfortScore": 24
           },
           {
             "champion": "Camille",
             "count": 5,
             "ratePerGame": 0.0352,
+            "wins": 4,
+            "sampleSize": 5,
+            "winRate": 0.8,
             "comfortScore": 24
           },
           {
             "champion": "Jayce",
             "count": 5,
             "ratePerGame": 0.0352,
+            "wins": 2,
+            "sampleSize": 5,
+            "winRate": 0.4,
             "comfortScore": 24
           },
           {
             "champion": "Malphite",
             "count": 4,
             "ratePerGame": 0.0282,
+            "wins": 2,
+            "sampleSize": 4,
+            "winRate": 0.5,
             "comfortScore": 19
           },
           {
             "champion": "Aatrox",
             "count": 3,
             "ratePerGame": 0.0211,
+            "wins": 1,
+            "sampleSize": 3,
+            "winRate": 0.3333,
             "comfortScore": 14
           },
           {
             "champion": "Ornn",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 1,
+            "sampleSize": 2,
+            "winRate": 0.5,
             "comfortScore": 10
           },
           {
             "champion": "Jax",
             "count": 1,
             "ratePerGame": 0.007,
+            "wins": 0,
+            "sampleSize": 1,
+            "winRate": 0,
             "comfortScore": 5
           }
         ],
@@ -763,66 +2909,99 @@
             "champion": "Vi",
             "count": 18,
             "ratePerGame": 0.1268,
+            "wins": 12,
+            "sampleSize": 18,
+            "winRate": 0.6667,
             "comfortScore": 100
           },
           {
             "champion": "Sejuani",
             "count": 15,
             "ratePerGame": 0.1056,
+            "wins": 9,
+            "sampleSize": 15,
+            "winRate": 0.6,
             "comfortScore": 83
           },
           {
             "champion": "Wukong",
             "count": 15,
             "ratePerGame": 0.1056,
+            "wins": 10,
+            "sampleSize": 15,
+            "winRate": 0.6667,
             "comfortScore": 83
           },
           {
             "champion": "Skarner",
             "count": 13,
             "ratePerGame": 0.0915,
+            "wins": 7,
+            "sampleSize": 13,
+            "winRate": 0.5385,
             "comfortScore": 72
           },
           {
             "champion": "Poppy",
             "count": 12,
             "ratePerGame": 0.0845,
+            "wins": 9,
+            "sampleSize": 12,
+            "winRate": 0.75,
             "comfortScore": 67
           },
           {
             "champion": "Nocturne",
             "count": 10,
             "ratePerGame": 0.0704,
+            "wins": 4,
+            "sampleSize": 10,
+            "winRate": 0.4,
             "comfortScore": 56
           },
           {
             "champion": "Xin Zhao",
             "count": 10,
             "ratePerGame": 0.0704,
+            "wins": 5,
+            "sampleSize": 10,
+            "winRate": 0.5,
             "comfortScore": 56
           },
           {
             "champion": "Maokai",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 4,
+            "sampleSize": 6,
+            "winRate": 0.6667,
             "comfortScore": 33
           },
           {
             "champion": "Lee Sin",
             "count": 5,
             "ratePerGame": 0.0352,
+            "wins": 2,
+            "sampleSize": 5,
+            "winRate": 0.4,
             "comfortScore": 28
           },
           {
             "champion": "Lillia",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 2,
+            "sampleSize": 2,
+            "winRate": 1,
             "comfortScore": 11
           },
           {
             "champion": "Nidalee",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 1,
+            "sampleSize": 2,
+            "winRate": 0.5,
             "comfortScore": 11
           }
         ],
@@ -831,96 +3010,144 @@
             "champion": "Corki",
             "count": 24,
             "ratePerGame": 0.169,
+            "wins": 18,
+            "sampleSize": 24,
+            "winRate": 0.75,
             "comfortScore": 100
           },
           {
             "champion": "Taliyah",
             "count": 16,
             "ratePerGame": 0.1127,
+            "wins": 12,
+            "sampleSize": 16,
+            "winRate": 0.75,
             "comfortScore": 67
           },
           {
             "champion": "Aurora",
             "count": 15,
             "ratePerGame": 0.1056,
+            "wins": 10,
+            "sampleSize": 15,
+            "winRate": 0.6667,
             "comfortScore": 63
           },
           {
             "champion": "Orianna",
             "count": 15,
             "ratePerGame": 0.1056,
+            "wins": 12,
+            "sampleSize": 15,
+            "winRate": 0.8,
             "comfortScore": 63
           },
           {
             "champion": "Azir",
             "count": 13,
             "ratePerGame": 0.0915,
+            "wins": 9,
+            "sampleSize": 13,
+            "winRate": 0.6923,
             "comfortScore": 54
           },
           {
             "champion": "Yone",
             "count": 10,
             "ratePerGame": 0.0704,
+            "wins": 6,
+            "sampleSize": 10,
+            "winRate": 0.6,
             "comfortScore": 42
           },
           {
             "champion": "Ryze",
             "count": 9,
             "ratePerGame": 0.0634,
+            "wins": 1,
+            "sampleSize": 9,
+            "winRate": 0.1111,
             "comfortScore": 38
           },
           {
             "champion": "Sylas",
             "count": 9,
             "ratePerGame": 0.0634,
+            "wins": 8,
+            "sampleSize": 9,
+            "winRate": 0.8889,
             "comfortScore": 38
           },
           {
             "champion": "Galio",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 4,
+            "sampleSize": 6,
+            "winRate": 0.6667,
             "comfortScore": 25
           },
           {
             "champion": "Viktor",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 4,
+            "sampleSize": 6,
+            "winRate": 0.6667,
             "comfortScore": 25
           },
           {
             "champion": "Akali",
             "count": 5,
             "ratePerGame": 0.0352,
+            "wins": 3,
+            "sampleSize": 5,
+            "winRate": 0.6,
             "comfortScore": 21
           },
           {
             "champion": "Hwei",
             "count": 5,
             "ratePerGame": 0.0352,
+            "wins": 2,
+            "sampleSize": 5,
+            "winRate": 0.4,
             "comfortScore": 21
           },
           {
             "champion": "Jayce",
             "count": 5,
             "ratePerGame": 0.0352,
+            "wins": 2,
+            "sampleSize": 5,
+            "winRate": 0.4,
             "comfortScore": 21
           },
           {
             "champion": "Syndra",
             "count": 4,
             "ratePerGame": 0.0282,
+            "wins": 3,
+            "sampleSize": 4,
+            "winRate": 0.75,
             "comfortScore": 17
           },
           {
             "champion": "Ahri",
             "count": 3,
             "ratePerGame": 0.0211,
+            "wins": 0,
+            "sampleSize": 3,
+            "winRate": 0,
             "comfortScore": 13
           },
           {
             "champion": "Zyra",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 2,
+            "sampleSize": 2,
+            "winRate": 1,
             "comfortScore": 8
           }
         ],
@@ -929,84 +3156,126 @@
             "champion": "Corki",
             "count": 24,
             "ratePerGame": 0.169,
+            "wins": 18,
+            "sampleSize": 24,
+            "winRate": 0.75,
             "comfortScore": 100
           },
           {
             "champion": "Ezreal",
             "count": 22,
             "ratePerGame": 0.1549,
+            "wins": 14,
+            "sampleSize": 22,
+            "winRate": 0.6364,
             "comfortScore": 92
           },
           {
             "champion": "Varus",
             "count": 14,
             "ratePerGame": 0.0986,
+            "wins": 11,
+            "sampleSize": 14,
+            "winRate": 0.7857,
             "comfortScore": 58
           },
           {
             "champion": "Jhin",
             "count": 10,
             "ratePerGame": 0.0704,
+            "wins": 6,
+            "sampleSize": 10,
+            "winRate": 0.6,
             "comfortScore": 42
           },
           {
             "champion": "Ashe",
             "count": 7,
             "ratePerGame": 0.0493,
+            "wins": 6,
+            "sampleSize": 7,
+            "winRate": 0.8571,
             "comfortScore": 29
           },
           {
             "champion": "Kalista",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 4,
+            "sampleSize": 6,
+            "winRate": 0.6667,
             "comfortScore": 25
           },
           {
             "champion": "Sivir",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 6,
+            "sampleSize": 6,
+            "winRate": 1,
             "comfortScore": 25
           },
           {
             "champion": "Caitlyn",
             "count": 4,
             "ratePerGame": 0.0282,
+            "wins": 1,
+            "sampleSize": 4,
+            "winRate": 0.25,
             "comfortScore": 17
           },
           {
             "champion": "Kai'Sa",
             "count": 4,
             "ratePerGame": 0.0282,
+            "wins": 3,
+            "sampleSize": 4,
+            "winRate": 0.75,
             "comfortScore": 17
           },
           {
             "champion": "Tristana",
             "count": 3,
             "ratePerGame": 0.0211,
+            "wins": 2,
+            "sampleSize": 3,
+            "winRate": 0.6667,
             "comfortScore": 13
           },
           {
             "champion": "Aphelios",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 1,
+            "sampleSize": 2,
+            "winRate": 0.5,
             "comfortScore": 8
           },
           {
             "champion": "Smolder",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 0,
+            "sampleSize": 2,
+            "winRate": 0,
             "comfortScore": 8
           },
           {
             "champion": "Xayah",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 2,
+            "sampleSize": 2,
+            "winRate": 1,
             "comfortScore": 8
           },
           {
             "champion": "Zeri",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 1,
+            "sampleSize": 2,
+            "winRate": 0.5,
             "comfortScore": 8
           }
         ],
@@ -1015,90 +3284,135 @@
             "champion": "Alistar",
             "count": 17,
             "ratePerGame": 0.1197,
+            "wins": 13,
+            "sampleSize": 17,
+            "winRate": 0.7647,
             "comfortScore": 100
           },
           {
             "champion": "Nautilus",
             "count": 15,
             "ratePerGame": 0.1056,
+            "wins": 8,
+            "sampleSize": 15,
+            "winRate": 0.5333,
             "comfortScore": 88
           },
           {
             "champion": "Bard",
             "count": 13,
             "ratePerGame": 0.0915,
+            "wins": 8,
+            "sampleSize": 13,
+            "winRate": 0.6154,
             "comfortScore": 76
           },
           {
             "champion": "Rakan",
             "count": 13,
             "ratePerGame": 0.0915,
+            "wins": 10,
+            "sampleSize": 13,
+            "winRate": 0.7692,
             "comfortScore": 76
           },
           {
             "champion": "Leona",
             "count": 8,
             "ratePerGame": 0.0563,
+            "wins": 3,
+            "sampleSize": 8,
+            "winRate": 0.375,
             "comfortScore": 47
           },
           {
             "champion": "Lulu",
             "count": 8,
             "ratePerGame": 0.0563,
+            "wins": 2,
+            "sampleSize": 8,
+            "winRate": 0.25,
             "comfortScore": 47
           },
           {
             "champion": "Nami",
             "count": 8,
             "ratePerGame": 0.0563,
+            "wins": 6,
+            "sampleSize": 8,
+            "winRate": 0.75,
             "comfortScore": 47
           },
           {
             "champion": "Braum",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 5,
+            "sampleSize": 6,
+            "winRate": 0.8333,
             "comfortScore": 35
           },
           {
             "champion": "Galio",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 4,
+            "sampleSize": 6,
+            "winRate": 0.6667,
             "comfortScore": 35
           },
           {
             "champion": "Maokai",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 4,
+            "sampleSize": 6,
+            "winRate": 0.6667,
             "comfortScore": 35
           },
           {
             "champion": "Rell",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 4,
+            "sampleSize": 6,
+            "winRate": 0.6667,
             "comfortScore": 35
           },
           {
             "champion": "Renata Glasc",
             "count": 6,
             "ratePerGame": 0.0423,
+            "wins": 5,
+            "sampleSize": 6,
+            "winRate": 0.8333,
             "comfortScore": 35
           },
           {
             "champion": "Milio",
             "count": 3,
             "ratePerGame": 0.0211,
+            "wins": 0,
+            "sampleSize": 3,
+            "winRate": 0,
             "comfortScore": 18
           },
           {
             "champion": "Thresh",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 1,
+            "sampleSize": 2,
+            "winRate": 0.5,
             "comfortScore": 12
           },
           {
             "champion": "Zyra",
             "count": 2,
             "ratePerGame": 0.0141,
+            "wins": 2,
+            "sampleSize": 2,
+            "winRate": 1,
             "comfortScore": 12
           }
         ]
@@ -1108,85 +3422,130 @@
           {
             "champion": "Renekton",
             "count": 21,
-            "ratePerGame": 0.1479
+            "ratePerGame": 0.1479,
+            "wins": 14,
+            "sampleSize": 21,
+            "winRate": 0.6667
           },
           {
             "champion": "Ambessa",
             "count": 20,
-            "ratePerGame": 0.1408
+            "ratePerGame": 0.1408,
+            "wins": 14,
+            "sampleSize": 20,
+            "winRate": 0.7
           },
           {
             "champion": "Gnar",
             "count": 20,
-            "ratePerGame": 0.1408
+            "ratePerGame": 0.1408,
+            "wins": 16,
+            "sampleSize": 20,
+            "winRate": 0.8
           }
         ],
         "JUNGLE": [
           {
             "champion": "Vi",
             "count": 18,
-            "ratePerGame": 0.1268
+            "ratePerGame": 0.1268,
+            "wins": 12,
+            "sampleSize": 18,
+            "winRate": 0.6667
           },
           {
             "champion": "Sejuani",
             "count": 15,
-            "ratePerGame": 0.1056
+            "ratePerGame": 0.1056,
+            "wins": 9,
+            "sampleSize": 15,
+            "winRate": 0.6
           },
           {
             "champion": "Wukong",
             "count": 15,
-            "ratePerGame": 0.1056
+            "ratePerGame": 0.1056,
+            "wins": 10,
+            "sampleSize": 15,
+            "winRate": 0.6667
           }
         ],
         "MID": [
           {
             "champion": "Corki",
             "count": 24,
-            "ratePerGame": 0.169
+            "ratePerGame": 0.169,
+            "wins": 18,
+            "sampleSize": 24,
+            "winRate": 0.75
           },
           {
             "champion": "Taliyah",
             "count": 16,
-            "ratePerGame": 0.1127
+            "ratePerGame": 0.1127,
+            "wins": 12,
+            "sampleSize": 16,
+            "winRate": 0.75
           },
           {
             "champion": "Aurora",
             "count": 15,
-            "ratePerGame": 0.1056
+            "ratePerGame": 0.1056,
+            "wins": 10,
+            "sampleSize": 15,
+            "winRate": 0.6667
           }
         ],
         "BOT": [
           {
             "champion": "Corki",
             "count": 24,
-            "ratePerGame": 0.169
+            "ratePerGame": 0.169,
+            "wins": 18,
+            "sampleSize": 24,
+            "winRate": 0.75
           },
           {
             "champion": "Ezreal",
             "count": 22,
-            "ratePerGame": 0.1549
+            "ratePerGame": 0.1549,
+            "wins": 14,
+            "sampleSize": 22,
+            "winRate": 0.6364
           },
           {
             "champion": "Varus",
             "count": 14,
-            "ratePerGame": 0.0986
+            "ratePerGame": 0.0986,
+            "wins": 11,
+            "sampleSize": 14,
+            "winRate": 0.7857
           }
         ],
         "SUPPORT": [
           {
             "champion": "Alistar",
             "count": 17,
-            "ratePerGame": 0.1197
+            "ratePerGame": 0.1197,
+            "wins": 13,
+            "sampleSize": 17,
+            "winRate": 0.7647
           },
           {
             "champion": "Nautilus",
             "count": 15,
-            "ratePerGame": 0.1056
+            "ratePerGame": 0.1056,
+            "wins": 8,
+            "sampleSize": 15,
+            "winRate": 0.5333
           },
           {
             "champion": "Bard",
             "count": 13,
-            "ratePerGame": 0.0915
+            "ratePerGame": 0.0915,
+            "wins": 8,
+            "sampleSize": 13,
+            "winRate": 0.6154
           }
         ]
       },
@@ -1195,85 +3554,130 @@
           {
             "champion": "Jayce",
             "count": 22,
-            "ratePerGame": 0.1549
+            "ratePerGame": 0.1549,
+            "wins": 15,
+            "sampleSize": 22,
+            "winRate": 0.6818
           },
           {
             "champion": "Rumble",
             "count": 19,
-            "ratePerGame": 0.1338
+            "ratePerGame": 0.1338,
+            "wins": 16,
+            "sampleSize": 19,
+            "winRate": 0.8421
           },
           {
             "champion": "Ambessa",
             "count": 15,
-            "ratePerGame": 0.1056
+            "ratePerGame": 0.1056,
+            "wins": 9,
+            "sampleSize": 15,
+            "winRate": 0.6
           }
         ],
         "JUNGLE": [
           {
             "champion": "Nocturne",
             "count": 23,
-            "ratePerGame": 0.162
+            "ratePerGame": 0.162,
+            "wins": 12,
+            "sampleSize": 23,
+            "winRate": 0.5217
           },
           {
             "champion": "Vi",
             "count": 20,
-            "ratePerGame": 0.1408
+            "ratePerGame": 0.1408,
+            "wins": 13,
+            "sampleSize": 20,
+            "winRate": 0.65
           },
           {
             "champion": "Lee Sin",
             "count": 12,
-            "ratePerGame": 0.0845
+            "ratePerGame": 0.0845,
+            "wins": 5,
+            "sampleSize": 12,
+            "winRate": 0.4167
           }
         ],
         "MID": [
           {
             "champion": "Orianna",
             "count": 25,
-            "ratePerGame": 0.1761
+            "ratePerGame": 0.1761,
+            "wins": 20,
+            "sampleSize": 25,
+            "winRate": 0.8
           },
           {
             "champion": "Jayce",
             "count": 22,
-            "ratePerGame": 0.1549
+            "ratePerGame": 0.1549,
+            "wins": 15,
+            "sampleSize": 22,
+            "winRate": 0.6818
           },
           {
             "champion": "Azir",
             "count": 15,
-            "ratePerGame": 0.1056
+            "ratePerGame": 0.1056,
+            "wins": 8,
+            "sampleSize": 15,
+            "winRate": 0.5333
           }
         ],
         "BOT": [
           {
             "champion": "Varus",
             "count": 36,
-            "ratePerGame": 0.2535
+            "ratePerGame": 0.2535,
+            "wins": 27,
+            "sampleSize": 36,
+            "winRate": 0.75
           },
           {
             "champion": "Kalista",
             "count": 14,
-            "ratePerGame": 0.0986
+            "ratePerGame": 0.0986,
+            "wins": 9,
+            "sampleSize": 14,
+            "winRate": 0.6429
           },
           {
             "champion": "Ezreal",
             "count": 9,
-            "ratePerGame": 0.0634
+            "ratePerGame": 0.0634,
+            "wins": 6,
+            "sampleSize": 9,
+            "winRate": 0.6667
           }
         ],
         "SUPPORT": [
           {
             "champion": "Nautilus",
             "count": 13,
-            "ratePerGame": 0.0915
+            "ratePerGame": 0.0915,
+            "wins": 8,
+            "sampleSize": 13,
+            "winRate": 0.6154
           },
           {
             "champion": "Galio",
             "count": 9,
-            "ratePerGame": 0.0634
+            "ratePerGame": 0.0634,
+            "wins": 9,
+            "sampleSize": 9,
+            "winRate": 1
           },
           {
             "champion": "Rakan",
             "count": 7,
-            "ratePerGame": 0.0493
+            "ratePerGame": 0.0493,
+            "wins": 4,
+            "sampleSize": 7,
+            "winRate": 0.5714
           }
         ]
       },

@@ -2,6 +2,7 @@ import { itemInitials, renderEventCard, resolveEventProvenanceId } from "./histo
 import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJsonl } from "./history-upload.mjs";
 import { createReplayPlayback } from "./replay-playback.mjs";
 import { appendReplayChart, buildGoldDeltaPoints, buildMajorObjectiveTimings, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
+import { formatWilsonRate } from "./wilson.mjs";
 
 const elements = {
   replayStatus: document.querySelector("#grid-replay-status"),
@@ -661,7 +662,12 @@ function renderWhatIf(results) {
       const alternatives = document.createElement("ul");
       for (const alternative of result.alternatives ?? []) {
         const option = document.createElement("li");
-        option.textContent = `${alternative.champion}: ${alternative.frequency} similar-slot pick${alternative.frequency === 1 ? "" : "s"} · ${(alternative.winRateWhenChosen * 100).toFixed(0)}% empirical wins · n=${alternative.sampleSize} · ${alternative.source ?? "empirical"}`;
+        const hasVerifiedCounts = Number.isInteger(alternative.wins) && Number.isInteger(alternative.sampleSize);
+        const winRate = hasVerifiedCounts
+          ? `${formatWilsonRate(alternative.wins, alternative.sampleSize)} empirical wins`
+          : "empirical win rate unavailable (verified counts missing)";
+        const smallSample = hasVerifiedCounts && alternative.sampleSize < 5 ? " · Small Sample" : "";
+        option.textContent = `${alternative.champion}: ${alternative.frequency} similar-slot pick${alternative.frequency === 1 ? "s" : ""} · ${winRate} · n=${alternative.sampleSize ?? "unavailable"}${smallSample} · ${alternative.source ?? "empirical"}`;
         alternatives.append(option);
       }
       item.append(title, narrative, alternatives);
