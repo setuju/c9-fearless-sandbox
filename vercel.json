@@ -9,6 +9,7 @@
     {
       "source": "/story", "destination": "/story.html" },
     { "source": "/teams", "destination": "/teams.html" },
+    { "source": "/intel", "destination": "/intel.html" },
     { "source": "/replay", "destination": "/replay.html" },
     { "source": "/history", "destination": "/history.html" },
     { "source": "/scenario", "destination": "/scenario.html" },

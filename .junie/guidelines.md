@@ -1,0 +1,21 @@
+# Project Context: C9 Fearless Sandbox (Cloud9 x JetBrains Hackathon 2026 - Category 2 LoL)
+
+## Core Architecture
+- Runtime: Node.js ESM (`.mjs`), TypeScript scripts (`scripts/*.ts`), Vanilla HTML/JS/MJS frontend (`public/`), Vercel serverless (`api/[...route].mjs`, `src/vercel-function.mjs`).
+- Local server: `server.mjs` (delegates to `src/server.mjs`).
+- Core engines (`src/`): `draftEngine.mjs`, `draftState.mjs`, `draftAnalytics.mjs`, `counterEngine.mjs`, `scoring.mjs`, `itemRecommender.mjs`, `teamItems.mjs`, `teamIndex.mjs`, `gridHistory.mjs`, `historyAnalysis.mjs`, `escortAnalysis.mjs`, `profile.mjs`, `session.mjs`, `simulatorSession.mjs`.
+- Frontend pages (`public/`): `index.html`, `simulator.html`, `history.html`, `replay.html`, `scenario.html`, `story.html`, `teams.html`, `how-to-use.html`, `methodology.html`.
+- Tests (`tests/`): Node test suite covering engines, UI smoke tests, legal pages, and Vercel routing.
+
+## Token-Saving & Exploration Rules (STRICT)
+1. **NEVER read or scan** these large/generated files unless explicitly instructed:
+   - `package-lock.json`
+   - `data/*.json`
+   - `src/fixture.json`, `src/fixture-multi.json`, `src/global-draft-index.json`, `src/team-index.json`, `src/champion-roles.json`
+   - `public/sample-replay.json`, `public/fzstd.mjs`
+   - `artifacts/*`
+   - `docs/process/*`
+2. Use targeted file reads (`@path/to/file`) or `rg` / `ls` with limited output instead of dumping full directory trees or large files.
+3. Prefer reading `package.json`, `README.md`, and `docs/00-MASTER-PLAN.md` / `docs/07-DEVPOST-SUBMISSION.md` first when you need project context.
+4. Do NOT rewrite working modules unnecessarily; make minimal, surgical edits and verify with targeted test files (`node --test tests/<file>.test.mjs`) before running full suites.
+5. Keep all summaries concise and structured.

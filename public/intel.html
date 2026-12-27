@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="Team and player scouting from GRID LoL data: measured counts, derived rates with Wilson intervals, and labeled advisory notes.">
+    <title>Intel Info · C9 Coach Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/intel.js"></script>
+  </head>
+  <body>
+    <div class="app-shell teams-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="C9 Coach Lab home">
+          <span class="brand-mark">C9</span>
+          <span class="brand-copy">C9 COACH LAB<span>INTEL INFO · GRID LOL DATA</span></span>
+        </a>
+        <span class="sample-tag"><span class="status-dot"></span> MEASURED · DERIVED · ADVISORY</span>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/simulator" class="nav-link">Simulator</a>
+        <a href="/teams" class="nav-link">Teams</a>
+        <a href="/intel" class="nav-link" aria-current="page">Intel Info</a>
+        <a href="/replay" class="nav-link">Replay</a>
+        <a href="/scenario" class="nav-link">Scenario</a>
+      </nav>
+
+      <main>
+        <section class="teams-hero" aria-labelledby="intel-title">
+          <p class="eyebrow">DIKW · INFORMATION → DATA → SCIENCE → POLICY</p>
+          <h1 id="intel-title">Intel Info</h1>
+          <p>Team and player scouting built from the GRID LoL archive. Every figure is tagged MEASURED (counted directly), DERIVED (arithmetic over counts, with Wilson 95% intervals), or ADVISORY (a coaching note with its sample size and caveat). Heuristic estimates are labeled HEURISTIC.</p>
+        </section>
+
+        <p id="intel-status" class="profile-state" role="status">Loading intelligence dataset…</p>
+        <p id="intel-error" class="error-message" role="alert" hidden></p>
+
+        <section class="panel" aria-labelledby="intel-coverage-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">DATA LINEAGE · MEASURED</p>
+              <h2 id="intel-coverage-title">Coverage &amp; Telemetry</h2>
+            </div>
+          </div>
+          <div id="intel-coverage" class="winner-logic-grid"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="intel-team-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">TEAM INTEL · DERIVED</p>
+              <h2 id="intel-team-title">Team Intel</h2>
+            </div>
+            <label class="series-opponent-control" for="intel-team-select">Team
+              <select id="intel-team-select" aria-describedby="intel-team-help">
+                <option value="">Loading teams…</option>
+              </select>
+            </label>
+          </div>
+          <p id="intel-team-help" class="team-data-boundary">Rates show raw counts as numerator and denominator. Teams with fewer than three games show insufficient data instead of a rate.</p>
+          <div id="intel-team-content" class="winner-logic-grid" aria-live="polite"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="intel-player-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">PLAYER INTEL · DERIVED</p>
+              <h2 id="intel-player-title">Player Intel</h2>
+            </div>
+            <label class="series-opponent-control" for="intel-player-select">Player
+              <select id="intel-player-select" aria-describedby="intel-player-help">
+                <option value="">Loading players…</option>
+              </select>
+            </label>
+          </div>
+          <p id="intel-player-help" class="team-data-boundary">Player records use active roster participation. Death attribution names the killer champion from the roster join; lane and role context are not available in the source feeds.</p>
+          <div id="intel-player-content" class="winner-logic-grid" aria-live="polite"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="intel-gaps-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">REMAINING DATA GAPS</p>
+              <h2 id="intel-gaps-title">Known Gaps</h2>
+            </div>
+          </div>
+          <ul id="intel-gaps" class="team-data-boundary"></ul>
+        </section>
+      </main>
+
+      <footer class="teams-footer">
+        <span>MEASURED COUNTS · DERIVED RATES · HEURISTIC ESTIMATES LABELED</span>
+        <a href="/teams">Open Team Intelligence <span aria-hidden="true">→</span></a>
+        <nav class="legal-links" aria-label="Legal and information">
+          <a href="/how-to-use">How to use</a>
+          <a href="/license">License</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/credits">Credits</a>
+          <a href="/contact">Contact</a>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>
