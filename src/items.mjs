@@ -195,13 +195,16 @@ async function loadItemSource() {
 
   if (!itemPromise) {
     itemPromise = fetchJson(`${DATA_DRAGON_ROOT}/cdn/${version}/data/en_US/item.json`)
-      .catch(() => null);
+      .catch(() => {
+        itemPromise = null;
+        return null;
+      });
   }
   if (!championFullPromise) {
     championFullPromise = fetchJson(`${DATA_DRAGON_ROOT}/cdn/${version}/data/en_US/championFull.json`)
       .then((payload) => payload?.data ?? {})
       .catch(() => {
-        championFullPromise = Promise.resolve({});
+        championFullPromise = null;
         return {};
       });
   }
@@ -236,7 +239,12 @@ async function loadItemSource() {
 }
 
 export async function getItemData() {
-  if (!itemDataPromise) itemDataPromise = loadItemSource();
+  if (!itemDataPromise) {
+    itemDataPromise = loadItemSource().then((data) => {
+      if (!data.itemCatalogAvailable || !data.championFullAvailable) itemDataPromise = null;
+      return data;
+    });
+  }
   return itemDataPromise;
 }
 
@@ -252,7 +260,9 @@ export async function getChampionRecommendedItemIds(championName) {
 }
 
 export async function refreshItems() {
+  versionPromise = null;
   itemPromise = null;
+  championFullPromise = null;
   itemDataPromise = null;
   return getItemData();
 }

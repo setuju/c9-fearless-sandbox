@@ -182,3 +182,85 @@ test("jungle items are excluded outside jungle role", () => {
   });
   assert.equal(recommendations.coreItems.some((candidate) => candidate.id === "6000"), false);
 });
+
+test("hybrid champions draw counter items from both AD and AP mappings", () => {
+  const roles = { ...championRoles, Jax: { ...championRoles.Jax, damageType: "HYBRID", recommendedCoreItems: [] } };
+  const catalog = {
+    ...itemCatalog,
+    "3165": item("3165", { name: "Morello", tacticalTags: { is_anti_heal: true } }),
+  };
+  const recommendations = recommendItemsForChampion({
+    championName: "Jax",
+    role: "TOP",
+    laneOpponentName: null,
+    allyChampions: [],
+    enemyChampions: ["Mundo"],
+    currentInventory: [],
+    championCatalog: roles,
+    itemCatalog: catalog,
+  });
+  assert.ok(recommendations.counterItems.some((candidate) => candidate.id === "3165"), JSON.stringify(recommendations.counterItems));
+});
+
+test("heal-counter mapping requires the anti-heal tag on the item", () => {
+  const roles = {
+    ...championRoles,
+    Aatrox: { ...championRoles.Aatrox, recommendedCoreItems: [] },
+    "Dr. Mundo": { ...championRoles["Dr. Mundo"], threatTags: ["HEAVY_HEAL"] },
+  };
+  const catalog = {
+    ...itemCatalog,
+    "3033": item("3033", { tacticalTags: { is_anti_heal: false } }),
+  };
+  const recommendations = recommendItemsForChampion({
+    championName: "Aatrox",
+    role: "TOP",
+    laneOpponentName: "Dr. Mundo",
+    allyChampions: [],
+    enemyChampions: [],
+    currentInventory: [],
+    championCatalog: roles,
+    itemCatalog: catalog,
+  });
+  assert.equal(recommendations.counterItems.some((candidate) => candidate.id === "3033"), false);
+});
+
+test("shield-counter mapping suggests only anti-shield items", () => {
+  const roles = {
+    ...championRoles,
+    Aatrox: { ...championRoles.Aatrox, recommendedCoreItems: [] },
+    "Dr. Mundo": { ...championRoles["Dr. Mundo"], threatTags: ["HEAVY_SHIELD"] },
+  };
+  const catalog = {
+    ...itemCatalog,
+    "6695": item("6695", { name: "Serpent's Fang", tacticalTags: { is_anti_shield: true } }),
+    "3074": item("3074", { name: "Ravenous Hydra", tacticalTags: { is_anti_shield: false } }),
+  };
+  const recommendations = recommendItemsForChampion({
+    championName: "Aatrox",
+    role: "TOP",
+    laneOpponentName: "Dr. Mundo",
+    allyChampions: [],
+    enemyChampions: [],
+    currentInventory: [],
+    championCatalog: roles,
+    itemCatalog: catalog,
+  });
+  assert.ok(recommendations.counterItems.some((candidate) => candidate.id === "6695"));
+  assert.equal(recommendations.counterItems.some((candidate) => candidate.id === "3074"), false);
+});
+
+test("enemy champions beyond the lane opponent contribute threat counters", () => {
+  const roles = { ...championRoles, Aatrox: { ...championRoles.Aatrox, recommendedCoreItems: [] } };
+  const recommendations = recommendItemsForChampion({
+    championName: "Aatrox",
+    role: "TOP",
+    laneOpponentName: null,
+    allyChampions: [],
+    enemyChampions: ["Mundo"],
+    currentInventory: [],
+    championCatalog: roles,
+    itemCatalog,
+  });
+  assert.ok(recommendations.counterItems.some((candidate) => itemCatalog[candidate.id].tacticalTags.is_anti_heal));
+});

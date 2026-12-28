@@ -2,17 +2,16 @@ import { getExclusiveGroup } from "./items.mjs";
 
 export const COUNTER_ITEM_MAP = Object.freeze({
   HEAVY_HEAL: Object.freeze({
-    AD: Object.freeze(["3033", "3036", "3071"]),
+    AD: Object.freeze(["3033", "3071"]),
     AP: Object.freeze(["3165", "3916"]),
     TANK: Object.freeze(["3075"]),
   }),
   HEAVY_SHIELD: Object.freeze({
-    AD: Object.freeze(["3074"]),
-    AP: Object.freeze(["3124"]),
+    GENERIC: Object.freeze(["6695"]),
   }),
   HEAVY_CC: Object.freeze({
-    GENERIC: Object.freeze(["3009", "3139"]),
-    TANK: Object.freeze(["3110"]),
+    GENERIC: Object.freeze(["3111", "3139"]),
+    TANK: Object.freeze([]),
   }),
   ARMOR_STACK: Object.freeze({
     AD: Object.freeze(["3036", "3033"]),
@@ -185,11 +184,12 @@ function selectCore(champion, role, itemCatalog, currentInventory, riotRecommend
 
 function counterCandidates(threatTags, profile, role, itemCatalog) {
   const candidates = [];
+  const damageKeys = profile.damageType === "HYBRID" ? ["AD", "AP"] : [profile.damageType];
   for (const threat of threatTags ?? []) {
     const mapping = COUNTER_ITEM_MAP[threat];
     if (!mapping) continue;
     const ids = new Set([
-      ...(mapping[profile.damageType] ?? []),
+      ...damageKeys.flatMap((key) => mapping[key] ?? []),
       ...(mapping.GENERIC ?? []),
       ...((profile.archetypes ?? []).includes("TANK") ? mapping.TANK ?? [] : []),
     ]);
@@ -198,6 +198,8 @@ function counterCandidates(threatTags, profile, role, itemCatalog) {
       if (!item || !allowedForRole(item, role)) continue;
       if (item.tacticalTags?.is_anti_heal && threat !== "HEAVY_HEAL") continue;
       if (item.tacticalTags?.is_anti_shield && threat !== "HEAVY_SHIELD") continue;
+      if (threat === "HEAVY_HEAL" && !item.tacticalTags?.is_anti_heal) continue;
+      if (threat === "HEAVY_SHIELD" && !item.tacticalTags?.is_anti_shield) continue;
       const existing = candidates.find((candidate) => candidate.item.id === item.id);
       if (existing) existing.threats.push(threat);
       else candidates.push({ item, threats: [threat] });
@@ -206,9 +208,10 @@ function counterCandidates(threatTags, profile, role, itemCatalog) {
   return candidates;
 }
 
-function selectCounterItems(opponent, champion, role, itemCatalog, coreState) {
-  if (!opponent) return { items: [], excludedByGroup: [] };
-  const candidates = counterCandidates(opponent.threatTags, champion, role, itemCatalog);
+function selectCounterItems(opponents, champion, role, itemCatalog, coreState) {
+  const threatTags = [...new Set(opponents.flatMap((opponent) => opponent.threatTags ?? []))];
+  if (threatTags.length === 0) return { items: [], excludedByGroup: [] };
+  const candidates = counterCandidates(threatTags, champion, role, itemCatalog);
   const selected = [];
   const excludedByGroup = [];
   const usedGroups = [...coreState.usedGroups];
@@ -301,8 +304,9 @@ export function recommendItemsForChampion({
 }) {
   const champion = championEntry(championCatalog, championName);
   const coreState = selectCore(champion, role, itemCatalog, currentInventory, riotRecommendedItems);
-  const opponent = laneOpponentName ? championEntry(championCatalog, laneOpponentName) : null;
-  const counters = selectCounterItems(opponent, champion, role, itemCatalog, coreState);
+  const opponentNames = [...new Set([laneOpponentName, ...enemyChampions].filter(Boolean))];
+  const opponents = opponentNames.map((name) => championEntry(championCatalog, name));
+  const counters = selectCounterItems(opponents, champion, role, itemCatalog, coreState);
   const synergy = selectTeamSynergy({
     champion,
     role,

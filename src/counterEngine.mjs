@@ -11,12 +11,10 @@ export const COUNTER_WEIGHTS = Object.freeze({
 export const COUNTER_TAG_MAP = Object.freeze({
   HEAVY_HEAL: Object.freeze(["is_anti_heal"]),
   HEAVY_SHIELD: Object.freeze(["is_anti_shield"]),
-  HEAVY_CC: Object.freeze(["gives_tenacity", "is_qss"]),
-  ARMOR_STACK: Object.freeze(["is_armor_pen", "is_true_damage"]),
-  MR_STACK: Object.freeze(["is_magic_pen", "is_true_damage"]),
+  HEAVY_CC: Object.freeze(["gives_tenacity"]),
+  ARMOR_STACK: Object.freeze(["is_armor_pen"]),
+  MR_STACK: Object.freeze(["is_magic_pen"]),
   HIGH_BURST: Object.freeze(["is_lifeline", "gives_armor", "gives_mr"]),
-  MOBILE: Object.freeze(["is_point_click_cc"]),
-  POKE: Object.freeze(["is_sustain", "gives_mr"]),
 });
 
 function normalizedName(name) {
@@ -41,17 +39,17 @@ function clamp(value) {
 function laneCounterScore(candidate, opponent, candidateName, laneOpponentName) {
   if (!laneOpponentName) return { score: 0.5, reason: "No lane opponent is known; lane matchup is neutral." };
 
-  if (includesName(candidate.laneOpponentSoftCounters, laneOpponentName)) {
-    return { score: 1, reason: `Curated lane-counter data favors this pick into ${laneOpponentName}.` };
-  }
   if (includesName(candidate.laneOpponentHardCounters, laneOpponentName)) {
-    return { score: 0, reason: `Curated hard-counter data favors ${laneOpponentName}.` };
+    return { score: 1, reason: `Curated hard-counter data favors this pick into ${laneOpponentName}.` };
   }
-  if (includesName(opponent.laneOpponentSoftCounters, candidateName)) {
-    return { score: 1, reason: `Curated soft-counter list for ${laneOpponentName} includes this pick.` };
+  if (includesName(candidate.laneOpponentSoftCounters, laneOpponentName)) {
+    return { score: 1, reason: `Curated soft-counter data favors this pick into ${laneOpponentName}.` };
   }
   if (includesName(opponent.laneOpponentHardCounters, candidateName)) {
     return { score: 0, reason: `Curated hard-counter list for ${laneOpponentName} includes this pick.` };
+  }
+  if (includesName(opponent.laneOpponentSoftCounters, candidateName)) {
+    return { score: 0.2, reason: `Curated soft-counter list for ${laneOpponentName} includes this pick.` };
   }
 
   let score = 0.5;
@@ -85,24 +83,20 @@ function threatFitScore({ candidateName, laneOpponentName, role, allies, enemies
     championCatalog,
     itemCatalog,
   });
-  const recommended = recommendations.coreItems;
-  const configuredIds = new Set((championEntry(championCatalog, candidateName).recommendedCoreItems ?? []).map(String));
-  let score = 0;
+  const recommended = [...recommendations.coreItems, ...(recommendations.counterItems ?? [])];
+  const mappedThreats = threats.filter((threat) => COUNTER_TAG_MAP[threat]);
   let matched = 0;
 
-  for (const threat of threats) {
+  for (const threat of mappedThreats) {
     const counterTags = COUNTER_TAG_MAP[threat];
-    if (!counterTags) continue;
-    const matching = recommended.filter((recommendation) => {
+    const hasCounter = recommended.some((recommendation) => {
       const item = itemCatalog[String(recommendation.id)];
       return itemMatchesCounterTag(item, counterTags);
     });
-    if (!matching.length) continue;
-    matched += 1;
-    score += matching.some((item) => configuredIds.has(String(item.id))) ? 0.3 : 0.5;
+    if (hasCounter) matched += 1;
   }
 
-  return matched ? clamp(score / Math.max(1, threats.filter((threat) => COUNTER_TAG_MAP[threat]).length)) : 0;
+  return mappedThreats.length ? clamp(matched / mappedThreats.length) : 0;
 }
 
 function teamSynergyScore(candidate, role, allies, championCatalog) {
