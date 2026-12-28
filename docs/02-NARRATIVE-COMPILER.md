@@ -1,5 +1,7 @@
 # Cross-Series Narrative Compiler — Technical Specification
 
+> Current state: this is the fallback direction and was not built as a standalone feature. The shipped `/history` replay analysis and the `/intel` series trends (commit `5d15a30`) are separate, measured views and do not implement this spec.
+
 ## 1. Problem Statement
 
 Existing scouting tools output **aggregates**: win rates, pick rates, ban distributions. Coaches consistently say the same thing: "Give me numbers and I still don't know what they'll do." The Narrative Compiler turns GRID event timelines into **causal rules** that a coach can act on.

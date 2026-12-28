@@ -295,3 +295,6 @@ The event-card layout and styling are compared against the supplied infographic,
 - Preserve readable labels, safe missing-data handling, and the Cloud9 Blue/hextech-gold palette; add focused UI regression coverage while keeping the 141-test baseline green.
 - Run app and Vercel tests, syntax/diff checks, local HTTP verification, and browser screenshot comparison where the reference and supported browser tool are available; append a truthful `.junie/workflow-log.md` note.
 - Commit only the verified visual changes and evidence-log entry with the requested message; do not include unrelated changes.
+
+### Status note (commit `5d15a30`)
+The steps above describe the MVP simulator and history work. Later commits added the `/intel` Intel Info tab (`public/intel.html`, `public/intel.js`), the `public/lol-intel.json` dataset (44 teams, 282 players, 158 champions, 1,697 finished session-valid games, DIKW labels, `itemIntel`, `trend.games`, `seriesTrend`), and the `scripts/build-global-draft-index.ts` team-name fix (`team_id` column, `lol` filter). Current gates: `npm test` 233 pass, `npm run test:vercel` 11 pass, `verify:step27` passes with a 30-second selector wait. The Sky's The Limit Bento Grid redesign, motion choreography, Chart.js, dnd-kit, and Three.js work is pending and is not part of the delivered steps.

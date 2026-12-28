@@ -1,6 +1,6 @@
 # 3:00 Demo Script
 
-This walkthrough shows both pages of the deployed app. The freeform simulator is independent of the GRID fixture; the history page uses the held-out Karmine Corp–Team Vitality scenario.
+This walkthrough shows the two timed pages of the deployed app: the freeform simulator and the history page. The freeform simulator is independent of the GRID fixture; the history page uses the held-out Karmine Corp–Team Vitality scenario. The Intel Info tab is not in the timed walkthrough.
 
 | Time | Screen | Voiceover |
 |---|---|---|
@@ -12,3 +12,5 @@ This walkthrough shows both pages of the deployed app. The freeform simulator is
 | 2:40–3:00 | End card with live URL, repo URL, and license. | “Live at c9-fearless-sandbox-ec0track.vercel.app. Open source. Built with Junie by JetBrains.” |
 
 The demo schedule totals 3:00. No Air, WebStorm, Rider, or IntelliJ use is claimed.
+
+Note: the timed script covers the simulator and the GRID history page. The Intel Info tab at `/intel` (commit `2bd7d3e`, dataset `public/lol-intel.json`) is not part of the 3:00 cut. Its Bento Grid redesign, Chart.js charts, dnd-kit interactions, and Three.js background are pending and must not be shown as finished.

@@ -1,5 +1,7 @@
 # Coach Stress-Test Sandbox — Technical Specification
 
+> Current state: the shipped sandbox is the `/` simulator and `/history` page described in `README.md`. The `/intel` Intel Info tab (commit `5d15a30`) is a separate scouting view and is not part of this spec.
+
 ## 1. Problem Statement
 
 Every existing Fearless tool assumes the coach has **complete information**: the opponent's identity, their historical tendencies, and the full series state. In reality, coaches prepare under time pressure, with incomplete scouting, and must make irreversible decisions (a champion picked in Game 1 is locked for the rest of the series). The most expensive coaching mistakes in Fearless are not "wrong bans" — they are **premature self-burn** (using a flex champion too early) and **wasted denial** (banning a champion the opponent was never going to pick).

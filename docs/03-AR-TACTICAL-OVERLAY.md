@@ -1,5 +1,7 @@
 # AR Tactical Overlay — Technical Specification (Category 1, Stretch)
 
+> Current state: this is a Category 1 stretch spec and is not implemented in this repository. The Category 2 app is the `/` simulator, `/history`, and `/intel` as described in `README.md`.
+
 ## 1. Problem Statement
 
 VALORANT coaches review VODs on a monitor. To check a player's ability-cast angle or Operator sightline, they must switch to a separate telemetry tool, find the round, and mentally map the 3D data back onto the VOD. This context-switching is expensive. The AR Tactical Overlay lets the coach **point a phone at the monitor** and see the GRID ability vectors overlaid directly on the VOD frame.

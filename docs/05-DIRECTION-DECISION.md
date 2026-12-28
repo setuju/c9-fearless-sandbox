@@ -15,6 +15,8 @@ The [official judging criteria](https://cloud9.devpost.com/rules)—technologica
 
 The **Cross-Series Narrative Compiler** remains a fallback, but its causal narratives need more validation. The **AR Tactical Overlay** has a distinct physical workflow but targets Category 1 and adds Unity/calibration risk here. Neither is the primary recommendation.
 
+**Addendum (after the decision above, at commit `5d15a30`):** the shipped app grew beyond the MVP spec. It now has a freeform simulator at `/`, the GRID history page at `/history`, and the Intel Info tab at `/intel`. Intel reads `public/lol-intel.json` (44 teams, 282 players, 158 champions, 1,697 finished session-valid games) and labels each metric MEASURED, DERIVED, ADVISORY, or HEURISTIC. The Sky's The Limit Bento Grid redesign, motion choreography, Chart.js, dnd-kit, and Three.js work is pending. The decision above is unchanged; this addendum records what was built later.
+
 ## MVP data and evidence boundary
 
 Use only the official GRID starter cloned locally, with `STL_DATA_DIR` pointing to its root:

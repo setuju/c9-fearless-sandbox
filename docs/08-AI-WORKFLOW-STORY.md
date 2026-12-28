@@ -13,6 +13,7 @@ Junie was the AI coding agent used during implementation. The plan and session r
 | Profile-opponent invariant | A version-2 stateless session contract deriving the coach as the team other than the profiled opponent. | The manual coach-side selector and client-supplied side were removed so the visible profile cannot disagree with the hidden opponent. | `src/session.mjs`, `src/api.mjs`, `public/history.js`, and related tests enforce Karmine Corp as the hidden team and carry `coachTeamId` across requests. |
 | Freeform simulator page | Junie scaffolded `src/draftEngine.mjs` (20-step tournament sequence), `src/counterEngine.mjs` (lane-specific weights), and `src/simulatorSession.mjs` (stateful AI opponent). | A first pass used one weight set for all roles; it was changed because top lane gives lane matchup a `0.45` weight, while jungle gives team synergy a `0.30` weight. | Commit `6e39324` includes the simulator and 60 passing tests, including `draftEngine`, `counterEngine`, `simulatorSession`, and `simulatorUI`; the separate page/client files are `public/simulator.html` and `public/simulator.js`. |
 | Vercel compatibility | Local serverless routes, runtime asset bundling, and regression checks. | A Vite build from the parent root was not treated as an app entry-point issue; no unrelated root `index.html` was added. | `vercel.json` bundles app-local runtime JSON; project settings were corrected to the app root and a production deployment was verified at <https://c9-fearless-sandbox-ec0track.vercel.app>. |
+| Intel Info dataset and tab (commit `2bd7d3e`) | `scripts/build-lol-intel.mjs` and `src/lolIntel.mjs` read the GRID LoL archive into `public/lol-intel.json`, and `public/intel.html` and `public/intel.js` render it. The team-name generator `scripts/build-global-draft-index.ts` was added. | The first team-name generator looked up the `id` header, but `meta/teams.csv` names the column `team_id`. Every team resolved to `Unknown`. It now reads `team_id` and filters to `lol` rows. | `tests/lolIntel.test.mjs` covers parsing, confidence, rate suppression under three games, and objective mapping. The dataset is labeled MEASURED, DERIVED, ADVISORY, or HEURISTIC in the page. |
 
 ## Rejected approaches and evidence limits
 
@@ -23,8 +24,9 @@ Junie was the AI coding agent used during implementation. The plan and session r
 
 ## Verification trail
 
-- App tests: `npm test` — 23 passed after the UI follow-up.
-- Vercel handlers: `npm run test:vercel` — 2 passed after the UI follow-up.
+- Historical (December 5, 2026 UI follow-up): `npm test` passed 23 and `npm run test:vercel` passed 2. These counts predate the Intel work and are kept as a record.
+- Current (commit `5d15a30`): `npm test` passes 233 of 233 and `npm run test:vercel` passes 11 of 11.
+- Browser check: `CHROME_BIN=/usr/bin/chromium npm run verify:step27` prints `STEP 27 PASSED`. The game-selector wait polls for up to 30 seconds (`STEP27_SELECT_TIMEOUT_MS`). The Cinzel font timeout is a known accepted partial.
 - Fixture parser tests: `npx vitest run tests/multi-series-fixture.test.ts` — 6 passed.
 - Vercel CLI 66.6.0 local build/dev checks were verified from the app root. On 2026-12-05, project settings were updated through the CLI to Root Directory `c9-fearless-sandbox`, framework Other, automatic build/output settings, and install command `npm install`. The initial production UI deployment for commit `4707b9b` became Ready in 8 seconds at <https://c9-fearless-sandbox-ec0track.vercel.app>. Live HTTP checks returned 200 for the page, JS, CSS, and `/api/profile` (Karmine Corp, eight series, 80 samples, no scenario actions); `POST /api/sessions` returned 201 with `hiddenTeamId: "53165"`. No browser-console test was performed.
 - Relevant commits include fixture `5690d16`, scoring `b40f417`, profile/debrief `f2fca60`, regression coverage `b9970f5`, Vercel/docs `dd10032`, and coach-side invariant `2b4c26a`.

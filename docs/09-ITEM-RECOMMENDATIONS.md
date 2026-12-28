@@ -1,5 +1,7 @@
 # Item recommendations: sources and rules
 
+> Cross-reference: the `/intel` Item intel card (commit `5d15a30`, `itemIntel` in `public/lol-intel.json`) shows measured purchased-item counts per player from GRID `player-purchased-item` events, with shares suppressed below three feed games. It is a separate, measured view and does not feed this item recommender.
+
 The item panel is a draft-time training aid. It is not a build optimizer trained on GRID purchase data, and it does not estimate item win rates. Riot Data Dragon supplies the current item/champion data; the item catalog is cached in server memory and only purchasable Summoner's Rift items are returned by `GET /api/items`.
 
 ## Recommendation sources

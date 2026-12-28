@@ -163,3 +163,12 @@ These five entries record the five implementation workstreams requested in the s
 **Test result:** `npm run verify:step27` exited 0 and printed `STEP 27 PASSED`; the PNG is 363,035 bytes and the DOM snapshot is 27,921 bytes. Aspect ratio, splash, item icons, minimap marker, cue, and capture-window console checks passed; the font check is explicitly partial because Cinzel did not load within five seconds (JetBrains Mono did). `npm test` passed 141/141, `npm run test:vercel` passed 66/66, and syntax/diff checks passed.
 
 **Decision:** Accepted. The previous screenshot hang was not reproduced in the isolated browser; the fresh browser and single-card rendering avoid the overloaded 922-card capture path. The earlier wrong crop was traced to using viewport-relative card coordinates as document-space screenshot coordinates, and corrected with the page scroll offset. Compared the saved card against the supplied infographic; remaining data-driven differences are the absent HP/KDA fields and two item-name placeholders, with no broken item images.
+## 2026-12-28T11:21:00 — Junie · Intel Info documentation sync (commit 5d15a30)
+
+**Prompt:** Sync the Markdown documentation to HEAD `5d15a30`: the `/intel` tab, `public/lol-intel.json` (44 teams, 282 players, 158 champions, 1,697 finished session-valid games, DIKW labels, `itemIntel`, `trend.games`, `seriesTrend`), and the `scripts/build-global-draft-index.ts` `team_id` and `lol` fix. Keep the Bento Grid, Chart.js, dnd-kit, and Three.js work marked pending.
+
+**Diff summary:** Updated README.md, SCAFFOLD-README.md, docs/05, docs/06, docs/07, and docs/08 with the Intel tab, the dataset counts, the DIKW labels, the Karmine Corp alias split (53165 and 48007), the 30-second step 27 selector wait, and the current test counts. Added a pending-work note to the demo script so Intel is not presented as part of the timed walkthrough.
+
+**Test result:** Recorded in the session verification: `npm test` 233 of 233 and `npm run test:vercel` 11 of 11, both on the current tree.
+
+**Decision:** Accepted. Nothing was staged or committed. The historical 2026-12 entries above are kept unchanged as the record.

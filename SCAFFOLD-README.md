@@ -19,12 +19,13 @@ npm run dev
 
 Open <http://127.0.0.1:4173>. The report-only build validates the selected feeds and prints reason-coded diagnostics without writing assets. The normal build writes `data/fixture-multi.json` at the repository root and runtime copies under `c9-fearless-sandbox/src/`.
 
-## Two pages
+## Pages
 
 - `/` — **Freeform draft simulator** (main product). Data Dragon visuals, real 20-step tournament draft, AI opponent, lane-specific counter-pick engine, item recommendations for both teams.
 - `/history` — **GRID history** (supporting). Karmine Corp profile from 8 prior series, forecast loop against the held-out Team Vitality scenario, detailed debrief with 4-component scoring.
+- `/intel` — **Intel Info** (team and player scouting). Built from the full local GRID LoL archive via `public/lol-intel.json` (44 teams, 282 players, 158 champions, 1,697 finished session-valid games), with DIKW labels (MEASURED, DERIVED, ADVISORY, HEURISTIC), item intel, per-game trend strips, and series trends. The Bento redesign, Chart.js, dnd-kit, and Three.js work is pending.
 
-The simulator is not tied to the GRID fixture. The history page demonstrates the same coaching engine on real data.
+The simulator is not tied to the GRID fixture. The history page demonstrates the same coaching engine on real data. The Intel Info dataset is a generated, measured-and-derived artifact; it is not a live feed.
 
 ## Demo data and limits
 
@@ -38,7 +39,8 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 
 ## Tests and deployment
 
-- From `c9-fearless-sandbox/`: `npm test` and `npm run test:vercel`.
+- From `c9-fearless-sandbox/`: `npm test` (233 pass, 0 fail) and `npm run test:vercel` (11 pass, 0 fail).
+- Browser check: `CHROME_BIN=/usr/bin/chromium npm run verify:step27`. The game selector wait is 30 seconds by default, set by `STEP27_SELECT_TIMEOUT_MS`, and the run must print `STEP 27 PASSED`. The Cinzel font timeout is a known accepted partial.
 - From the repository root: `npx vitest run tests/multi-series-fixture.test.ts`.
 - For Vercel, use `c9-fearless-sandbox` as the **Root Directory**, framework preset **Other** (`framework: null` in `vercel.json`), and clear any inherited build-command override such as `npm run build` or the parent Vite command. The app uses `public/index.html` and its `api/` functions; do not add a root-level Vite `index.html` workaround.
 - `vercel build --yes` and `vercel dev` were verified locally with Vercel CLI 66.6.0 from the app root. On 2026-12-05, the connected Vercel project was updated to Root Directory `c9-fearless-sandbox`, framework preset **Other**, automatic build/output settings (no custom overrides), and install command `npm install`. The initial production UI deployment for commit `4707b9b` became Ready at <https://c9-fearless-sandbox-ec0track.vercel.app>; HTTP smoke checks verified the page/assets, profile-only response, and session response with hidden team `53165`. This checks served assets and endpoints, not browser-console behavior; see the app README for details.
@@ -56,6 +58,7 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 | `docs/06-DEMO-SCRIPT.md` | Timed two-page product walkthrough |
 | `docs/07-DEVPOST-SUBMISSION.md` | Submission description and methodology |
 | `docs/08-AI-WORKFLOW-STORY.md` | Evidence-bounded Junie workflow story |
+| `docs/09-ITEM-RECOMMENDATIONS.md` | Item recommendation sources and curated threat-tag mapping |
 
 ## JetBrains and AI evidence
 

@@ -3,8 +3,9 @@
 ## Core Architecture
 - Runtime: Node.js ESM (`.mjs`), TypeScript scripts (`scripts/*.ts`), Vanilla HTML/JS/MJS frontend (`public/`), Vercel serverless (`api/[...route].mjs`, `src/vercel-function.mjs`).
 - Local server: `server.mjs` (delegates to `src/server.mjs`).
-- Core engines (`src/`): `draftEngine.mjs`, `draftState.mjs`, `draftAnalytics.mjs`, `counterEngine.mjs`, `scoring.mjs`, `itemRecommender.mjs`, `teamItems.mjs`, `teamIndex.mjs`, `gridHistory.mjs`, `historyAnalysis.mjs`, `escortAnalysis.mjs`, `profile.mjs`, `session.mjs`, `simulatorSession.mjs`.
-- Frontend pages (`public/`): `index.html`, `simulator.html`, `history.html`, `replay.html`, `scenario.html`, `story.html`, `teams.html`, `how-to-use.html`, `methodology.html`.
+- Core engines (`src/`): `draftEngine.mjs`, `draftState.mjs`, `draftAnalytics.mjs`, `counterEngine.mjs`, `scoring.mjs`, `itemRecommender.mjs`, `teamItems.mjs`, `teamIndex.mjs`, `gridHistory.mjs`, `historyAnalysis.mjs`, `escortAnalysis.mjs`, `profile.mjs`, `session.mjs`, `simulatorSession.mjs`, `lolIntel.mjs`.
+- Intel dataset: `scripts/build-lol-intel.mjs` builds `public/lol-intel.json` (schema 1, extractor 2) from the local GRID LoL archive. `scripts/build-global-draft-index.ts` reads `meta/teams.csv` by the `team_id` column and keeps `lol` rows only.
+- Frontend pages (`public/`): `index.html`, `simulator.html`, `history.html`, `replay.html`, `scenario.html`, `story.html`, `teams.html`, `how-to-use.html`, `methodology.html`, `intel.html` (Intel Info tab at `/intel`).
 - Tests (`tests/`): Node test suite covering engines, UI smoke tests, legal pages, and Vercel routing.
 
 ## Token-Saving & Exploration Rules (STRICT)
