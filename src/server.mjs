@@ -27,6 +27,7 @@ const staticFiles = new Map([
   ["/intel", ["intel.html", "text/html; charset=utf-8"]],
   ["/intel.html", ["intel.html", "text/html; charset=utf-8"]],
   ["/intel.js", ["intel.js", "text/javascript; charset=utf-8"]],
+  ["/intel-format.mjs", ["intel-format.mjs", "text/javascript; charset=utf-8"]],
   ["/lol-intel.json", ["lol-intel.json", "application/json; charset=utf-8"]],
   ["/replay", ["replay.html", "text/html; charset=utf-8"]],
   ["/replay.html", ["replay.html", "text/html; charset=utf-8"]],

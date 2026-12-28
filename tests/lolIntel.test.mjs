@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { countRate, countText } from "../public/intel-format.mjs";
 import {
   confidenceFor,
   extractSeriesFacts,
@@ -41,6 +42,13 @@ test("rate blocks hide the rate and interval below three observations", () => {
   const measured = rateBlock(103, 160);
   assert.equal(measured.rate, 0.6438);
   assert.ok(measured.wilson95.lower < measured.rate && measured.rate < measured.wilson95.upper);
+
+  assert.equal(countRate(48, 20), "Basis error (48 exceeds 20)");
+  assert.equal(countRate(5, 0), "Insufficient data");
+  assert.equal(countRate(null, 20), "Insufficient data");
+  assert.equal(countRate(5, 20), "5 of 20 (25.0%)");
+  assert.equal(countText(undefined), "Unavailable");
+  assert.equal(countText(0), "0");
 });
 
 test("objective suffixes map to objective kinds", () => {

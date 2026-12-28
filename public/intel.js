@@ -1,3 +1,5 @@
+import { countRate, countText } from "/intel-format.mjs";
+
 const els = {
   status: document.querySelector("#intel-status"),
   error: document.querySelector("#intel-error"),
@@ -35,13 +37,15 @@ function stagger(nodes) {
   return nodes;
 }
 
-function card(title, rows) {
+function card(title, rows, extra = []) {
   const wrap = frame(title);
   const list = el("dl", null, "intel-dl");
   for (const [label, value] of rows) {
-    list.append(el("dt", label), el("dd", value));
+    const dd = el("dd", value instanceof Node ? null : value);
+    if (value instanceof Node) dd.append(value);
+    list.append(el("dt", label), dd);
   }
-  wrap.append(list);
+  wrap.append(list, ...extra);
   return wrap;
 }
 
@@ -57,9 +61,52 @@ function rateText(block, label = "") {
   return `${label}${block.wins}/${block.total} = ${pct(block.rate)}${interval} · confidence ${block.confidence}`;
 }
 
-function countRate(count, denominator) {
-  if (denominator === null || denominator === undefined || denominator === 0) return "Insufficient data";
-  return `${count} of ${denominator} (${pct(count / denominator)})`;
+function rateNode(block) {
+  const wrap = el("div", null, "rate-node");
+  if (!block || block.rate === null) {
+    wrap.append(el("span", rateText(block), "rate-text"));
+    return wrap;
+  }
+  wrap.append(el("span", `${block.wins}/${block.total} = ${pct(block.rate)} · ${block.confidence}`, "rate-text"));
+  if (block.wilson95) {
+    const { lower, upper } = block.wilson95;
+    const range = el("div", null, "wilson-range");
+    range.setAttribute("role", "img");
+    range.setAttribute("aria-label", `Wilson 95% interval ${pct(lower)} to ${pct(upper)}, point estimate ${pct(block.rate)}`);
+    const band = el("span", null, "wilson-band");
+    band.style.left = `${lower * 100}%`;
+    band.style.width = `${(upper - lower) * 100}%`;
+    const point = el("span", null, "wilson-point");
+    point.style.left = `${block.rate * 100}%`;
+    const track = el("span", null, "wilson-track");
+    track.append(band, point);
+    range.append(track, el("span", `95% CI ${pct(lower)}–${pct(upper)}`, "wilson-caption"));
+    wrap.append(range);
+  }
+  return wrap;
+}
+
+function initials(label) {
+  const words = String(label).replace(/[^\p{L}\p{N} ]+/gu, " ").trim().split(/\s+/);
+  const letters = words.length > 1 ? `${words[0][0]}${words[1][0]}` : (words[0] || "").slice(0, 2);
+  return (letters || "?").toUpperCase();
+}
+
+function barList(rows, total) {
+  if (rows.length === 0) return el("p", "Insufficient data", "intel-note");
+  const list = el("ul", null, "bar-list");
+  for (const row of rows) {
+    const item = el("li", null, "bar-row");
+    const badge = el("span", initials(row.label), "champ-badge");
+    badge.setAttribute("aria-hidden", "true");
+    const track = el("span", null, "bar-track");
+    const fill = el("span", null, "bar-fill");
+    fill.style.width = `${total > 0 ? Math.min(100, (row.value / total) * 100) : 0}%`;
+    track.append(fill);
+    item.append(badge, el("span", row.label, "bar-label"), track, el("span", countRate(row.value, total), "bar-count"));
+    list.append(item);
+  }
+  return list;
 }
 
 function renderCoverage(data) {
@@ -69,9 +116,9 @@ function renderCoverage(data) {
   const cards = [
     card("Source feeds · MEASURED", [
       ["Feeds loaded", `${feeds.loaded} (${sources.zstFiles} compressed, ${sources.plainFiles} plain)`],
-      ["Decode errors", String(sources.decodeErrors)],
-      ["JSON parse errors", String(data.telemetry.jsonParseErrors)],
-      ["Duplicate game IDs skipped", String(feeds.duplicateGameIds)],
+      ["Decode errors", countText(sources.decodeErrors)],
+      ["JSON parse errors", countText(data.telemetry.jsonParseErrors)],
+      ["Duplicate game IDs skipped", countText(feeds.duplicateGameIds)],
     ]),
     card("Games · MEASURED", [
       ["lol rows in games.csv", String(games.lolRows)],
@@ -95,8 +142,8 @@ function renderTelemetry(data) {
     ["Teams", data.teams.length, "MEASURED"],
     ["Players", data.players.length, "MEASURED"],
     ["Champions", data.champions.length, "MEASURED"],
-    ["Decode errors", data.telemetry.sources.decodeErrors.length, "MEASURED"],
-    ["JSON parse errors", data.telemetry.jsonParseErrors, "MEASURED"],
+    ["Decode errors", countText(data.telemetry.sources.decodeErrors), "MEASURED"],
+    ["JSON parse errors", countText(data.telemetry.jsonParseErrors), "MEASURED"],
   ];
   els.telemetry.replaceChildren(...stagger(tiles.map(([label, value, tag]) => {
     const tile = frame(`${label} · ${tag}`);
@@ -149,14 +196,15 @@ function seriesCard(team) {
 }
 
 function itemCard(items) {
-  const rows = items.topItems.slice(0, 6).map((row) => [
-    row.item,
-    row.gameShare === null
-      ? `${row.gamesWithItem} of ${items.gamesWithFeed} games · ${row.purchases} purchases · share suppressed (under 3 feed games)`
-      : `${row.gamesWithItem} of ${items.gamesWithFeed} games (${pct(row.gameShare)}) · ${row.purchases} purchases`,
-  ]);
-  if (rows.length === 0) rows.push(["Items", "Insufficient data"]);
-  return card("Item intel · DERIVED", rows);
+  const top = items.topItems.slice(0, 6);
+  const suppressed = top.some((row) => row.gameShare === null);
+  const rows = [
+    ["Games with event feed", countText(items.gamesWithFeed)],
+    ["Distinct items bought", countText(items.distinctItems)],
+  ];
+  const extra = [barList(top.map((row) => ({ label: `${row.item} (${row.purchases} buys)`, value: row.gamesWithItem })), items.gamesWithFeed)];
+  if (suppressed) extra.push(el("p", "Shares suppressed below 3 feed games; counts shown.", "intel-note"));
+  return card("Item intel · DERIVED", rows, extra);
 }
 
 function aliasCard(team) {
@@ -171,10 +219,10 @@ function aliasCard(team) {
 function renderTeam(team) {
   const cards = [
     card("Record · DERIVED", [
-      ["Games", rateText(team.record.games)],
-      ["Series", rateText(team.record.series)],
-      ["Blue side", rateText(team.record.bySide.blue)],
-      ["Red side", rateText(team.record.bySide.red)],
+      ["Games", rateNode(team.record.games)],
+      ["Series", rateNode(team.record.series)],
+      ["Blue side", rateNode(team.record.bySide.blue)],
+      ["Red side", rateNode(team.record.bySide.red)],
       ["Coverage (games with event feed)", `${team.coverage.gamesWithFeed} of ${team.coverage.gamesFinished} (${pct(team.coverage.coveragePct)}) · confidence ${team.coverage.confidence}`],
     ]),
     card("Alias history · MEASURED", [
@@ -182,22 +230,21 @@ function renderTeam(team) {
       ["Canonical", team.name],
     ]),
     card("Series resilience · DERIVED", [
-      ["After losing Game 1", rateText(team.resilience.lostGame1Series)],
-      ["After winning Game 1", rateText(team.resilience.wonGame1Series)],
+      ["After losing Game 1", rateNode(team.resilience.lostGame1Series)],
+      ["After winning Game 1", rateNode(team.resilience.wonGame1Series)],
     ]),
     card("Tempo · DERIVED", [
       ["Average duration", team.tempo.avgDurationMinutes === null ? "Insufficient data" : `${team.tempo.avgDurationMinutes} min`],
       ["Kills per game", team.tempo.killsPerGame === null ? "Insufficient data" : String(team.tempo.killsPerGame)],
       ["Deaths per game", team.tempo.deathsPerGame === null ? "Insufficient data" : String(team.tempo.deathsPerGame)],
-      ["First tower", rateText(team.tempo.firstTower)],
-      ["First dragon", rateText(team.tempo.firstDragon)],
-      ["First baron", rateText(team.tempo.firstBaron)],
+      ["First tower", rateNode(team.tempo.firstTower)],
+      ["First dragon", rateNode(team.tempo.firstDragon)],
+      ["First baron", rateNode(team.tempo.firstBaron)],
       ["Kills by phase (early / mid / late)", ["early", "mid", "late"].map((p) => `${team.tempo.phases[p].kills}`).join(" / ")],
     ]),
     card("Most killed by champion · DERIVED", [
       ["Deaths attributed", `${team.deathAttribution.deaths} (unattributed ${team.deathAttribution.unattributedDeaths})`],
-      ...team.deathAttribution.killedBy.slice(0, 6).map((row) => [row.champion, countRate(row.deaths, team.deathAttribution.deaths)]),
-    ]),
+    ], [barList(team.deathAttribution.killedBy.slice(0, 6).map((row) => ({ label: row.champion, value: row.deaths })), team.deathAttribution.deaths)]),
     card("Draft · MEASURED / HEURISTIC", [
       ["Top picks", team.draft.topPicks.slice(0, 6).map((row) => `${row.champion} ×${row.picks}`).join(", ") || "Insufficient data"],
       ["Top bans", team.draft.topBans.slice(0, 6).map((row) => `${row.champion} ×${row.bans}`).join(", ") || "Insufficient data"],
@@ -220,14 +267,15 @@ function renderTeam(team) {
 }
 
 function renderPlayer(player) {
-  const pool = player.pool.slice(0, 8).map((row) => `${row.champion} ${row.wins}/${row.total}`).join(", ") || "Insufficient data";
   const cards = [
     card("Record · DERIVED", [
-      ["Games", rateText(player.games)],
+      ["Games", rateNode(player.games)],
       ["Teams", player.teams.join(", ")],
       ["Signature pool", player.signature.join(", ") || "Insufficient data (needs 2+ games per champion)"],
       ["Flex count (2+ games on a champion)", String(player.flexCount)],
-      ["Pool (wins/games)", pool],
+    ], [
+      barList(player.pool.slice(0, 8).map((row) => ({ label: row.champion, value: row.total })), player.games.total),
+      el("p", "Bars: games on each champion, out of the player's games.", "intel-note"),
     ]),
     card("Gameplay · DERIVED", [
       ["Kills per game", player.combat.killsPerGame === null ? "Insufficient data" : String(player.combat.killsPerGame)],
@@ -237,8 +285,7 @@ function renderPlayer(player) {
     ]),
     card("Death attribution · DERIVED", [
       ["Deaths", String(player.deathAttribution.deaths)],
-      ...player.deathAttribution.killedBy.map((row) => [row.champion, countRate(row.deaths, player.deathAttribution.deaths)]),
-    ]),
+    ], [barList(player.deathAttribution.killedBy.map((row) => ({ label: row.champion, value: row.deaths })), player.deathAttribution.deaths)]),
     card("Draft exposure · HEURISTIC", [
       ["Games with signature champion banned by opponent", countRate(player.draftExposure.gamesWithSignatureBanned, player.draftExposure.gamesWithFeed)],
     ]),
