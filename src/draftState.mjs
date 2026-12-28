@@ -1,5 +1,5 @@
 const ROLES = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
-const BLUE_SLOTS = new Set([1, 3, 5, 7, 10, 11, 13, 15, 18, 19]);
+const BLUE_SLOTS = new Set([1, 3, 5, 7, 10, 11, 14, 16, 18, 19]);
 const PHYSICAL_ASSASSINS = new Set(["Qiyana", "Zed", "Talon", "Naafiri", "Kha'Zix", "Rengar"]);
 
 function normalized(name) {

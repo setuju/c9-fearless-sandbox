@@ -16,6 +16,7 @@ const require = createRequire(import.meta.url);
 const defaultChampionCatalog = getSimulatorPickProfiles(require("./champion-roles.json").champions);
 const defaultEnrichedFixture = require("./fixture-multi.json");
 const SESSION_VERSION = 4;
+const ACTION_CONTROLLERS = Object.freeze(["Manual Draftpick", "GameMaster", "Coach"]);
 const DEFAULT_COACH_INTENT = Object.freeze({
   preferredEscort: "Auto",
   priorityLane: "Auto",
@@ -145,27 +146,42 @@ function validateTokenState(state, championCatalog) {
     || state.actions.length > DRAFT_SEQUENCE.length) {
     throw sessionError("Draft session is invalid or expired.");
   }
+  if (state.version >= SESSION_VERSION && !Array.isArray(state.previousGames)) {
+    throw sessionError("Draft session is invalid or expired.");
+  }
 
   const pickedOrBanned = new Set();
   const occupiedRoles = { blue: new Set(), red: new Set() };
+  const actions = [];
   for (let index = 0; index < state.actions.length; index += 1) {
     const action = state.actions[index];
     const step = DRAFT_SEQUENCE[index];
-    const champion = canonicalChampionName(championCatalog, action.champion);
-    if (!step || action.step !== index || action.side !== step.side || action.type !== step.action || !champion) {
+    const champion = canonicalChampionName(championCatalog, action?.champion);
+    if (!step || action?.step !== index || action.side !== step.side || action.type !== step.action || !champion) {
       throw sessionError("Draft session contains an invalid sequence action.");
     }
     if (pickedOrBanned.has(champion)) throw sessionError("Draft session contains a duplicate champion.");
     pickedOrBanned.add(champion);
-    action.champion = champion;
+    let role = null;
     if (step.action === "pick") {
       if (!ROLES.includes(action.role) || occupiedRoles[action.side].has(action.role)) {
         throw sessionError("Draft session contains an invalid or duplicate role assignment.");
       }
       occupiedRoles[action.side].add(action.role);
-    } else {
-      action.role = null;
+      role = action.role;
     }
+    if (action.controller !== undefined && !ACTION_CONTROLLERS.includes(action.controller)) {
+      throw sessionError("Draft session contains an invalid sequence action.");
+    }
+    actions.push({
+      step: index,
+      side: step.side,
+      type: step.action,
+      champion,
+      role,
+      reason: typeof action.reason === "string" ? action.reason : null,
+      controller: action.controller,
+    });
   }
 
   return tokenState({
@@ -176,8 +192,8 @@ function validateTokenState(state, championCatalog) {
     previousGames: state.version >= SESSION_VERSION
       ? normalizePreviousGames(state.previousGames, championCatalog)
       : [],
-    actions: state.actions,
-    cursor: state.actions.length,
+    actions,
+    cursor: actions.length,
     coachIntent: normalizeCoachIntent(state.coachIntent),
   });
 }
@@ -204,14 +220,19 @@ function availableLaneOpponent(session, side, role) {
   return picksForSide(session, otherSide).find((pick) => pick.role === role)?.champion ?? null;
 }
 
+function tieBreakValue(candidate) {
+  const components = candidate.score.components;
+  return (components.comfort ?? 0) + (components.threatFit ?? 0) + (components.teamSynergy ?? 0);
+}
+
 function chooseBest(candidates) {
   if (!candidates.length) return null;
   const ranked = [...candidates].sort((left, right) => right.score.total - left.score.total
-    || right.score.components.comfort - left.score.components.comfort
+    || tieBreakValue(right) - tieBreakValue(left)
     || left.champion.localeCompare(right.champion, "en-US"));
   const competitive = ranked.slice(0, 3)
     .filter((candidate) => ranked[0].score.total - candidate.score.total <= 5);
-  return competitive.sort((left, right) => right.score.components.comfort - left.score.components.comfort
+  return competitive.sort((left, right) => tieBreakValue(right) - tieBreakValue(left)
     || right.score.total - left.score.total
     || left.champion.localeCompare(right.champion, "en-US"))[0];
 }
@@ -240,13 +261,15 @@ function chooseGameMasterAction(session, championCatalog, itemCatalog) {
   if (!candidates.length) throw sessionError("No available champions remain for the GameMaster action.");
 
   if (step.action === "pick") {
-    const choice = chooseBest(scoreCandidates({
+    const scored = scoreCandidates({
       session,
       side: step.side,
       role: step.role,
       championCatalog,
       itemCatalog,
-    }));
+    });
+    const roleFit = scored.filter((entry) => (championCatalog[entry.champion]?.roles ?? []).includes(step.role));
+    const choice = chooseBest(roleFit.length ? roleFit : scored);
     return {
       champion: choice.champion,
       role: step.role,
@@ -255,12 +278,14 @@ function chooseGameMasterAction(session, championCatalog, itemCatalog) {
   }
 
   const userSide = session.userSide;
+  const lockedUserRoles = new Set(picksForSide(session, userSide).map((pick) => pick.role));
   const banCandidates = [];
+  const lockedRoleCandidates = [];
   for (const champion of candidates) {
     const entry = championCatalog[champion] ?? {};
     const roles = (entry.roles ?? []).filter((role) => ROLES.includes(role));
     for (const role of roles.length ? roles : ["MID"]) {
-      banCandidates.push({
+      const candidate = {
         champion,
         role,
         score: scoreCounterCandidate({
@@ -272,10 +297,12 @@ function chooseGameMasterAction(session, championCatalog, itemCatalog) {
           championCatalog,
           itemCatalog,
         }),
-      });
+      };
+      if (step.phase === "ban2" && lockedUserRoles.has(role)) lockedRoleCandidates.push(candidate);
+      else banCandidates.push(candidate);
     }
   }
-  const choice = chooseBest(banCandidates);
+  const choice = chooseBest(banCandidates.length ? banCandidates : lockedRoleCandidates);
   return {
     champion: choice.champion,
     role: null,

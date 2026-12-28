@@ -156,6 +156,9 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       }
       const role = String(query?.role ?? "MID").trim().toLocaleUpperCase("en-US");
       if (!ROLES.includes(role)) return { status: 400, payload: { error: "Choose a valid role." } };
+      const knownName = findSimulatorChampion(simulatorCatalog, championName);
+      if (!knownName) return { status: 404, payload: { error: "Champion not found." } };
+      championName = knownName;
       const itemData = await getItemData();
       const laneOpponentName = typeof query?.laneOpponent === "string" && query.laneOpponent
         ? query.laneOpponent
@@ -197,6 +200,9 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       }
       const role = String(query?.role ?? "MID").trim().toLocaleUpperCase("en-US");
       if (!ROLES.includes(role)) return { status: 400, payload: { error: "Choose a valid role." } };
+      const knownName = findSimulatorChampion(simulatorCatalog, candidateName);
+      if (!knownName) return { status: 404, payload: { error: "Champion not found." } };
+      candidateName = knownName;
       const itemData = await getItemData();
       const splitNames = (value) => String(value ?? "").split(",").filter(Boolean);
       const score = scoreCounterCandidate({
@@ -309,6 +315,15 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
       payload: { error: error.message || "Request failed." },
     };
   }
+}
+
+function simulatorChampionKey(name) {
+  return String(name ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
+}
+
+function findSimulatorChampion(catalog, name) {
+  const key = simulatorChampionKey(name);
+  return Object.keys(catalog).find((candidate) => simulatorChampionKey(candidate) === key) ?? null;
 }
 
 export function parseJsonBody(contents) {
