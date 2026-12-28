@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createRequire } from "node:module";
 import { COUNTER_WEIGHTS, scoreCounterCandidate } from "../src/counterEngine.mjs";
+
+const realChampionCatalog = createRequire(import.meta.url)("../src/champion-roles.json").champions;
 
 const championCatalog = {
   Sylas: {
@@ -85,7 +88,7 @@ test("uncurated matchup remains neutral and does not throw", () => {
   assert.equal(Number.isFinite(score.total), true);
 });
 
-test("opponent hard-counter list suppresses the lane score", () => {
+test("candidate listed in the opponent hard-counter list lifts the lane score", () => {
   const catalog = {
     ...championCatalog,
     Malphite: { ...championCatalog.Malphite, laneOpponentHardCounters: ["Countered"] },
@@ -97,10 +100,10 @@ test("opponent hard-counter list suppresses the lane score", () => {
     role: "TOP",
     championCatalog: catalog,
   });
-  assert.equal(score.components.laneCounter, 0);
+  assert.equal(score.components.laneCounter, 1);
 });
 
-test("curated hard-counter of the candidate lifts the lane score", () => {
+test("opponent listed in the candidate hard-counter list suppresses the lane score", () => {
   const catalog = {
     ...championCatalog,
     Malphite: { ...championCatalog.Malphite, laneOpponentHardCounters: [] },
@@ -112,7 +115,20 @@ test("curated hard-counter of the candidate lifts the lane score", () => {
     role: "TOP",
     championCatalog: catalog,
   });
-  assert.equal(score.components.laneCounter, 1);
+  assert.equal(score.components.laneCounter, 0);
+});
+
+test("real champion data: hard-counter direction follows laneOpponentHardCounters semantics", () => {
+  const score = (candidateName, laneOpponentName) => scoreCounterCandidate({
+    candidateName,
+    laneOpponentName,
+    role: "TOP",
+    championCatalog: realChampionCatalog,
+  }).components.laneCounter;
+  assert.equal(score("Fiora", "Ornn"), 1);
+  assert.equal(score("Ornn", "Fiora"), 0);
+  assert.equal(score("Caitlyn", "Zeri"), 1);
+  assert.equal(score("Zeri", "Caitlyn"), 0);
 });
 
 test("opponent soft-counter list lowers the lane score less than a hard counter", () => {

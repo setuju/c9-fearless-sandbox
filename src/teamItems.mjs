@@ -3,7 +3,7 @@ import { getChampionRecommendedItemIds, ITEM_DATA_LIMITATIONS } from "./items.mj
 import { recommendItemsForChampion } from "./itemRecommender.mjs";
 
 const ROLES = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
-const BLUE_SLOTS = new Set([1, 3, 5, 7, 10, 11, 13, 15, 18, 19]);
+const BLUE_SLOTS = new Set([1, 3, 5, 7, 10, 11, 14, 16, 18, 19]);
 const SCENARIO_TEAM_NAMES = Object.freeze({ "47370": "Team Vitality" });
 
 function normalizedName(name) {
@@ -31,19 +31,47 @@ function teamForAction(action, session) {
   return null;
 }
 
+function assignRoles(entries, championRoles) {
+  const candidatesFor = entries.map(({ action }) => (roleEntry(championRoles, action.character).roles ?? [])
+    .filter((role) => ROLES.includes(role)));
+  const order = entries.map((_, index) => index)
+    .sort((left, right) => candidatesFor[left].length - candidatesFor[right].length || left - right);
+  const roleOwner = new Map();
+  const assignment = new Map();
+
+  function augment(index, visited) {
+    for (const role of candidatesFor[index]) {
+      if (visited.has(role)) continue;
+      visited.add(role);
+      const owner = roleOwner.get(role);
+      if (owner === undefined || augment(owner, visited)) {
+        roleOwner.set(role, index);
+        assignment.set(index, role);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  for (const index of order) augment(index, new Set());
+  return assignment;
+}
+
 function assignVisiblePicks(session) {
   const picks = { coach: createRoleMap(), opponent: createRoleMap() };
   const visiblePicks = session.actions.slice(0, session.cursor)
     .filter((action) => action.type === "pick")
     .sort((left, right) => left.slot - right.slot);
 
-  for (const action of visiblePicks) {
-    const side = teamForAction(action, session);
-    if (!side) continue;
-    const entry = roleEntry(session.championRoles, action.character);
-    const candidates = (entry.roles ?? []).filter((role) => ROLES.includes(role));
-    const role = candidates.find((candidate) => !picks[side][candidate]);
-    if (role) picks[side][role] = { champion: action.character, side: sideForAction(action), slot: action.slot };
+  for (const side of ["coach", "opponent"]) {
+    const entries = visiblePicks
+      .filter((action) => teamForAction(action, session) === side)
+      .map((action) => ({ action }));
+    const assignment = assignRoles(entries, session.championRoles);
+    entries.forEach(({ action }, index) => {
+      const role = assignment.get(index);
+      if (role) picks[side][role] = { champion: action.character, side: sideForAction(action), slot: action.slot };
+    });
   }
 
   return picks;

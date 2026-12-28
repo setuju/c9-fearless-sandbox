@@ -13,3 +13,6 @@ c9-fearless-sandbox/.vercel/
 
 .vercel
 /artifacts/
+
+# Repo packing
+_repo_chunks/

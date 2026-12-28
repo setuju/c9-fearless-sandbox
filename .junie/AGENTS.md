@@ -18,8 +18,8 @@ with GRID replay, empirical vs heuristic labeling, and deterministic CDP verific
 |---|---|
 | Install | `npm install` |
 | Dev server | `npm run dev` (port 4173) |
-| Unit tests (244) | `npm test` |
-| Vercel suite (11) | `npm run test:vercel` |
+| Unit tests (253) | `npm test` |
+| Vercel suite (12) | `npm run test:vercel` |
 | Fixture test (TS) | `npm run test:fixture` |
 | Build GRID fixture | `npm run build:fixture` |
 | Step 27 visual verify | `CHROME_BIN=/usr/bin/chromium npm run verify:step27` |
@@ -59,8 +59,8 @@ change it to `node --test tests/` (directory form breaks on mixed .mjs/.ts).
 
 After any change that touches `src/`, `public/`, `scripts/`, or `tests/`:
 
-1. `npm test` → must report **244 pass, 0 fail**
-2. `npm run test:vercel` → must report **11 pass, 0 fail**
+1. `npm test` → must report **253 pass, 0 fail**
+2. `npm run test:vercel` → must report **12 pass, 0 fail**
 3. If UI or verification touched: `CHROME_BIN=/usr/bin/chromium npm run verify:step27`
    → must print `STEP 27 PASSED`
 

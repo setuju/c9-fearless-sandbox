@@ -149,6 +149,17 @@ function validateTokenState(state, championCatalog) {
   if (state.version >= SESSION_VERSION && !Array.isArray(state.previousGames)) {
     throw sessionError("Draft session is invalid or expired.");
   }
+  const previousGames = state.version >= SESSION_VERSION
+    ? normalizePreviousGames(state.previousGames, championCatalog)
+    : [];
+  const fearlessMode = state.version >= SESSION_VERSION ? normalizedFearlessMode(state.fearlessMode) : "hard";
+  const previousPickSides = new Map();
+  for (const game of previousGames) {
+    for (const pick of game.picks) {
+      if (!previousPickSides.has(pick.champion)) previousPickSides.set(pick.champion, new Set());
+      previousPickSides.get(pick.champion).add(pick.side);
+    }
+  }
 
   const pickedOrBanned = new Set();
   const occupiedRoles = { blue: new Set(), red: new Set() };
@@ -164,6 +175,10 @@ function validateTokenState(state, championCatalog) {
     pickedOrBanned.add(champion);
     let role = null;
     if (step.action === "pick") {
+      const previousSides = previousPickSides.get(champion);
+      if (previousSides && (fearlessMode === "hard" || previousSides.has(action.side))) {
+        throw sessionError("Draft session picks a champion locked by Fearless history.");
+      }
       if (!ROLES.includes(action.role) || occupiedRoles[action.side].has(action.role)) {
         throw sessionError("Draft session contains an invalid or duplicate role assignment.");
       }
@@ -188,10 +203,8 @@ function validateTokenState(state, championCatalog) {
     id: state.id,
     userSide: state.userSide,
     mode: state.version === 1 ? "gamemaster" : normalizedMode(state.mode),
-    fearlessMode: state.version >= SESSION_VERSION ? normalizedFearlessMode(state.fearlessMode) : "hard",
-    previousGames: state.version >= SESSION_VERSION
-      ? normalizePreviousGames(state.previousGames, championCatalog)
-      : [],
+    fearlessMode,
+    previousGames,
     actions,
     cursor: actions.length,
     coachIntent: normalizeCoachIntent(state.coachIntent),

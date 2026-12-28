@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { recommendItemsForChampion } from "../src/itemRecommender.mjs";
+import { COUNTER_ITEM_MAP, recommendItemsForChampion } from "../src/itemRecommender.mjs";
 
 const championRoles = JSON.parse(await readFile(new URL("../src/champion-roles.json", import.meta.url), "utf8")).champions;
 
@@ -225,6 +225,29 @@ test("heal-counter mapping requires the anti-heal tag on the item", () => {
   assert.equal(recommendations.counterItems.some((candidate) => candidate.id === "3033"), false);
 });
 
+test("heal-counter AD mapping does not include Black Cleaver", () => {
+  const roles = {
+    ...championRoles,
+    Aatrox: { ...championRoles.Aatrox, recommendedCoreItems: [] },
+    "Dr. Mundo": { ...championRoles["Dr. Mundo"], threatTags: ["HEAVY_HEAL"] },
+  };
+  const catalog = {
+    ...itemCatalog,
+    "3071": item("3071", { name: "Black Cleaver", tacticalTags: { is_anti_heal: true } }),
+  };
+  const recommendations = recommendItemsForChampion({
+    championName: "Aatrox",
+    role: "TOP",
+    laneOpponentName: "Dr. Mundo",
+    allyChampions: [],
+    enemyChampions: [],
+    currentInventory: [],
+    championCatalog: roles,
+    itemCatalog: catalog,
+  });
+  assert.equal(recommendations.counterItems.some((candidate) => candidate.id === "3071"), false);
+});
+
 test("shield-counter mapping suggests only anti-shield items", () => {
   const roles = {
     ...championRoles,
@@ -263,4 +286,12 @@ test("enemy champions beyond the lane opponent contribute threat counters", () =
     itemCatalog,
   });
   assert.ok(recommendations.counterItems.some((candidate) => itemCatalog[candidate.id].tacticalTags.is_anti_heal));
+});
+
+test("counter map keeps armor-pen and magic-pen items on the matching stack type", () => {
+  assert.deepEqual([...COUNTER_ITEM_MAP.ARMOR_STACK.AD], ["3036", "3033"]);
+  assert.deepEqual([...COUNTER_ITEM_MAP.ARMOR_STACK.AP], []);
+  assert.deepEqual([...COUNTER_ITEM_MAP.MR_STACK.AP], ["3135", "4645"]);
+  assert.deepEqual([...COUNTER_ITEM_MAP.MR_STACK.AD], []);
+  assert.equal(Object.values(COUNTER_ITEM_MAP).flatMap((byType) => Object.values(byType)).flat().includes("4628"), false);
 });

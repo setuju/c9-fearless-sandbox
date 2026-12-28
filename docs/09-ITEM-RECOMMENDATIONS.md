@@ -22,11 +22,11 @@ The engine considers the row champion's damage type (`AD` or `AP`), adds generic
 
 | Threat tag | AD | AP | Generic | Tank-specific |
 |---|---|---|---|---|
-| `HEAVY_HEAL` | `3033`, `3036`, `3071` | `3165`, `3916` | — | `3075` |
-| `HEAVY_SHIELD` | `3074` | `3124` | — | — |
-| `HEAVY_CC` | — | — | `3009`, `3139` | `3110` |
-| `ARMOR_STACK` | `3036`, `3033` | `3135`, `4645` | — | — |
-| `MR_STACK` | `3035`, `3033` | `3135`, `4628` | — | — |
+| `HEAVY_HEAL` | `3033` | `3165`, `3916` | — | `3075` |
+| `HEAVY_SHIELD` | — | — | `6695` | — |
+| `HEAVY_CC` | — | — | `3111`, `3139` | — |
+| `ARMOR_STACK` | `3036`, `3033` | — | — | — |
+| `MR_STACK` | — | `3135`, `4645` | — | — |
 | `HIGH_BURST` | — | — | `3157`, `3026` | `3110` |
 
 The listed values are item IDs from the requested curated table; Data Dragon may omit some IDs in a future version, in which case those entries are skipped. A counter suggestion appears only when its mapped ID exists in the current item catalog. An anti-heal item is never emitted for a non-`HEAVY_HEAL` threat even if another mapping references that item.

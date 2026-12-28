@@ -5,6 +5,7 @@ import { loadDataset } from "../src/data.mjs";
 import { refreshCatalog } from "../src/champions.mjs";
 import { refreshItems } from "../src/items.mjs";
 import { handleApiRequest } from "../src/api.mjs";
+import { buildTeamItems } from "../src/teamItems.mjs";
 
 const dataset = await loadDataset(new URL("../src/fixture-multi.json", import.meta.url));
 
@@ -125,4 +126,48 @@ test("team items returns five role rows and only uses already revealed picks", a
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("flex pick does not displace a pure pick from its only role", async () => {
+  const championRoles = {
+    Poppy: { roles: ["TOP", "JUNGLE"], threatTags: [], laneOpponentSoftCounters: [], laneOpponentHardCounters: [], recommendedCoreItems: [] },
+    Gnar: { roles: ["TOP"], threatTags: [], laneOpponentSoftCounters: [], laneOpponentHardCounters: [], recommendedCoreItems: [] },
+  };
+  const session = {
+    coachTeamId: "coach",
+    hiddenTeamId: "opponent",
+    championRoles,
+    cursor: 2,
+    actions: [
+      { type: "pick", slot: 1, drafterId: "coach", character: "Poppy" },
+      { type: "pick", slot: 2, drafterId: "coach", character: "Gnar" },
+    ],
+  };
+  const payload = await buildTeamItems({ profile: {} }, session, { items: {}, itemCatalogAvailable: false, version: null });
+  const byRole = Object.fromEntries(payload.coach.roles.map((row) => [row.role, row.champion]));
+  assert.equal(byRole.TOP, "Gnar");
+  assert.equal(byRole.JUNGLE, "Poppy");
+});
+
+test("unplaceable flex pick does not drop a pure pick during role assignment", async () => {
+  const championRoles = {
+    Poppy: { roles: ["TOP", "JUNGLE"], threatTags: [], laneOpponentSoftCounters: [], laneOpponentHardCounters: [], recommendedCoreItems: [] },
+    Gnar: { roles: ["TOP"], threatTags: [], laneOpponentSoftCounters: [], laneOpponentHardCounters: [], recommendedCoreItems: [] },
+    Maokai: { roles: ["JUNGLE"], threatTags: [], laneOpponentSoftCounters: [], laneOpponentHardCounters: [], recommendedCoreItems: [] },
+  };
+  const session = {
+    coachTeamId: "coach",
+    hiddenTeamId: "opponent",
+    championRoles,
+    cursor: 3,
+    actions: [
+      { type: "pick", slot: 1, drafterId: "coach", character: "Poppy" },
+      { type: "pick", slot: 2, drafterId: "coach", character: "Gnar" },
+      { type: "pick", slot: 3, drafterId: "coach", character: "Maokai" },
+    ],
+  };
+  const payload = await buildTeamItems({ profile: {} }, session, { items: {}, itemCatalogAvailable: false, version: null });
+  const byRole = Object.fromEntries(payload.coach.roles.map((row) => [row.role, row.champion]));
+  assert.equal(byRole.TOP, "Gnar");
+  assert.equal(byRole.JUNGLE, "Maokai");
 });

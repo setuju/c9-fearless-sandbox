@@ -39,14 +39,14 @@ function clamp(value) {
 function laneCounterScore(candidate, opponent, candidateName, laneOpponentName) {
   if (!laneOpponentName) return { score: 0.5, reason: "No lane opponent is known; lane matchup is neutral." };
 
-  if (includesName(candidate.laneOpponentHardCounters, laneOpponentName)) {
+  if (includesName(opponent.laneOpponentHardCounters, candidateName)) {
     return { score: 1, reason: `Curated hard-counter data favors this pick into ${laneOpponentName}.` };
+  }
+  if (includesName(candidate.laneOpponentHardCounters, laneOpponentName)) {
+    return { score: 0, reason: `Curated hard-counter list for this pick includes ${laneOpponentName}.` };
   }
   if (includesName(candidate.laneOpponentSoftCounters, laneOpponentName)) {
     return { score: 1, reason: `Curated soft-counter data favors this pick into ${laneOpponentName}.` };
-  }
-  if (includesName(opponent.laneOpponentHardCounters, candidateName)) {
-    return { score: 0, reason: `Curated hard-counter list for ${laneOpponentName} includes this pick.` };
   }
   if (includesName(opponent.laneOpponentSoftCounters, candidateName)) {
     return { score: 0.2, reason: `Curated soft-counter list for ${laneOpponentName} includes this pick.` };

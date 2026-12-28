@@ -224,3 +224,56 @@ test("post-draft percentages are finite and within [0, 100], absent before compl
   assert.ok(fallback.limitations.some((limitation) => /Uncurated champion metadata/.test(limitation)));
   assert.ok(Number.isFinite(fallback.draftWinPct));
 });
+function tamperedToken(session, mutate) {
+  const state = JSON.parse(Buffer.from(session.sessionId, "base64url").toString("utf8"));
+  mutate(state);
+  return Buffer.from(JSON.stringify(state)).toString("base64url");
+}
+
+function draftWithFirstPick() {
+  let session = createSimulatorSession({ userSide: "blue", championCatalog });
+  while (!session.actions.some((action) => action.type === "pick")) {
+    const candidate = Object.keys(championCatalog).find((name) => !session.actions.some((action) => action.champion === name));
+    assert.ok(candidate, "test roster should contain enough unique champions");
+    session = applySimulatorAction(session, nextAction(session, candidate), { championCatalog });
+  }
+  return session;
+}
+
+test("Fearless hard token rejects a pick that was used in previous games on either side", () => {
+  const session = draftWithFirstPick();
+  const pick = session.actions.find((action) => action.type === "pick");
+  const token = tamperedToken(session, (state) => {
+    state.fearlessMode = "hard";
+    state.previousGames = [{ picks: [{ side: "red", champion: pick.champion }] }];
+  });
+  assert.throws(() => restoreSimulatorSession(token, championCatalog), /locked by Fearless history/);
+});
+
+test("Fearless soft token rejects a pick only when the same side used the champion before", () => {
+  const session = draftWithFirstPick();
+  const pick = session.actions.find((action) => action.type === "pick");
+  const sameSide = tamperedToken(session, (state) => {
+    state.fearlessMode = "soft";
+    state.previousGames = [{ picks: [{ side: pick.side, champion: pick.champion }] }];
+  });
+  assert.throws(() => restoreSimulatorSession(sameSide, championCatalog), /locked by Fearless history/);
+  const otherSide = tamperedToken(session, (state) => {
+    state.fearlessMode = "soft";
+    state.previousGames = [{ picks: [{ side: pick.side === "blue" ? "red" : "blue", champion: pick.champion }] }];
+  });
+  const restored = restoreSimulatorSession(otherSide, championCatalog);
+  assert.equal(restored.actions.find((action) => action.type === "pick").champion, pick.champion);
+});
+
+test("Fearless token validation rejects extra action properties and unknown controllers", () => {
+  const session = draftWithFirstPick();
+  const injected = tamperedToken(session, (state) => {
+    state.actions[0].injected = "<img src=x onerror=alert(1)>";
+  });
+  assert.throws(() => restoreSimulatorSession(injected, championCatalog), /malformed/);
+  const invalidController = tamperedToken(session, (state) => {
+    state.actions[0].controller = "Hacker";
+  });
+  assert.throws(() => restoreSimulatorSession(invalidController, championCatalog), /invalid sequence action/);
+});

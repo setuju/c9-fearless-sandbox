@@ -50,6 +50,14 @@ test("catch-all health endpoint returns an ISO timestamp and enforces GET", asyn
   assert.deepEqual(await methodResponse.json(), { error: "Method not allowed." });
 });
 
+test("catch-all returns 404 for unknown simulator champions on items and score", async () => {
+  for (const pathname of ["/api/simulator/items/NotARealChampion", "/api/simulator/score/NotARealChampion"]) {
+    const response = await callApi(apiGet(pathname));
+    assert.equal(response.status, 404, `GET ${pathname}`);
+    assert.deepEqual(await response.json(), { error: "Champion not found." });
+  }
+});
+
 test("catch-all exposes local GRID status and a clear no-dataset response", async () => {
   const temporaryDirectory = await mkdtemp(join(tmpdir(), "grid-vercel-status-"));
   const previous = process.env.STL_DATA_DIR;

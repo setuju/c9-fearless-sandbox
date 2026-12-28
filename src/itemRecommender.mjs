@@ -2,7 +2,7 @@ import { getExclusiveGroup } from "./items.mjs";
 
 export const COUNTER_ITEM_MAP = Object.freeze({
   HEAVY_HEAL: Object.freeze({
-    AD: Object.freeze(["3033", "3071"]),
+    AD: Object.freeze(["3033"]),
     AP: Object.freeze(["3165", "3916"]),
     TANK: Object.freeze(["3075"]),
   }),
@@ -15,11 +15,11 @@ export const COUNTER_ITEM_MAP = Object.freeze({
   }),
   ARMOR_STACK: Object.freeze({
     AD: Object.freeze(["3036", "3033"]),
-    AP: Object.freeze(["3135", "4645"]),
+    AP: Object.freeze([]),
   }),
   MR_STACK: Object.freeze({
-    AP: Object.freeze(["3135", "4628"]),
-    AD: Object.freeze(["3035", "3033"]),
+    AP: Object.freeze(["3135", "4645"]),
+    AD: Object.freeze([]),
   }),
   HIGH_BURST: Object.freeze({
     GENERIC: Object.freeze(["3157", "3026"]),
