@@ -266,6 +266,27 @@ test("Fearless soft token rejects a pick only when the same side used the champi
   assert.equal(restored.actions.find((action) => action.type === "pick").champion, pick.champion);
 });
 
+test("Fearless token validation also rejects a ban of a champion locked by previous games", () => {
+  const session = draftWithFirstPick();
+  const ban = session.actions.find((action) => action.type === "ban");
+  const hardToken = tamperedToken(session, (state) => {
+    state.fearlessMode = "hard";
+    state.previousGames = [{ picks: [{ side: "red", champion: ban.champion }] }];
+  });
+  assert.throws(() => restoreSimulatorSession(hardToken, championCatalog), /locked by Fearless history/);
+  const softSameSide = tamperedToken(session, (state) => {
+    state.fearlessMode = "soft";
+    state.previousGames = [{ picks: [{ side: ban.side, champion: ban.champion }] }];
+  });
+  assert.throws(() => restoreSimulatorSession(softSameSide, championCatalog), /locked by Fearless history/);
+  const softOtherSide = tamperedToken(session, (state) => {
+    state.fearlessMode = "soft";
+    state.previousGames = [{ picks: [{ side: ban.side === "blue" ? "red" : "blue", champion: ban.champion }] }];
+  });
+  const restored = restoreSimulatorSession(softOtherSide, championCatalog);
+  assert.equal(restored.actions.find((action) => action.type === "ban" && action.champion === ban.champion).champion, ban.champion);
+});
+
 test("Fearless token validation rejects extra action properties and unknown controllers", () => {
   const session = draftWithFirstPick();
   const injected = tamperedToken(session, (state) => {

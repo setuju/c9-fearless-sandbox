@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { COUNTER_ITEM_MAP, recommendItemsForChampion } from "../src/itemRecommender.mjs";
+import { buildItemCatalog, recommendedBlockItemIds } from "../src/items.mjs";
 
 const championRoles = JSON.parse(await readFile(new URL("../src/champion-roles.json", import.meta.url), "utf8")).champions;
 
@@ -294,4 +295,44 @@ test("counter map keeps armor-pen and magic-pen items on the matching stack type
   assert.deepEqual([...COUNTER_ITEM_MAP.MR_STACK.AP], ["3135", "4645"]);
   assert.deepEqual([...COUNTER_ITEM_MAP.MR_STACK.AD], []);
   assert.equal(Object.values(COUNTER_ITEM_MAP).flatMap((byType) => Object.values(byType)).flat().includes("4628"), false);
+});
+
+test("core quota is backfilled past candidates removed by role or exclusivity filters", () => {
+  const recommendations = recommendItemsForChampion({
+    championName: "Ahri",
+    role: "MID",
+    laneOpponentName: null,
+    allyChampions: [],
+    enemyChampions: [],
+    currentInventory: [],
+    championCatalog: { ...championRoles, Ahri: { ...championRoles.Ahri, recommendedCoreItems: ["3222", "3033", "3036", "6655", "3135"] } },
+    itemCatalog,
+  });
+  assert.deepEqual(recommendations.coreItems.map((candidate) => candidate.id), ["3033", "6655", "3135"]);
+  assert.ok(recommendations.excludedByGroup.includes("3036"));
+});
+
+test("starter, consumable, and description-only items are not classified as jungle items", () => {
+  const catalog = buildItemCatalog({
+    "1500": { name: "Starter", description: "Jungle starter.", maps: { "11": true }, gold: { total: 400, base: 400, purchasable: true }, tags: [], stats: {} },
+    "1501": { name: "Description only", description: "Deals bonus damage to jungle monsters.", maps: { "11": true }, gold: { total: 3000, base: 1000, purchasable: true }, tags: ["Damage"], stats: {} },
+    "1502": { name: "Consumable", description: "", maps: { "11": true }, gold: { total: 50, base: 50, purchasable: true }, tags: ["Consumable", "Jungle"], stats: {} },
+  }, "16.23.1");
+  assert.equal(catalog.items["1500"].tacticalTags.is_jungle_item, false);
+  assert.equal(catalog.items["1501"].tacticalTags.is_jungle_item, false);
+  assert.equal(catalog.items["1502"].tacticalTags.is_jungle_item, false);
+});
+
+test("recommended block skips starter blocks and drops consumable ids", () => {
+  const champion = {
+    recommended: [{
+      blocks: [
+        { type: "starting", items: [{ id: 1055, count: 1 }, { id: 2003, count: 1 }] },
+        { type: "consumable", items: [{ id: 2003, count: 5 }] },
+        { type: "essential", items: [{ id: 3033, count: 1 }, { id: 2003, count: 1 }, { id: 6655, count: 1 }] },
+      ],
+    }],
+  };
+  assert.deepEqual(recommendedBlockItemIds(champion), ["3033", "6655"]);
+  assert.deepEqual(recommendedBlockItemIds({}), []);
 });

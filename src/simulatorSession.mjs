@@ -173,12 +173,12 @@ function validateTokenState(state, championCatalog) {
     }
     if (pickedOrBanned.has(champion)) throw sessionError("Draft session contains a duplicate champion.");
     pickedOrBanned.add(champion);
+    const previousSides = previousPickSides.get(champion);
+    if (previousSides && (fearlessMode === "hard" || previousSides.has(action.side))) {
+      throw sessionError("Draft session contains a champion locked by Fearless history.");
+    }
     let role = null;
     if (step.action === "pick") {
-      const previousSides = previousPickSides.get(champion);
-      if (previousSides && (fearlessMode === "hard" || previousSides.has(action.side))) {
-        throw sessionError("Draft session picks a champion locked by Fearless history.");
-      }
       if (!ROLES.includes(action.role) || occupiedRoles[action.side].has(action.role)) {
         throw sessionError("Draft session contains an invalid or duplicate role assignment.");
       }
@@ -374,6 +374,7 @@ function applyRoleChange(session, action, championCatalog) {
   const role = String(action.role ?? "").toLocaleUpperCase("en-US");
   if (!champion || !ROLES.includes(role)) throw sessionError("Choose a known champion and valid role.");
   const side = session.mode === "manual" ? action.side ?? session.turn?.side ?? session.userSide : session.userSide;
+  if (!["blue", "red"].includes(side)) throw sessionError("Choose blue or red as the role's side.");
   const pick = session.actions.find((entry) => entry.type === "pick"
     && entry.side === side && entry.champion === champion);
   if (!pick) throw sessionError("Only your own locked picks can be reassigned.");

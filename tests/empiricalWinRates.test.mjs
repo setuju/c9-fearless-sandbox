@@ -168,9 +168,10 @@ test("empirical index excludes invalid, unfinished, and winnerless metadata rows
     const index = await loadEmpiricalIndex(directory, { profile: { games: [] } });
     assert.equal(index.ready, true);
     assert.equal(index.games.length, 1);
-    assert.equal(index.excludedInvalid, 2);
+    assert.equal(index.excludedInvalid, 1);
     assert.equal(index.skippedUnfinished, 1);
-    assert.equal(index.excludedNoWinner, 2);
+    assert.equal(index.excludedNoWinner, 1);
+    assert.equal(index.games.length + index.excludedInvalid + index.skippedUnfinished + index.excludedNoWinner, rows.length);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

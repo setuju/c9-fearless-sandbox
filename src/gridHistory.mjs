@@ -327,7 +327,7 @@ function toDDragonChampionKey(name) {
     "kha'zix": "Khazix",
     "kog'maw": "KogMaw",
     "rek'sai": "RekSai",
-    "vel'koz": "VelKoz",
+    "vel'koz": "Velkoz",
     leblanc: "Leblanc",
   };
   const lower = String(name).toLocaleLowerCase("en-US");
@@ -750,11 +750,9 @@ function reviewAnalysis(selected, timeline) {
   return { ...base, byTeam };
 }
 
-function elapsedGameMinutes(clock) {
-  if (typeof clock !== "string") return null;
-  const parts = clock.match(/^(\d{1,3}):(\d{2})(?::(\d{2}))?$/);
-  if (!parts) return null;
-  return Number(parts[1]) + Number(parts[2]) / 60;
+export function elapsedGameMinutes(clock) {
+  const seconds = clockToSeconds(clock);
+  return seconds === null ? null : seconds / 60;
 }
 
 function buildSituationalGuidance(timeline) {

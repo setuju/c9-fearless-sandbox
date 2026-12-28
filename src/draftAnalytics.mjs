@@ -40,6 +40,11 @@ function itemMatchesChampion(item, profile) {
   return hasAp || hasAd || hasDefense || tags.has("abilityhaste");
 }
 
+function unmappedThreatCountFor(enemyPicks, championCatalog) {
+  const enemyThreats = [...new Set(enemyPicks.flatMap((pick) => entryFor(championCatalog, pick.champion).threatTags ?? []))];
+  return enemyThreats.filter((threat) => !Object.hasOwn(COUNTER_ITEM_MAP, threat)).length;
+}
+
 function itemBuildFactors(itemAdvice, enemyPicks, championCatalog, itemCatalog) {
   const coreCoverage = average(itemAdvice.map((advice) => Math.min(1, (advice.coreItems?.length ?? 0) / 3)), 0.5);
   const scalingFit = average(itemAdvice.map((advice) => {
@@ -140,7 +145,15 @@ function teamFactors(session, side, championCatalog, itemCatalog, itemCatalogAva
   });
   const itemBuild = itemCatalogAvailable
     ? itemBuildFactors(itemAdvice, enemies, championCatalog, itemCatalog)
-    : { coreCoverage: 0.5, scalingFit: 0.5, enemyThreatCoverage: 0.5, teamSynergyCoverage: 0.5, buildCoherence: 0.5, score: 0.5 };
+    : {
+      coreCoverage: 0.5,
+      scalingFit: 0.5,
+      enemyThreatCoverage: 0.5,
+      unmappedThreatCount: unmappedThreatCountFor(enemies, championCatalog),
+      teamSynergyCoverage: 0.5,
+      buildCoherence: 0.5,
+      score: 0.5,
+    };
   const itemSignal = itemBuild.score;
 
   const mobility = tagCount(picks, championCatalog, (entry) => (
@@ -326,7 +339,7 @@ function safeCoachIntent(value) {
   const intent = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const escort = ["Auto", "MidFirst", "TopFirst"].includes(intent.preferredEscort)
     ? intent.preferredEscort : INTENT_DEFAULTS.preferredEscort;
-  const lane = ["Auto", "TOP", "JUNGLE", "MID", "BOT"].includes(intent.priorityLane)
+  const lane = ["Auto", "TOP", "JUNGLE", "MID", "BOT", "SUPPORT"].includes(intent.priorityLane)
     ? intent.priorityLane : INTENT_DEFAULTS.priorityLane;
   const playstyle = ["Auto", "early", "mid", "late"].includes(intent.playstyle)
     ? intent.playstyle : INTENT_DEFAULTS.playstyle;
@@ -497,6 +510,8 @@ export function projectPartialDraft(session = {}, championCatalog = {}, itemCata
   const fullItemWinPct = completeAnalysis?.fullItemWinPct ?? null;
   const gankingWinPct = completeAnalysis?.gankingWinPct
     ?? (enoughGankPicks ? percentageFor(primary.gankSetup, opposing.gankSetup) : null);
+  const gameplayEscort = completeAnalysis?.coachesCorner?.gameplayEscort
+    ?? makeCoachCorner(primary, opposing, championCatalog, itemCatalogAvailable, { itemCatalog: itemCatalogEntries }).gameplayEscort;
   const response = {
     partial: true,
     actionsRecorded,
@@ -505,6 +520,7 @@ export function projectPartialDraft(session = {}, championCatalog = {}, itemCata
       draftWinPct,
       fullItemWinPct,
       gankingWinPct,
+      gameplayEscort,
       source: "heuristic",
       note: isComplete
         ? "Complete draft projection uses the same deterministic heuristic as post-draft analysis."
@@ -523,10 +539,12 @@ export function projectPartialDraft(session = {}, championCatalog = {}, itemCata
 }
 
 export function buildPostDraftAnalysis(session, championCatalog = {}, itemCatalog = {}, options = {}) {
-  if (!session?.finished || session.actions?.length !== 20) return { finished: false };
-  const itemCatalogAvailable = options.itemCatalogAvailable ?? Object.keys(itemCatalog ?? {}).length > 0;
-  const blue = teamFactors(session, "blue", championCatalog, itemCatalog, itemCatalogAvailable);
-  const red = teamFactors(session, "red", championCatalog, itemCatalog, itemCatalogAvailable);
+  if (!session?.finished || session.actions?.length !== DRAFT_SEQUENCE.length) return { finished: false };
+  const itemCatalogEntries = itemCatalog?.items ?? itemCatalog ?? {};
+  const itemCatalogAvailable = options.itemCatalogAvailable ?? (itemCatalog?.itemCatalogAvailable !== false
+    && Object.keys(itemCatalogEntries).length > 0);
+  const blue = teamFactors(session, "blue", championCatalog, itemCatalogEntries, itemCatalogAvailable);
+  const red = teamFactors(session, "red", championCatalog, itemCatalogEntries, itemCatalogAvailable);
   const primarySide = session.userSide === "red" ? "red" : "blue";
   const primary = primarySide === "blue" ? blue : red;
   const opposing = primarySide === "blue" ? red : blue;

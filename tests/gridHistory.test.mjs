@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { handleApiRequest } from "../src/api.mjs";
 import {
   clearGridHistoryCacheForTests,
+  elapsedGameMinutes,
   getGridHistoryStatus,
   listGridGames,
   mergeGridDelta,
@@ -468,4 +469,12 @@ test("close-range kill cue calls out close range", async () => {
     assert.ok(kill.distanceUnits < 900);
     assert.match(kill.coachCue, /close range/);
   });
+});
+
+test("elapsedGameMinutes parses MM:SS and HH:MM:SS consistently with clock seconds", () => {
+  assert.equal(elapsedGameMinutes("25:00"), 25);
+  assert.equal(elapsedGameMinutes("01:30:00"), 90);
+  assert.equal(elapsedGameMinutes("01:02:30"), 62.5);
+  assert.equal(elapsedGameMinutes("not a clock"), null);
+  assert.equal(elapsedGameMinutes(undefined), null);
 });

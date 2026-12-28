@@ -136,7 +136,6 @@ function getHeuristicCoreItems(profile, role, itemCatalog) {
     .sort((left, right) => right.score - left.score
       || (right.item.gold?.total ?? 0) - (left.item.gold?.total ?? 0)
       || left.item.name.localeCompare(right.item.name, "en-US"))
-    .slice(0, 3)
     .map(({ item }) => item);
 }
 
@@ -146,7 +145,7 @@ function coreCandidates(champion, riotRecommendedItems, role, itemCatalog) {
     : riotRecommendedItems;
   if (configuredIds?.length) {
     const items = configuredIds.map((id) => itemFor(itemCatalog, id)).filter(Boolean);
-    if (items.length) return { items: items.slice(0, 3), reason: "Riot recommended" };
+    if (items.length) return { items, reason: "Riot recommended" };
   }
   return {
     items: getHeuristicCoreItems(champion, role, itemCatalog),

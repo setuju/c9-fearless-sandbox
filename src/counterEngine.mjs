@@ -58,10 +58,6 @@ function laneCounterScore(candidate, opponent, candidateName, laneOpponentName) 
     score += 0.3;
     reasons.push("Different damage profiles add a matchup-fit bonus.");
   }
-  if ((candidate.threatTags ?? []).includes("RANGED") && !(opponent.threatTags ?? []).includes("RANGED")) {
-    score += 0.2;
-    reasons.push("Ranged lane pressure adds a matchup-fit bonus.");
-  }
   return { score: clamp(score), reason: reasons.join(" ") };
 }
 

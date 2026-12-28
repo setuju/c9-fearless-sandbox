@@ -1,3 +1,5 @@
+import { findChampionEntry } from "./champions.mjs";
+
 const ROLES = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
 
 export function buildProfileSummary(profile, championRoles = {}, scenarioSeriesId = "") {
@@ -22,7 +24,7 @@ export function buildProfileSummary(profile, championRoles = {}, scenarioSeriesI
       throw new Error("Opponent profile contains an invalid or out-of-profile draft action.");
     }
 
-    const roles = championRoles[character]?.roles ?? [];
+    const roles = findChampionEntry(championRoles, character)?.roles ?? [];
     for (const role of roles) {
       if (!ROLES.includes(role)) continue;
       const byCharacter = counts[type].get(role) ?? new Map();

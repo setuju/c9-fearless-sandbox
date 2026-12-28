@@ -171,3 +171,18 @@ test("unplaceable flex pick does not drop a pure pick during role assignment", a
   assert.equal(byRole.TOP, "Gnar");
   assert.equal(byRole.JUNGLE, "Maokai");
 });
+
+test("opponent revealed flag follows the input and defaults to true", async () => {
+  const session = {
+    coachTeamId: "coach",
+    hiddenTeamId: "opponent",
+    championRoles: {},
+    cursor: 0,
+    actions: [],
+  };
+  const itemData = { items: {}, itemCatalogAvailable: false, version: null };
+  const defaulted = await buildTeamItems({ profile: {} }, session, itemData);
+  assert.equal(defaulted.opponent.revealed, true);
+  const hidden = await buildTeamItems({ profile: {} }, session, itemData, { revealed: false });
+  assert.equal(hidden.opponent.revealed, false);
+});

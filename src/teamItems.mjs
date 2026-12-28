@@ -119,7 +119,7 @@ async function buildRoleRow({ role, ownPicks, enemyPicks, team, session, itemDat
   };
 }
 
-export async function buildTeamItems(dataset, session, itemData) {
+export async function buildTeamItems(dataset, session, itemData, options = {}) {
   const picks = assignVisiblePicks(session);
   const coachHasPick = Object.values(picks.coach).some(Boolean);
   const opponentHasPick = Object.values(picks.opponent).some(Boolean);
@@ -152,7 +152,7 @@ export async function buildTeamItems(dataset, session, itemData) {
     opponent: {
       teamName: profileName,
       teamId: session.hiddenTeamId,
-      revealed: true,
+      revealed: options.revealed ?? true,
       roles: opponentRoles,
     },
     teamItemsReady: coachHasPick && opponentHasPick,

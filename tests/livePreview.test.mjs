@@ -79,7 +79,7 @@ test("partial preview includes a finite coach-intent preview", () => {
 test("preview endpoint returns a safe 400 for a missing session", async () => {
   const response = await handleApiRequest("POST", "/api/simulator/preview", {}, dataset);
   assert.equal(response.status, 400);
-  assert.deepEqual(response.payload, { error: "session not found" });
+  assert.deepEqual(response.payload, { error: "sessionId is required" });
 });
 
 test("preview endpoint returns a safe 400 for a malformed session token", async () => {

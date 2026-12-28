@@ -1,5 +1,6 @@
 import { scoreForecastDetailed } from "./scoring.mjs";
 import { calculateDraftState } from "./draftState.mjs";
+import { DRAFT_SEQUENCE } from "./draftEngine.mjs";
 
 const VALID_TYPES = new Set(["pick", "ban"]);
 
@@ -125,9 +126,11 @@ export function submitForecast(session, forecast) {
   const cleanForecast = { type, character };
   const cleanActual = { type: actual.type, character: actual.character };
   const score = scoreForecast(cleanActual, cleanForecast);
+  const sequenceStep = DRAFT_SEQUENCE[session.cursor];
+  const forecastSlot = sequenceStep ? sequenceStep.step + 1 : null;
   const detailed = scoreForecastDetailed(
     { ...cleanActual, slot: actual.slot },
-    { ...cleanForecast, slot: actual.slot },
+    { ...cleanForecast, slot: forecastSlot },
     session.championRoles,
   );
   const attempt = {

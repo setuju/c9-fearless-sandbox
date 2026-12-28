@@ -124,8 +124,8 @@ export async function loadEmpiricalIndex(dataDir, enrichedFixture = defaultFixtu
     };
     game.picks = [...(rosterPicks.get(game.gameId)?.values() ?? [])];
     if (!game.finished) counts.skippedUnfinished += 1;
-    if (!game.sessionValid) counts.excludedInvalid += 1;
-    if (!game.winnerTeamId || !game.teams.includes(game.winnerTeamId)) counts.excludedNoWinner += 1;
+    else if (!game.sessionValid) counts.excludedInvalid += 1;
+    else if (!game.winnerTeamId || !game.teams.includes(game.winnerTeamId)) counts.excludedNoWinner += 1;
     if (!game.finished || !game.sessionValid || !game.winnerTeamId
       || !game.teams.includes(game.winnerTeamId) || game.teams.length !== 2) continue;
 

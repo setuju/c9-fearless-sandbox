@@ -91,9 +91,18 @@ export function calculateDraftState(session) {
       composition[side].frontlineCount += 1;
     }
     if (archetypes.includes("ENGAGE")) composition[side].engageCount += 1;
-    if (archetypes.some((tag) => tag.includes("MAGE"))) damageCounts[side].ap += 1;
-    if (archetypes.includes("MARKSMAN") || PHYSICAL_ASSASSINS.has(action.character)) {
+    if (entry.damageType === "AP") {
+      damageCounts[side].ap += 1;
+    } else if (entry.damageType === "AD") {
       damageCounts[side].ad += 1;
+    } else if (entry.damageType === "HYBRID") {
+      damageCounts[side].ap += 0.5;
+      damageCounts[side].ad += 0.5;
+    } else {
+      if (archetypes.some((tag) => tag.includes("MAGE"))) damageCounts[side].ap += 1;
+      if (archetypes.includes("MARKSMAN") || PHYSICAL_ASSASSINS.has(action.character)) {
+        damageCounts[side].ad += 1;
+      }
     }
   }
 

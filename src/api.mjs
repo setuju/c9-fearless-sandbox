@@ -106,7 +106,7 @@ export async function handleApiRequest(method, pathname, body, dataset, query = 
     if (pathname === "/api/simulator/preview") {
       if (method !== "POST") return { status: 405, payload: { error: "Method not allowed." } };
       if (typeof body?.sessionId !== "string" || !body.sessionId) {
-        return { status: 400, payload: { error: "session not found" } };
+        return { status: 400, payload: { error: "sessionId is required" } };
       }
       const session = restoreSimulatorSession(body.sessionId, simulatorCatalog);
       const itemData = await getItemData();

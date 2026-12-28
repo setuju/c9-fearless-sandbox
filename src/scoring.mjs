@@ -1,3 +1,5 @@
+import { findChampionEntry } from "./champions.mjs";
+
 /**
  * Extended scoring for the Coach Stress-Test Sandbox.
  *
@@ -48,8 +50,8 @@ function slotComponent(predictedSlot, actualSlot) {
 }
 
 export function scoreForecastDetailed(actual, forecast, championRoles = {}) {
-  const predictedMeta = championRoles[forecast.character] ?? null;
-  const actualMeta = championRoles[actual.character] ?? null;
+  const predictedMeta = findChampionEntry(championRoles, forecast.character);
+  const actualMeta = findChampionEntry(championRoles, actual.character);
 
   const components = {
     action: actionComponent(actual, forecast),

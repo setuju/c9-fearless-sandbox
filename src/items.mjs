@@ -9,6 +9,7 @@ export const TRINKET_ITEMS = Object.freeze({
   "3363": Object.freeze({ name: "Farsight Alteration", image: "3363.png" }),
 });
 const CONSUMABLE_IDS = new Set(["2003", "2031", "2033", "2049", "2055", "2138", "2139", "2140"]);
+const STARTER_BLOCK_TYPES = new Set(["starting", "consumable"]);
 const SUPPORT_ITEM_IDS = new Set(["3107", "3109", "3190", "3222"]);
 
 export const EXCLUSIVE_GROUPS = Object.freeze([
@@ -123,8 +124,7 @@ function itemTacticalTags(id, source) {
       || tags.includes("Support")
       || (Number(source.gold?.total ?? 0) < 2500 && tags.includes("Aura"))
       || (tags.includes("GoldPer") && tags.includes("Lane")),
-    is_jungle_item: (tags.includes("Jungle") && !tags.includes("Lane"))
-      || (description.includes("jungle") && Number(source.gold?.total ?? 0) >= 2500),
+    is_jungle_item: tags.includes("Jungle") && !tags.includes("Lane") && !tags.includes("Consumable") && !CONSUMABLE_IDS.has(String(id)),
   };
 }
 
@@ -248,15 +248,21 @@ export async function getItemData() {
   return itemDataPromise;
 }
 
+export function recommendedBlockItemIds(champion) {
+  const firstBuild = champion?.recommended?.[0];
+  const block = (firstBuild?.blocks ?? []).find((candidate) => !STARTER_BLOCK_TYPES.has(candidate.type));
+  return (block?.items ?? [])
+    .map((item) => String(item.id))
+    .filter((id) => id && !CONSUMABLE_IDS.has(id) && !TRINKET_IDS.has(id));
+}
+
 export async function getChampionRecommendedItemIds(championName) {
   const { championFull } = await getItemData();
   const normalized = normalizeChampionName(championName);
   const champion = Object.values(championFull).find((entry) => (
     normalizeChampionName(entry.id) === normalized || normalizeChampionName(entry.name) === normalized
   ));
-  const firstBuild = champion?.recommended?.[0];
-  const firstBlock = firstBuild?.blocks?.[0];
-  return (firstBlock?.items ?? []).map((item) => String(item.id)).filter(Boolean);
+  return recommendedBlockItemIds(champion);
 }
 
 export async function refreshItems() {

@@ -7,7 +7,7 @@ const ALIAS_MAP = {
   kaisa: "Kaisa",
   chogath: "Chogath",
   kogmaw: "KogMaw",
-  velkoz: "VelKoz",
+  velkoz: "Velkoz",
   belveth: "Belveth",
   leesin: "LeeSin",
   drmundo: "DrMundo",
@@ -26,6 +26,15 @@ const warnedNames = new Set();
 
 function normalizeName(name) {
   return String(name ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
+}
+
+export function findChampionEntry(entries, name) {
+  if (!entries || typeof entries !== "object") return null;
+  if (Object.hasOwn(entries, name)) return entries[name];
+  const key = normalizeName(name);
+  if (!key) return null;
+  const match = Object.keys(entries).find((candidate) => normalizeName(candidate) === key);
+  return match === undefined ? null : entries[match];
 }
 
 async function fetchJson(url) {
