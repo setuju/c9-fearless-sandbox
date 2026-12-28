@@ -1,7 +1,7 @@
 import { wilsonInterval } from "../public/wilson.mjs";
 
 export const INTEL_SCHEMA_VERSION = 1;
-export const EXTRACTOR_VERSION = 1;
+export const EXTRACTOR_VERSION = 2;
 export const INSUFFICIENT_BELOW = 3;
 export const LOW_BELOW = 8;
 export const MEDIUM_BELOW = 20;
@@ -155,6 +155,7 @@ function ensureGame(games, gameId) {
       bans: [],
       kills: [],
       objectives: [],
+      purchases: [],
     });
   }
   return games.get(gameId);
@@ -275,6 +276,11 @@ export function extractSeriesFacts(envelopes) {
           victim: String(event.target?.id ?? ""),
           victimTeam: teamOf(event.target),
         });
+      } else if (type === "player-purchased-item") {
+        const item = event.target?.state?.name ?? event.target?.stateDelta?.name;
+        if (event.action === "purchased" && item) {
+          game.purchases.push({ player: String(event.actor?.id ?? ""), team: teamOf(event.actor), item: String(item) });
+        }
       } else if (type === "team-destroyed-tower") {
         game.objectives.push({ kind: "tower", t: minute, team: String(event.actor?.id ?? ""), player: null });
       } else if (type.startsWith("player-completed-slay")) {
@@ -369,10 +375,23 @@ function teamProfileSummary(teamId, info, entries, seriesList, allGamesForTeam) 
   let barons = 0;
   let durationSum = 0;
   let durationCount = 0;
+  const trend = [];
 
   for (const entry of feedEntries) {
     const feed = entry.feed;
     const gameId = feed.gameId;
+    const trendRow = {
+      gameId,
+      startedAt: entry.game.startedAt ?? null,
+      won: entry.won,
+      side: entry.side,
+      durationMinutes: feed.durationSeconds ? round(feed.durationSeconds / 60, 1) : null,
+      kills: 0,
+      deaths: 0,
+      towers: 0,
+      dragons: 0,
+      barons: 0,
+    };
     const ownPicks = new Set(feed.picks.filter((pick) => pick.team === teamId).map((pick) => pick.champion));
     for (const champion of ownPicks) incr(picks, champion);
     const ownBans = new Set(feed.bans.filter((ban) => ban.team === teamId).map((ban) => ban.champion));
@@ -392,12 +411,14 @@ function teamProfileSummary(teamId, info, entries, seriesList, allGamesForTeam) 
       if (phase === null) unplacedKills += 1;
       if (killerTeam === teamId) {
         killsFor += 1;
+        trendRow.kills += 1;
         if (phase) phases[phase].for += 1;
         const champion = entry.championOf(gameId, kill.killer);
         if (champion) incr(killsByChampion, champion);
       }
       if (victimTeam === teamId) {
         deathsAgainst += 1;
+        trendRow.deaths += 1;
         if (phase) phases[phase].against += 1;
         const killerChampion = entry.championOf(gameId, kill.killer);
         if (!killerChampion) unattributedDeaths += 1;
@@ -428,6 +449,10 @@ function teamProfileSummary(teamId, info, entries, seriesList, allGamesForTeam) 
     towers += feed.objectives.filter((objective) => objective.kind === "tower" && objective.team === teamId).length;
     dragons += feed.objectives.filter((objective) => objective.kind === "dragon" && objective.team === teamId).length;
     barons += feed.objectives.filter((objective) => objective.kind === "baron" && objective.team === teamId).length;
+    trendRow.towers = feed.objectives.filter((objective) => objective.kind === "tower" && objective.team === teamId).length;
+    trendRow.dragons = feed.objectives.filter((objective) => objective.kind === "dragon" && objective.team === teamId).length;
+    trendRow.barons = feed.objectives.filter((objective) => objective.kind === "baron" && objective.team === teamId).length;
+    trend.push(trendRow);
   }
 
   const perGame = (value) => (withFeed ? round(value / withFeed) : null);
@@ -530,6 +555,8 @@ function teamProfileSummary(teamId, info, entries, seriesList, allGamesForTeam) 
       killsByChampion: topEntries(killsByChampion, 12).map(([champion, kills]) => ({ champion, kills })),
     },
     seriesCount: teamSeries.length,
+    seriesTrend: seriesTrendOf(teamId, teamSeries),
+    trend: { label: "MEASURED", games: trend.sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt))) },
     allGamesCount: allGamesForTeam,
   };
   return profile;
@@ -541,6 +568,43 @@ function entry_playerName(entries, playerId) {
     if (name) return name;
   }
   return null;
+}
+
+function seriesTrendOf(teamId, teamSeries) {
+  return teamSeries
+    .map((series) => {
+      const opponentId = series.teams.find((id) => id !== teamId) ?? null;
+      return {
+        seriesId: series.seriesId,
+        event: series.event,
+        opponentId,
+        score: [series.wins[teamId] ?? 0, series.wins[opponentId] ?? 0],
+        won: series.winnerTeamId === teamId,
+        startedAt: series.games[0]?.startedAt ?? null,
+        label: "MEASURED",
+      };
+    })
+    .sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
+}
+
+export function itemIntel(items, feedGames) {
+  const guarded = feedGames >= INSUFFICIENT_BELOW;
+  const topItems = [...items.entries()]
+    .sort((a, b) => b[1].games.size - a[1].games.size || b[1].purchases - a[1].purchases || a[0].localeCompare(b[0]))
+    .slice(0, 8)
+    .map(([item, value]) => ({
+      item,
+      purchases: value.purchases,
+      gamesWithItem: value.games.size,
+      gameShare: guarded ? round(value.games.size / feedGames) : null,
+    }));
+  return {
+    gamesWithFeed: feedGames,
+    confidence: confidenceFor(feedGames),
+    distinctItems: items.size,
+    topItems,
+    tags: { purchases: "MEASURED", gameShare: "DERIVED" },
+  };
 }
 
 export function buildPolicyNotes(profile) {
@@ -747,6 +811,7 @@ export function buildLolIntel({
           objectives: 0,
           killedBy: new Map(),
           exposed: 0,
+          items: new Map(),
         });
       }
       const player = playerMap.get(playerId);
@@ -779,6 +844,14 @@ export function buildLolIntel({
     for (const objective of feed.objectives) {
       const participant = playerMap.get(objective.player);
       if (participant && participant.games.has(game.gameId)) participant.objectives += 1;
+    }
+    for (const purchase of feed.purchases || []) {
+      const buyer = playerMap.get(purchase.player);
+      if (!buyer || !buyer.games.has(game.gameId)) continue;
+      if (!buyer.items.has(purchase.item)) buyer.items.set(purchase.item, { purchases: 0, games: new Set() });
+      const itemEntry = buyer.items.get(purchase.item);
+      itemEntry.purchases += 1;
+      itemEntry.games.add(game.gameId);
     }
   }
 
@@ -825,6 +898,7 @@ export function buildLolIntel({
           deathsPerGame: feedGames ? round(player.deaths / feedGames) : null,
           objectiveParticipationPerGame: feedGames ? round(player.objectives / feedGames) : null,
         },
+        items: itemIntel(player.items, feedGames),
         deathAttribution: {
           deaths: player.deaths,
           killedBy,

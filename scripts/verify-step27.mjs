@@ -282,8 +282,12 @@ async function waitForDocument(page) {
 }
 
 async function waitForGameOptions(page) {
+  const timeoutMs = Number(process.env.STEP27_SELECT_TIMEOUT_MS ?? 30_000);
+  const startedAt = Date.now();
   let observed = null;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
+  let attempts = 0;
+  while (Date.now() - startedAt < timeoutMs) {
+    attempts += 1;
     observed = await evaluate(page, `(() => {
       const select = document.querySelector("#grid-game-select");
       return {
@@ -293,10 +297,10 @@ async function waitForGameOptions(page) {
         selects: [...document.querySelectorAll("select")].map((node) => ({ id: node.id, className: node.className, options: node.options.length })),
       };
     })()`);
-    if (observed.select?.options > 0) return observed;
-    if (attempt < 3) await sleep(2_000);
+    if (observed.select?.options > 0) return { ...observed, waitedMs: Date.now() - startedAt, attempts };
+    await sleep(500);
   }
-  throw new Step27Error("SELECT_EMPTY", "The history game selector remained empty after three attempts.", "#grid-game-select", observed);
+  throw new Step27Error("SELECT_EMPTY", `The history game selector #grid-game-select remained empty after ${timeoutMs} ms (${attempts} polls). Check that /api/grid/games returns data and that the replay page script runs.`, "#grid-game-select", observed);
 }
 
 async function chooseKarmineGame(page) {

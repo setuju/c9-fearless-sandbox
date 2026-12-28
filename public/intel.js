@@ -7,7 +7,12 @@ const els = {
   playerSelect: document.querySelector("#intel-player-select"),
   playerContent: document.querySelector("#intel-player-content"),
   gaps: document.querySelector("#intel-gaps"),
+  telemetry: document.querySelector("#intel-telemetry"),
 };
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const TREND_MIN = 3;
+let knownTeams = [];
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -16,9 +21,22 @@ function el(tag, text, className) {
   return node;
 }
 
-function card(title, rows) {
+function frame(title) {
+  const [heading, ...labels] = title.split(" · ");
   const wrap = el("article", null, "panel intel-card");
-  wrap.append(el("h3", title));
+  const head = el("h3", heading);
+  for (const label of labels) head.append(" ", el("span", label, `dikw-badge dikw-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`));
+  wrap.append(head);
+  return wrap;
+}
+
+function stagger(nodes) {
+  nodes.forEach((node, index) => node.style.setProperty("--i", String(index)));
+  return nodes;
+}
+
+function card(title, rows) {
+  const wrap = frame(title);
   const list = el("dl", null, "intel-dl");
   for (const [label, value] of rows) {
     list.append(el("dt", label), el("dd", value));
@@ -71,6 +89,85 @@ function renderCoverage(data) {
   els.coverage.replaceChildren(...cards);
 }
 
+function renderTelemetry(data) {
+  const tiles = [
+    ["Finished games", data.telemetry.games.validFinishedSessionValid, "MEASURED"],
+    ["Teams", data.teams.length, "MEASURED"],
+    ["Players", data.players.length, "MEASURED"],
+    ["Champions", data.champions.length, "MEASURED"],
+    ["Decode errors", data.telemetry.sources.decodeErrors.length, "MEASURED"],
+    ["JSON parse errors", data.telemetry.jsonParseErrors, "MEASURED"],
+  ];
+  els.telemetry.replaceChildren(...stagger(tiles.map(([label, value, tag]) => {
+    const tile = frame(`${label} · ${tag}`);
+    tile.classList.add("telemetry-tile");
+    tile.append(el("p", String(value), "telemetry-value"));
+    return tile;
+  })));
+}
+
+function teamNameOf(id) {
+  return knownTeams.find((item) => item.id === id)?.name ?? `Team ${id}`;
+}
+
+function trendStrip(games) {
+  const wrap = frame("Per-game trend · MEASURED");
+  if (games.length < TREND_MIN) {
+    wrap.append(el("p", `Insufficient data (${games.length} game${games.length === 1 ? "" : "s"}; minimum 3)`, "intel-note"));
+    return wrap;
+  }
+  const wins = games.filter((game) => game.won).length;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${games.length * 14} 40`);
+  svg.setAttribute("class", "trend-strip");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${games.length} games in start-time order: ${wins} wins, ${games.length - wins} losses`);
+  games.forEach((game, index) => {
+    const rect = document.createElementNS(SVG_NS, "rect");
+    rect.setAttribute("x", String(index * 14));
+    rect.setAttribute("y", game.won ? "4" : "22");
+    rect.setAttribute("width", "10");
+    rect.setAttribute("height", "14");
+    rect.setAttribute("class", game.won ? "trend-win" : "trend-loss");
+    const title = document.createElementNS(SVG_NS, "title");
+    title.textContent = `${game.won ? "Win" : "Loss"} · ${game.side ?? "side unknown"} · ${game.kills} kills / ${game.deaths} deaths · ${game.durationMinutes ?? "duration unknown"} min`;
+    rect.append(title);
+    svg.append(rect);
+  });
+  wrap.append(svg);
+  wrap.append(el("p", `${wins} of ${games.length} games with event feed were wins. Bars run in start-time order; hover a bar for its kills and deaths.`, "intel-note"));
+  return wrap;
+}
+
+function seriesCard(team) {
+  const rows = team.seriesTrend.slice(-8).map((series) => [
+    `${series.startedAt ? series.startedAt.slice(0, 10) : "date unknown"} · ${series.event}`,
+    `${series.won ? "Won" : "Lost"} ${series.score[0]}–${series.score[1]} vs ${teamNameOf(series.opponentId)}`,
+  ]);
+  if (rows.length === 0) rows.push(["Series", "Insufficient data"]);
+  return card("Series trend · MEASURED", rows);
+}
+
+function itemCard(items) {
+  const rows = items.topItems.slice(0, 6).map((row) => [
+    row.item,
+    row.gameShare === null
+      ? `${row.gamesWithItem} of ${items.gamesWithFeed} games · ${row.purchases} purchases · share suppressed (under 3 feed games)`
+      : `${row.gamesWithItem} of ${items.gamesWithFeed} games (${pct(row.gameShare)}) · ${row.purchases} purchases`,
+  ]);
+  if (rows.length === 0) rows.push(["Items", "Insufficient data"]);
+  return card("Item intel · DERIVED", rows);
+}
+
+function aliasCard(team) {
+  const siblings = knownTeams.filter((item) => item.id !== team.id && (item.name.startsWith(team.name) || team.name.startsWith(item.name)));
+  if (siblings.length === 0) return null;
+  return card("Alias provenance · MEASURED", [
+    ["Shown as a separate GRID entity", `${team.name} (${team.id})`],
+    ...siblings.map((item) => ["Not merged with", `${item.name} (${item.id})`]),
+  ]);
+}
+
 function renderTeam(team) {
   const cards = [
     card("Record · DERIVED", [
@@ -106,6 +203,8 @@ function renderTeam(team) {
       ["Top bans", team.draft.topBans.slice(0, 6).map((row) => `${row.champion} ×${row.bans}`).join(", ") || "Insufficient data"],
       ["Ban pressure against (HEURISTIC)", team.draft.banPressureAgainst.slice(0, 5).map((row) => `${row.champion} in ${row.games}`).join(", ") || "Insufficient data"],
     ]),
+    trendStrip(team.trend.games),
+    seriesCard(team),
   ];
   if (team.policy.length > 0) {
     const notes = el("article", null, "panel intel-card");
@@ -115,7 +214,9 @@ function renderTeam(team) {
     }
     cards.push(notes);
   }
-  els.teamContent.replaceChildren(...cards);
+  const alias = aliasCard(team);
+  if (alias) cards.push(alias);
+  els.teamContent.replaceChildren(...stagger(cards));
 }
 
 function renderPlayer(player) {
@@ -141,8 +242,9 @@ function renderPlayer(player) {
     card("Draft exposure · HEURISTIC", [
       ["Games with signature champion banned by opponent", countRate(player.draftExposure.gamesWithSignatureBanned, player.draftExposure.gamesWithFeed)],
     ]),
+    itemCard(player.items),
   ];
-  els.playerContent.replaceChildren(...cards);
+  els.playerContent.replaceChildren(...stagger(cards));
 }
 
 function fillSelect(select, items, placeholder) {
@@ -169,7 +271,9 @@ async function main() {
   }
 
   els.status.textContent = `Generated ${data.generatedAt} · schema ${data.schemaVersion} · ${data.telemetry.games.validFinishedSessionValid} finished session-valid games.`;
+  knownTeams = data.teams;
   renderCoverage(data);
+  renderTelemetry(data);
 
   fillSelect(els.teamSelect, data.teams.map((team) => ({ value: team.id, label: `${team.name} (${team.coverage.gamesFinished} games)` })), "Choose a team");
   fillSelect(els.playerSelect, data.players.map((player) => ({ value: player.playerId, label: `${player.name} (${player.games.total} games)` })), "Choose a player");

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   confidenceFor,
   extractSeriesFacts,
+  itemIntel,
   objectiveKind,
   parseCsv,
   rateBlock,
@@ -82,6 +83,42 @@ test("extractSeriesFacts links picks, kills, and winners to the started game", (
   assert.equal(game.durationSeconds, 1800);
   assert.equal(game.kills.length, 1);
   assert.equal(game.kills[0].killer, "p1");
+});
+
+test("extractSeriesFacts keeps only purchased items, ignoring other item actions", () => {
+  const facts = extractSeriesFacts([
+    {
+      id: "ie1",
+      seriesId: "s3",
+      occurredAt: "2026-01-01T10:00:00Z",
+      events: [
+        { id: "sg", type: "series-started-game", actor: { stateDelta: { games: [{ id: "g3", started: true, startedAt: "2026-01-01T10:00:00Z" }] } } },
+        { id: "i1", type: "player-purchased-item", action: "purchased", actor: { id: "p1", state: { teamId: "10" } }, target: { state: { name: "Control Ward" } } },
+        { id: "i2", type: "player-purchased-item", action: "!purchased", actor: { id: "p1" }, target: { state: { name: "Control Ward" } } },
+        { id: "i3", type: "player-purchased-item", action: "purchased", actor: { id: "p2" }, target: { state: {} } },
+      ],
+    },
+  ]);
+  const [game] = facts.games;
+  assert.deepEqual(game.purchases, [{ player: "p1", team: "10", item: "Control Ward" }]);
+});
+
+test("itemIntel suppresses game shares below three feed games", () => {
+  const items = new Map([["Control Ward", { purchases: 4, games: new Set(["g1", "g2"]) }]]);
+  const small = itemIntel(items, 2);
+  assert.equal(small.topItems[0].purchases, 4);
+  assert.equal(small.topItems[0].gameShare, null);
+  assert.equal(small.confidence, "INSUFFICIENT");
+
+  const measured = itemIntel(items, 10);
+  assert.equal(measured.topItems[0].gamesWithItem, 2);
+  assert.equal(measured.topItems[0].gameShare, 0.2);
+});
+
+test("itemIntel handles an empty item pool without fabricating shares", () => {
+  const empty = itemIntel(new Map(), 0);
+  assert.deepEqual(empty.topItems, []);
+  assert.equal(empty.distinctItems, 0);
 });
 
 test("extractSeriesFacts counts events with no active game as unassigned", () => {
