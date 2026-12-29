@@ -5,6 +5,7 @@ import { appendReplayChart, buildGoldDeltaPoints, buildMajorObjectiveTimings, bu
 import { formatWilsonRate } from "./wilson.mjs";
 
 const elements = {
+  replayDetails: document.querySelector("#grid-replay-details"),
   replayStatus: document.querySelector("#grid-replay-status"),
   replayValidCount: document.querySelector("#grid-replay-valid-count"),
   replayNote: document.querySelector("#grid-replay-note"),
@@ -572,6 +573,7 @@ async function loadGridGames() {
 async function loadGridReplayStatus() {
   try {
     const status = await request("/api/grid/status");
+    elements.replayDetails.open = Boolean(status.available);
     elements.replayNote.textContent = status.note;
     if (!status.available) {
       elements.replayStatus.textContent = "Local GRID data is not configured.";
@@ -583,6 +585,7 @@ async function loadGridReplayStatus() {
     elements.replayStatus.textContent = `Local metadata available: ${status.gameCount} LoL game rows; ${status.eligibleGameCount} eligible for verified outcome review.`;
     await loadGridGames();
   } catch (error) {
+    elements.replayDetails.open = true;
     elements.replayStatus.textContent = "Historical GRID replay unavailable.";
     showError(elements.replayError, error.message);
   }

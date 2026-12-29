@@ -37,24 +37,6 @@
         </section>
 
         <section id="grid-replay" class="grid-replay-panel panel" aria-labelledby="grid-replay-title">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">Local GRID dataset · browser upload</p>
-              <h2 id="grid-replay-title">Historical game reconstruction</h2>
-            </div>
-            <span id="grid-replay-valid-count" class="game-count">Checking local data…</span>
-          </div>
-          <p id="grid-replay-note" class="microcopy">Local GRID history uses your configured <code>STL_DATA_DIR</code>; raw feeds are never bundled or uploaded.</p>
-          <p id="grid-replay-status" class="profile-state" role="status">Checking local GRID configuration…</p>
-          <p id="grid-replay-error" class="error-message" role="alert" hidden></p>
-          <div class="grid-replay-controls">
-            <label class="field">
-              <span>Local finished LoL game</span>
-              <select id="grid-game-select" disabled></select>
-            </label>
-            <label class="grid-invalid-toggle"><input id="grid-include-invalid" type="checkbox"> Include invalid or unfinished sessions (unverified)</label>
-            <button id="grid-load-game" class="button button-primary" type="button" disabled>Reconstruct game</button>
-          </div>
           <div class="grid-upload-section">
             <p class="grid-upload-intro">Upload a GRID series file (.jsonl.zst) to reconstruct. The file stays in your browser and is not uploaded.</p>
             <div class="grid-upload-controls">
@@ -72,6 +54,26 @@
             <p id="grid-upload-status" class="profile-state" role="status">Choose a local GRID file or load the sample replay.</p>
             <p id="grid-upload-error" class="error-message" role="alert" hidden></p>
           </div>
+          <details id="grid-replay-details" class="grid-replay-details">
+            <summary class="grid-replay-summary">
+              <span class="grid-replay-summary-copy">
+                <span class="eyebrow">Local GRID dataset · browser upload</span>
+                <h2 id="grid-replay-title">Historical game reconstruction</h2>
+              </span>
+              <span id="grid-replay-valid-count" class="game-count">Checking local data…</span>
+            </summary>
+            <p id="grid-replay-note" class="microcopy">Local GRID history uses your configured <code>STL_DATA_DIR</code>; raw feeds are never bundled or uploaded.</p>
+            <p id="grid-replay-status" class="profile-state" role="status">Checking local GRID configuration…</p>
+            <p id="grid-replay-error" class="error-message" role="alert" hidden></p>
+            <div class="grid-replay-controls">
+              <label class="field">
+                <span>Local finished LoL game</span>
+                <select id="grid-game-select" disabled></select>
+              </label>
+              <label class="grid-invalid-toggle"><input id="grid-include-invalid" type="checkbox"> Include invalid or unfinished sessions (unverified)</label>
+              <button id="grid-load-game" class="button button-primary" type="button" disabled>Reconstruct game</button>
+            </div>
+          </details>
           <p id="grid-game-validity" class="microcopy"></p>
           <div id="grid-replay-result" class="grid-replay-result" hidden>
             <div class="grid-result-heading">

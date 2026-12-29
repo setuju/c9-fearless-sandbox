@@ -322,6 +322,7 @@ export function renderEventCard(event, options = {}) {
   card.style.backgroundColor = "var(--panel)";
   if (championKey) {
     const splash = makeElement(document, "img", "event-card-splash");
+    splash.addEventListener("error", () => card.classList.add("is-splash-missing"), { once: true });
     splash.src = `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${championKey}_0.jpg`;
     splash.alt = "";
     splash.loading = "lazy";

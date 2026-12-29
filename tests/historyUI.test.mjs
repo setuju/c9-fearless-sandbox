@@ -308,6 +308,39 @@ test("replay upload and sample controls are separate from the scenario page", as
   assert.match(scenario, /id="setup-view"/);
 });
 
+test("replay local dataset block is a collapsible details panel placed below the upload and sample controls", async () => {
+  const [html, script] = await Promise.all([
+    readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/replay.js", import.meta.url), "utf8"),
+  ]);
+  const detailsIndex = html.indexOf('<details id="grid-replay-details"');
+  assert.ok(detailsIndex > 0);
+  assert.ok(html.indexOf('id="grid-file-upload"') < detailsIndex);
+  assert.ok(html.indexOf('id="load-sample-btn"') < detailsIndex);
+  assert.doesNotMatch(html, /<details id="grid-replay-details"[^>]*\sopen[\s>]/);
+  assert.match(html, /<summary class="grid-replay-summary">[\s\S]*?id="grid-replay-title">Historical game reconstruction<\/h2>/);
+  assert.match(script, /elements\.replayDetails\.open = Boolean\(status\.available\);/);
+});
+
+test("replay panel uses navy and gold styling with a splash fallback for event cards", async () => {
+  const [styles, timeline] = await Promise.all([
+    readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../public/history-timeline.mjs", import.meta.url), "utf8"),
+  ]);
+  assert.match(styles, /#grid-replay\s*\{[^}]*linear-gradient\(145deg,\s*#0b1522,\s*#060c14\)/s);
+  assert.match(styles, /#grid-replay\s*\{[^}]*border-color:\s*#1f3a56/s);
+  assert.match(styles, /#grid-replay \.grid-replay-summary\s*\{[^}]*list-style:\s*none;/s);
+  assert.match(styles, /#grid-replay \.grid-replay-summary::-webkit-details-marker\s*\{\s*display:\s*none;/);
+  assert.match(styles, /#grid-replay \.grid-replay-summary h2\s*\{[^}]*color:\s*(?:var\(--gold\)|#c8aa6e)/is);
+  assert.match(styles, /\.grid-replay-summary-copy\s*\{/);
+  assert.match(styles, /\.event-card\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
+  assert.match(styles, /\.event-card\.is-splash-missing\s*\{/);
+  assert.match(styles, /\.event-card\.is-splash-missing\s*>\s*\.event-card-splash\s*\{\s*display:\s*none;/);
+  assert.match(styles, /\.event-card\.is-splash-missing::before\s*\{[^}]*#0b1522/s);
+  assert.match(timeline, /splash\.addEventListener\("error", \(\) => card\.classList\.add\("is-splash-missing"\), \{ once: true \}\);/);
+  assert.ok(timeline.indexOf('splash.addEventListener("error"') < timeline.indexOf("splash.src = `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/"));
+});
+
 test("uploaded GRID events are grouped by game references without mixing games", () => {
   const jsonl = [
     {
