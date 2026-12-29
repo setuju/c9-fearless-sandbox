@@ -140,3 +140,8 @@ test("user-facing draft partner strings use GameMaster instead of AI", async () 
   const staleLabels = sources.flatMap((source) => source.match(/["'][^"']*\bAI\b[^"']*["']/g) ?? []);
   assert.deepEqual(staleLabels, []);
 });
+
+test("simulator preview cache evicts failed requests so they can be retried", async () => {
+  const simulatorClient = await readFile(new URL("../public/simulator.js", import.meta.url), "utf8");
+  assert.match(simulatorClient, /previewCache\.set\(cacheKey, result\);\s*result\.catch\(\(\) => previewCache\.delete\(cacheKey\)\);/);
+});

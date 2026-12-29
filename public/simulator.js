@@ -716,6 +716,7 @@ async function showPreview(name) {
       request(`/api/simulator/items/${encodeURIComponent(name)}?${query}`),
     ]);
     previewCache.set(cacheKey, result);
+    result.catch(() => previewCache.delete(cacheKey));
   }
   try {
     const [score, recommendation] = await result;
