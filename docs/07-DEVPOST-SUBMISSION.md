@@ -22,7 +22,7 @@ Profile series: `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`
 
 ## Status
 
-The Intel Info tab, its DIKW-labeled dataset, and the item-intel and per-game trend views are implemented and tested (`npm test`: 233 pass; `npm run test:vercel`: 11 pass). The Sky's The Limit Bento Grid redesign, motion choreography, Chart.js charts, dnd-kit interactions, and Three.js background are pending and are not claimed as finished.
+The Intel Info tab, its DIKW-labeled dataset, and the item-intel and per-game trend views are implemented and tested. The tab is split into Team, Player, and Overview & Lineage sub-tabs, and the Team record and draft-pressure cards carry coach takeaways from `public/intel-coach.mjs` (`npm test`: 270 pass; `npm run test:vercel`: 12 pass). The Sky's The Limit Bento Grid redesign, motion choreography, Chart.js charts, dnd-kit interactions, and Three.js background are pending and are not claimed as finished.
 
 ## JetBrains tools and AI workflow
 

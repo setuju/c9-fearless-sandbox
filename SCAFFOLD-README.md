@@ -39,7 +39,7 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 
 ## Tests and deployment
 
-- From `c9-fearless-sandbox/`: `npm test` (233 pass, 0 fail) and `npm run test:vercel` (11 pass, 0 fail).
+- From `c9-fearless-sandbox/`: `npm test` (270 pass, 0 fail) and `npm run test:vercel` (12 pass, 0 fail).
 - Browser check: `CHROME_BIN=/usr/bin/chromium npm run verify:step27`. The game selector wait is 30 seconds by default, set by `STEP27_SELECT_TIMEOUT_MS`, and the run must print `STEP 27 PASSED`. The Cinzel font timeout is a known accepted partial.
 - From the repository root: `npx vitest run tests/multi-series-fixture.test.ts`.
 - For Vercel, use `c9-fearless-sandbox` as the **Root Directory**, framework preset **Other** (`framework: null` in `vercel.json`), and clear any inherited build-command override such as `npm run build` or the parent Vite command. The app uses `public/index.html` and its `api/` functions; do not add a root-level Vite `index.html` workaround.

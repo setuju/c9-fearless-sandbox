@@ -1,4 +1,5 @@
 import { countRate, countText } from "/intel-format.mjs";
+import { draftPressureTakeaway, sideGapTakeaway } from "/intel-coach.mjs";
 
 const els = {
   status: document.querySelector("#intel-status"),
@@ -12,9 +13,49 @@ const els = {
   telemetry: document.querySelector("#intel-telemetry"),
 };
 
+const tabButtons = [...document.querySelectorAll("[data-intel-tab]")];
+const tabPanels = {
+  team: document.querySelector("#intel-panel-team"),
+  player: document.querySelector("#intel-panel-player"),
+  overview: document.querySelector("#intel-panel-overview"),
+};
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TREND_MIN = 3;
 let knownTeams = [];
+
+function showIntelTab(requested) {
+  const names = Object.keys(tabPanels);
+  const active = names.includes(requested) ? requested : "team";
+  for (const button of tabButtons) {
+    const selected = button.dataset.intelTab === active;
+    button.setAttribute("aria-selected", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  }
+  for (const name of names) tabPanels[name].hidden = name !== active;
+}
+
+for (const button of tabButtons) {
+  button.addEventListener("click", () => {
+    history.replaceState(null, "", `#${button.dataset.intelTab}`);
+    showIntelTab(button.dataset.intelTab);
+  });
+}
+window.addEventListener("hashchange", () => showIntelTab(window.location.hash.slice(1)));
+showIntelTab(window.location.hash.slice(1));
+
+function takeawayNode(result) {
+  const wrap = el("div", null, "intel-takeaway");
+  wrap.append(el("p", result.text, "intel-takeaway-text"));
+  const meta = el("p", null, "intel-takeaway-meta");
+  meta.append(
+    el("span", `n = ${result.sample}`, "intel-badge"),
+    el("span", `confidence ${result.confidence}`, `intel-badge intel-badge-${result.confidence.toLowerCase()}`),
+  );
+  if (result.label) meta.append(el("span", result.label, `dikw-badge dikw-${result.label.toLowerCase()}`));
+  wrap.append(meta);
+  return wrap;
+}
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -224,7 +265,7 @@ function renderTeam(team) {
       ["Blue side", rateNode(team.record.bySide.blue)],
       ["Red side", rateNode(team.record.bySide.red)],
       ["Coverage (games with event feed)", `${team.coverage.gamesWithFeed} of ${team.coverage.gamesFinished} (${pct(team.coverage.coveragePct)}) · confidence ${team.coverage.confidence}`],
-    ]),
+    ], [takeawayNode(sideGapTakeaway(team.record))]),
     card("Alias history · MEASURED", [
       ["Names", team.aliases.map((alias) => alias.name).join(" → ") || team.name],
       ["Canonical", team.name],
@@ -249,7 +290,7 @@ function renderTeam(team) {
       ["Top picks", team.draft.topPicks.slice(0, 6).map((row) => `${row.champion} ×${row.picks}`).join(", ") || "Insufficient data"],
       ["Top bans", team.draft.topBans.slice(0, 6).map((row) => `${row.champion} ×${row.bans}`).join(", ") || "Insufficient data"],
       ["Ban pressure against (HEURISTIC)", team.draft.banPressureAgainst.slice(0, 5).map((row) => `${row.champion} in ${row.games}`).join(", ") || "Insufficient data"],
-    ]),
+    ], [takeawayNode(draftPressureTakeaway(team.draft))]),
     trendStrip(team.trend.games),
     seriesCard(team),
   ];

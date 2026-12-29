@@ -38,22 +38,16 @@
           <p>Team and player scouting built from the GRID LoL archive. Every figure is tagged MEASURED (counted directly), DERIVED (arithmetic over counts, with Wilson 95% intervals), or ADVISORY (a coaching note with its sample size and caveat). Heuristic estimates are labeled HEURISTIC.</p>
         </section>
 
-        <section id="intel-telemetry" class="bento-grid intel-telemetry" aria-label="Telemetry strip"></section>
-
         <p id="intel-status" class="profile-state" role="status">Loading intelligence dataset…</p>
         <p id="intel-error" class="error-message" role="alert" hidden></p>
 
-        <section class="panel" aria-labelledby="intel-coverage-title">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">DATA LINEAGE · MEASURED</p>
-              <h2 id="intel-coverage-title">Coverage &amp; Telemetry</h2>
-            </div>
-          </div>
-          <div id="intel-coverage" class="bento-grid"></div>
-        </section>
+        <nav class="intel-tabs" role="tablist" aria-label="Intel Info sections">
+          <button type="button" role="tab" id="intel-tab-team" class="intel-tab" data-intel-tab="team" aria-controls="intel-panel-team" aria-selected="true" tabindex="0">Team</button>
+          <button type="button" role="tab" id="intel-tab-player" class="intel-tab" data-intel-tab="player" aria-controls="intel-panel-player" aria-selected="false" tabindex="-1">Player</button>
+          <button type="button" role="tab" id="intel-tab-overview" class="intel-tab" data-intel-tab="overview" aria-controls="intel-panel-overview" aria-selected="false" tabindex="-1">Overview &amp; Lineage</button>
+        </nav>
 
-        <section class="panel" aria-labelledby="intel-team-title">
+        <section id="intel-panel-team" class="panel intel-tabpanel" role="tabpanel" aria-labelledby="intel-tab-team">
           <div class="section-heading">
             <div>
               <p class="eyebrow">TEAM INTEL · DERIVED</p>
@@ -69,7 +63,7 @@
           <div id="intel-team-content" class="bento-grid" aria-live="polite"></div>
         </section>
 
-        <section class="panel" aria-labelledby="intel-player-title">
+        <section id="intel-panel-player" class="panel intel-tabpanel" role="tabpanel" aria-labelledby="intel-tab-player" hidden>
           <div class="section-heading">
             <div>
               <p class="eyebrow">PLAYER INTEL · DERIVED</p>
@@ -85,14 +79,22 @@
           <div id="intel-player-content" class="bento-grid" aria-live="polite"></div>
         </section>
 
-        <section class="panel" aria-labelledby="intel-gaps-title">
+        <section id="intel-panel-overview" class="panel intel-tabpanel" role="tabpanel" aria-labelledby="intel-tab-overview" hidden>
           <div class="section-heading">
             <div>
-              <p class="eyebrow">REMAINING DATA GAPS</p>
-              <h2 id="intel-gaps-title">Known Gaps</h2>
+              <p class="eyebrow">DATA LINEAGE · MEASURED</p>
+              <h2 id="intel-overview-title">Overview &amp; Lineage</h2>
             </div>
           </div>
-          <ul id="intel-gaps" class="team-data-boundary"></ul>
+          <details class="intel-disclosure">
+            <summary><span id="intel-coverage-title">Coverage &amp; Telemetry</span> <span class="intel-disclosure-hint">MEASURED · collapsed by default</span></summary>
+            <section id="intel-telemetry" class="bento-grid intel-telemetry" aria-label="Telemetry strip"></section>
+            <div id="intel-coverage" class="bento-grid"></div>
+          </details>
+          <details class="intel-disclosure">
+            <summary><span id="intel-gaps-title">Known Gaps</span> <span class="intel-disclosure-hint">Remaining data limits</span></summary>
+            <ul id="intel-gaps" class="team-data-boundary"></ul>
+          </details>
         </section>
       </main>
 

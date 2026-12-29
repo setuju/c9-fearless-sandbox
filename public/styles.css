@@ -1013,6 +1013,24 @@ h1 span { color: var(--accent); }
 .dikw-advisory, .dikw-heuristic { color: #f3e7c7; border-color: #f3e7c766; }
 .intel-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 12px; }
 .intel-dl dt { color: #9ea1a8; }
+.intel-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 12px; }
+.intel-tab { padding: 8px 14px; border: 1px solid #343943; border-radius: 6px; background: #171a20; color: #aab1bb; font: 600 13px "Space Grotesk", sans-serif; cursor: pointer; }
+.intel-tab[aria-selected="true"] { border-color: #00AEEF88; background: #1d2530; color: #f3f5f8; }
+.intel-tab:focus-visible { outline: 2px solid #71d2ff; outline-offset: 2px; }
+.intel-tabpanel[hidden] { display: none; }
+.intel-disclosure { margin-top: 12px; border: 1px solid #30343b; border-radius: 7px; background: #15181d; }
+.intel-disclosure > summary { padding: 12px 14px; color: #e7edf4; font: 600 14px "Space Grotesk", sans-serif; cursor: pointer; list-style: none; }
+.intel-disclosure > summary::-webkit-details-marker { display: none; }
+.intel-disclosure > summary:focus-visible { outline: 2px solid #71d2ff; outline-offset: 2px; }
+.intel-disclosure-hint { margin-left: 8px; color: #9ea1a8; font: 11px "DM Mono", monospace; }
+.intel-disclosure > .bento-grid, .intel-disclosure > .team-data-boundary { margin: 0 14px 14px; }
+.intel-takeaway { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #ffffff1a; }
+.intel-takeaway-text { margin: 0 0 6px; color: #c8ced6; font-size: 12px; line-height: 1.5; }
+.intel-takeaway-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.intel-badge { display: inline-block; padding: 1px 6px; border: 1px solid #ffffff22; border-radius: 4px; color: #aab1bb; font: 600 10px "DM Mono", monospace; }
+.intel-badge-insufficient { color: #ff9aa5; border-color: #ff657566; }
+.intel-badge-low { color: #f3e7c7; border-color: #f3e7c766; }
+.intel-badge-medium, .intel-badge-high { color: #68cfff; border-color: #00AEEF66; }
 .intel-dl dd { margin: 0; font-variant-numeric: tabular-nums; }
 .intel-note { margin: 8px 0 0; color: #b9bbc2; font-size: 12px; }
 .trend-strip { display: block; width: 100%; height: auto; }

@@ -25,7 +25,8 @@ Junie was the AI coding agent used during implementation. The plan and session r
 ## Verification trail
 
 - Historical (December 5, 2026 UI follow-up): `npm test` passed 23 and `npm run test:vercel` passed 2. These counts predate the Intel work and are kept as a record.
-- Current (commit `5d15a30`): `npm test` passes 233 of 233 and `npm run test:vercel` passes 11 of 11.
+- Commit `5d15a30`: `npm test` passes 233 of 233 and `npm run test:vercel` passes 11 of 11.
+- Current (Intel sub-tabs and `public/intel-coach.mjs` takeaways): `npm test` passes 270 of 270 and `npm run test:vercel` passes 12 of 12. The `tests/intelCoach.test.mjs` file covers the takeaway helpers.
 - Browser check: `CHROME_BIN=/usr/bin/chromium npm run verify:step27` prints `STEP 27 PASSED`. The game-selector wait polls for up to 30 seconds (`STEP27_SELECT_TIMEOUT_MS`). The Cinzel font timeout is a known accepted partial.
 - Fixture parser tests: `npx vitest run tests/multi-series-fixture.test.ts` — 6 passed.
 - Vercel CLI 66.6.0 local build/dev checks were verified from the app root. On 2026-12-05, project settings were updated through the CLI to Root Directory `c9-fearless-sandbox`, framework Other, automatic build/output settings, and install command `npm install`. The initial production UI deployment for commit `4707b9b` became Ready in 8 seconds at <https://c9-fearless-sandbox-ec0track.vercel.app>. Live HTTP checks returned 200 for the page, JS, CSS, and `/api/profile` (Karmine Corp, eight series, 80 samples, no scenario actions); `POST /api/sessions` returned 201 with `hiddenTeamId: "53165"`. No browser-console test was performed.

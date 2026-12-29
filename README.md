@@ -10,7 +10,7 @@ Requires Node.js 24.x. Local GRID reconstruction also requires the `zstd` comman
 npm run dev
 ```
 
-Open <http://127.0.0.1:4173> for the simulator, <http://127.0.0.1:4173/history> for GRID history, and <http://127.0.0.1:4173/intel> for Intel Info. The app runtime has no third-party dependencies. Run its tests with `npm test` (233 pass) and Vercel-handler tests with `npm run test:vercel` (11 pass); run builder parser tests from the parent with `npx vitest run tests/multi-series-fixture.test.ts`.
+Open <http://127.0.0.1:4173> for the simulator, <http://127.0.0.1:4173/history> for GRID history, and <http://127.0.0.1:4173/intel> for Intel Info. The app runtime has no third-party dependencies. Run its tests with `npm test` (270 pass) and Vercel-handler tests with `npm run test:vercel` (12 pass); run builder parser tests from the parent with `npx vitest run tests/multi-series-fixture.test.ts`.
 
 ## Freeform draft simulator
 
@@ -50,7 +50,11 @@ The **Intel Info** tab is a team and player scouting view built from the full lo
 
 Every figure carries a DIKW label. **MEASURED** means counted directly from GRID events or `meta/*.csv`. **DERIVED** means arithmetic over counts, with Wilson 95% intervals where a rate is shown. **ADVISORY** means a coaching note with its sample size and caveat. **HEURISTIC** marks estimates, such as `totalGames` (picks divided by 5). Rates show their numerator and denominator, and samples under three show insufficient data. Karmine Corp appears as two GRID entities (53165 and 48007), shown as separate teams with a provenance note rather than merged.
 
-The current page has a basic 12-column CSS grid, a telemetry strip, and an SVG per-game trend strip. The full Sky's The Limit Bento redesign, motion choreography, Chart.js charts, dnd-kit drag interactions, the Three.js background, and optional logo or bio enrichment are **pending / next pass**.
+The page is split into three sub-tabs. **Team** (the default, or `#team`) holds the team selector, the record and draft-pressure cards with their coach takeaways, and the per-game trend strip. **Player** holds the player selector and per-player detail. **Overview & Lineage** holds Coverage & Telemetry and Known Gaps, both collapsed by default. The active tab is kept in the URL hash.
+
+Takeaway text comes from `public/intel-coach.mjs`. Each takeaway shows its sample size and a confidence tier: INSUFFICIENT under 3 games, LOW under 8, MEDIUM under 20, and HIGH otherwise. The draft-pressure takeaway is always labeled HEURISTIC because it is a proxy, not a measured rate.
+
+The full Sky's The Limit Bento redesign, motion choreography, Chart.js charts, dnd-kit drag interactions, the Three.js background, and optional logo or bio enrichment are **pending / next pass**.
 
 ## Local GRID game reconstruction
 
