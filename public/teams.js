@@ -8,12 +8,14 @@ const elements = typeof document === "undefined" ? {} : {
   vulnerability: document.querySelector("#series-vulnerability-alerts"),
   opponent: document.querySelector("#series-opponent"),
   exclusions: document.querySelector("#series-vulnerability-exclusions"),
+  kpis: document.querySelector("#teams-kpis"),
 };
 
 const ROLE_ORDER = ["TOP", "JUNGLE", "MID", "BOT", "SUPPORT"];
 const MINIMUM_COMFORT_GAMES = 2;
 const MAX_COMFORT_POOL_FOR_ALERT = 3;
 let teamProfiles = [];
+let briefingContext = { threshold: 5, sourceLabel: "aggregate data" };
 const exclusionsByTeam = new Map();
 
 export function wilsonLowerBound(wins, total, z = 1.96) {
@@ -114,9 +116,7 @@ function renderActionRows(entries, catalog) {
   return list;
 }
 
-function renderRoleGroups(title, values, catalog) {
-  const section = makeElement("section", "team-role-group");
-  section.append(makeElement("h3", "team-role-group-title", title));
+function renderRoleGroups(values, catalog) {
   const grid = makeElement("div", "team-role-grid");
   for (const role of ROLE_ORDER) {
     const roleSection = makeElement("section", "team-role-section");
@@ -124,8 +124,7 @@ function renderRoleGroups(title, values, catalog) {
     roleSection.append(renderActionRows(values?.[role], catalog));
     grid.append(roleSection);
   }
-  section.append(grid);
-  return section;
+  return grid;
 }
 
 function renderTempoMetric(title, metric) {
@@ -166,45 +165,84 @@ export function renderTeamProfile(team, threshold, catalog) {
   stats.append(record);
   article.append(stats);
 
-  const tempo = makeElement("section", "team-tempo-section");
-  tempo.append(makeElement("h3", "team-role-group-title", "Tempo fingerprint · average first recorded slay"));
-  const tempoGrid = makeElement("div", "team-tempo-grid");
-  tempoGrid.append(
-    renderTempoMetric("First Voidgrub", team.tempoFingerprint?.firstVoidgrub),
-    renderTempoMetric("First Dragon", team.tempoFingerprint?.firstDragon),
-  );
-  tempo.append(tempoGrid);
   article.append(
-    tempo,
-    renderRoleGroups("Top picks by curated role tag", team.topPicksByRole, catalog),
-    renderRoleGroups("Top bans by champion role tag", team.topBansByRole, catalog),
-    renderPlayerRates(team.playerRecords),
+    renderDisclosure("team-disclosure-tempo", "Tempo fingerprint · average first recorded slay", tempoPreview(team.tempoFingerprint), renderTempoBody(team.tempoFingerprint)),
+    renderDisclosure("team-disclosure-picks", "Top picks by curated role tag", listPreview(topEntries(team.topPicksByRole, 3), "No mapped picks in this sample"), renderRoleGroups(team.topPicksByRole, catalog)),
+    renderDisclosure("team-disclosure-bans", "Top bans by champion role tag", listPreview(topEntries(team.topBansByRole, 3), "No mapped bans in this sample"), renderRoleGroups(team.topBansByRole, catalog)),
+    renderDisclosure("team-disclosure-players", "Player Win Rates · active roster", playerPreview(team.playerRecords), renderPlayerRates(team.playerRecords)),
   );
   return article;
 }
 
+function renderDisclosure(className, title, preview, body) {
+  const details = makeElement("details", `team-disclosure ${className}`);
+  const summary = makeElement("summary", "team-disclosure-summary");
+  summary.append(makeElement("span", "team-disclosure-title", title), makeElement("span", "team-disclosure-preview", preview));
+  const content = makeElement("div", "team-disclosure-body");
+  content.append(body);
+  details.append(summary, content);
+  return details;
+}
+
+function topEntries(byRole, limit) {
+  return ROLE_ORDER.flatMap((role) => (Array.isArray(byRole?.[role]) ? byRole[role] : []).map((entry) => ({ ...entry, role })))
+    .sort((left, right) => Number(right.count) - Number(left.count))
+    .slice(0, limit);
+}
+
+function listPreview(entries, emptyText) {
+  return entries.length ? entries.map((entry) => `${entry.champion} ×${entry.count}`).join(" · ") : emptyText;
+}
+
+function playerPreview(playerRecords) {
+  const count = Array.isArray(playerRecords) ? playerRecords.length : 0;
+  return count ? `${count} active-roster ${count === 1 ? "player" : "players"} with outcome data` : "No active-roster outcome data";
+}
+
+function tempoPreview(fingerprint) {
+  return `Voidgrub ${formatTime(fingerprint?.firstVoidgrub?.averageSeconds)} · Dragon ${formatTime(fingerprint?.firstDragon?.averageSeconds)}`;
+}
+
+function renderTempoBody(fingerprint) {
+  const grid = makeElement("div", "team-tempo-grid");
+  grid.append(
+    renderTempoMetric("First Voidgrub", fingerprint?.firstVoidgrub),
+    renderTempoMetric("First Dragon", fingerprint?.firstDragon),
+  );
+  return grid;
+}
+
 function renderPlayerRates(playerRecords) {
-  const section = makeElement("section", "team-player-rates");
-  section.append(makeElement("h3", "team-role-group-title", "Player Win Rates · active roster"));
   const list = makeElement("ul", "team-action-list team-player-rate-list");
   if (!Array.isArray(playerRecords) || !playerRecords.length) {
     list.append(makeElement("li", "team-action-empty", "No active-roster outcome data is available."));
-  } else {
-    for (const player of playerRecords) {
-      const row = makeElement("li", "team-player-rate-row");
-      const roles = Array.isArray(player.roles) && player.roles.length ? ` · ${player.roles.join(" / ")}` : " · role unavailable";
-      row.append(makeElement("strong", "team-player-name", `${player.name}${roles}`));
-      appendWinRate(row, player.wins, player.sampleSize, "Player team-game record");
-      for (const [role, bans] of Object.entries(player.teamBanContextByRole ?? {})) {
-        for (const ban of bans) {
-          appendWinRate(row, ban.teamWins, ban.sampleSize, `${role} ${ban.champion} team-ban context while player active`);
-        }
-      }
-      list.append(row);
-    }
+    return list;
   }
-  section.append(list);
-  return section;
+  for (const player of playerRecords) {
+    const row = makeElement("li", "team-player-rate-row");
+    const roles = Array.isArray(player.roles) && player.roles.length ? ` · ${player.roles.join(" / ")}` : " · role unavailable";
+    row.append(makeElement("strong", "team-player-name", `${player.name}${roles}`));
+    appendWinRate(row, player.wins, player.sampleSize, "Player team-game record");
+    const banContexts = Object.entries(player.teamBanContextByRole ?? {})
+      .flatMap(([role, bans]) => (Array.isArray(bans) ? bans : []).map((ban) => ({ role, ban })));
+    if (banContexts.length) row.append(renderBanContext(banContexts));
+    list.append(row);
+  }
+  return list;
+}
+
+function renderBanContext(contexts) {
+  const details = makeElement("details", "team-ban-context");
+  details.append(makeElement("summary", "team-ban-context-summary", `Team-ban context · ${contexts.length} ${contexts.length === 1 ? "row" : "rows"}`));
+  const list = makeElement("ul", "team-ban-context-list");
+  for (const { role, ban } of contexts) {
+    const item = makeElement("li", "team-ban-context-row");
+    item.append(makeElement("span", "team-action-name", `${role} ${ban.champion}`));
+    appendWinRate(item, ban.teamWins, ban.sampleSize, "Team win rate while player active");
+    list.append(item);
+  }
+  details.append(list);
+  return details;
 }
 
 function renderWinnerLogic(team, catalog) {
@@ -249,6 +287,7 @@ function renderComfortExclusions(team, excluded) {
       else excluded.delete(key);
       exclusionsByTeam.set(normalizeName(team.name), excluded);
       renderComfortAlerts(team, excluded);
+      renderBriefingKpis(team, excluded);
     });
     label.append(checkbox, makeElement("span", "vulnerability-exclusion-name", entry.champion));
     label.append(makeElement("span", "vulnerability-exclusion-roles", entry.roles.join(" · ")));
@@ -278,16 +317,73 @@ export function renderComfortAlerts(team, excluded, container = elements.vulnera
   container.replaceChildren(makeElement("p", "vulnerability-no-alert", message));
 }
 
+export function buildBriefingKpis(team, { threshold = 5, sourceLabel = "aggregate data", excluded = new Set() } = {}) {
+  if (!team) return [];
+  const series = Number(team.totalSeriesPlayed) || 0;
+  const eligible = Number(team.eligibleGames) || 0;
+  const recordTotal = Number(team.record?.total) || 0;
+  const topPick = topEntries(team.topPicksByRole, 1)[0];
+  const topBan = topEntries(team.topBansByRole, 1)[0];
+  const threat = calculateComfortDeficits(team, excluded)
+    .sort((left, right) => left.remaining - right.remaining || ROLE_ORDER.indexOf(left.role) - ROLE_ORDER.indexOf(right.role))[0];
+  const provisional = series < threshold;
+  return [
+    {
+      label: "Team identity",
+      value: team.name,
+      detail: `${series} series · ${eligible} eligible ${eligible === 1 ? "game" : "games"}`,
+      tone: "is-neutral",
+    },
+    {
+      label: "Win / draft posture",
+      value: recordTotal ? formatWilsonRate(team.record.wins, team.record.total) : "Win rate unavailable",
+      detail: topPick || topBan
+        ? [topPick && `Top pick ${topPick.champion} ×${topPick.count}`, topBan && `top ban ${topBan.champion} ×${topBan.count}`].filter(Boolean).join(" · ")
+        : "No mapped draft actions in this sample",
+      tone: "is-neutral",
+    },
+    {
+      label: "Top threat",
+      value: threat ? `Comfort deficit · ${threat.role}` : "No comfort deficit",
+      detail: threat
+        ? (threat.remaining === 0 ? "All comfort picks marked unavailable" : `${threat.remaining} comfort ${threat.remaining === 1 ? "pick" : "picks"} left: ${threat.champions.join(", ")}`)
+        : (eligible < MINIMUM_COMFORT_GAMES ? "Not enough eligible games for a comfort estimate" : "No role has 3 or fewer comfort picks left"),
+      tone: threat ? "is-alert" : "is-neutral",
+    },
+    {
+      label: "Data status",
+      value: provisional ? "Provisional sample" : "Threshold met",
+      detail: `${series} of ${threshold} series · ${sourceLabel}`,
+      tone: provisional ? "is-caution" : "is-neutral",
+    },
+  ];
+}
+
+function renderBriefingKpis(team, excluded) {
+  if (!elements.kpis) return;
+  elements.kpis.replaceChildren(...buildBriefingKpis(team, { ...briefingContext, excluded }).map((card) => {
+    const article = makeElement("article", `teams-kpi-card ${card.tone}`);
+    article.append(
+      makeElement("p", "teams-kpi-label", card.label),
+      makeElement("p", "teams-kpi-value", card.value),
+      makeElement("p", "teams-kpi-detail", card.detail),
+    );
+    return article;
+  }));
+}
+
 function renderSelectedOpponent() {
   const team = teamProfiles.find((profile) => profile.name === elements.opponent.value);
   if (!team) {
     elements.exclusions.replaceChildren();
     elements.vulnerability.textContent = "Choose a team profile to inspect its historical comfort pool.";
+    renderBriefingKpis(null, new Set());
     return;
   }
   const excluded = exclusionsByTeam.get(normalizeName(team.name)) ?? new Set();
   renderComfortExclusions(team, excluded);
   renderComfortAlerts(team, excluded);
+  renderBriefingKpis(team, excluded);
 }
 
 function renderOpponentSelector(teams) {
@@ -324,6 +420,7 @@ async function loadTeamProfiles() {
     const threshold = Number(index.minimumSeriesForInterpretation) || 5;
     elements.comparison.replaceChildren(...index.teams.map((team) => renderTeamProfile(team, threshold, catalog)));
     elements.logic.replaceChildren(...index.teams.map((team) => renderWinnerLogic(team, catalog)));
+    briefingContext = { threshold, sourceLabel: index.source?.label ?? "aggregate data" };
     renderOpponentSelector(index.teams);
     elements.status.textContent = `Loaded ${index.teams.length} profiles · ${index.source?.label ?? "aggregate data"}.`;
   } catch (error) {
