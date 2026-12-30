@@ -42,7 +42,7 @@
             <div class="grid-upload-controls">
               <label class="field">
                 <span>GRID series file (.jsonl.zst or .jsonl)</span>
-                <input id="grid-file-upload" type="file" accept=".zst,.jsonl">
+                <input id="grid-file-upload" type="file" multiple accept=".zst,.jsonl">
               </label>
               <button id="load-sample-btn" class="button button-quiet" type="button">Load Sample Replay</button>
             </div>
@@ -84,6 +84,16 @@
             <section aria-labelledby="grid-team-review-title">
               <h3 id="grid-team-review-title">Win/loss review &amp; remediation</h3>
               <div id="grid-team-reviews" class="grid-team-reviews"></div>
+            </section>
+            <section id="telemetry-analysis" aria-labelledby="telemetry-analysis-title" hidden>
+              <div class="section-heading compact-heading"><h3 id="telemetry-analysis-title">Team &amp; Match Analysis</h3><label class="field">Game <select id="telemetry-game-select"></select></label><span id="telemetry-game-stats" class="progress-label"></span></div>
+              <p id="telemetry-coverage" class="grid-data-boundary"></p>
+              <div id="telemetry-team-analysis" class="grid-team-reviews"></div>
+              <div class="replay-chart-grid">
+                <article class="replay-chart-panel"><h4>Tactical Briefing</h4><pre id="telemetry-briefing" class="telemetry-output"></pre></article>
+                <article class="replay-chart-panel"><h4>What Went Wrong</h4><pre id="telemetry-wrong" class="telemetry-output"></pre></article>
+              </div>
+              <button id="telemetry-download" class="button button-quiet" type="button">Download Tactical Briefing (JSON)</button>
             </section>
             <section aria-labelledby="grid-timeline-title">
               <div class="section-heading compact-heading"><h3 id="grid-timeline-title">Chronological event timeline</h3><span id="grid-stream-stats" class="progress-label"></span></div>
