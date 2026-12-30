@@ -178,6 +178,7 @@ function createPlayer(id) {
   return {
     id,
     name: null,
+    champion: null,
     side: null,
     position: null,
     positionObserved: false,
@@ -200,6 +201,8 @@ function applyPlayerEntity(roster, entity) {
   const player = roster.get(id) ?? createPlayer(id);
   const name = String(state.name ?? entity.name ?? "");
   if (name) player.name = name;
+  const champion = String(game.champion ?? game.character ?? state.champion ?? state.character ?? entity.champion ?? entity.character ?? "");
+  if (champion) player.champion = champion;
   const side = String(state.side ?? entity.side ?? "").toLocaleLowerCase("en-US");
   if (side) player.side = side;
   const position = toPosition(game.position);

@@ -751,18 +751,40 @@ function textNode(tag, text, className = "") {
   return node;
 }
 
+const CHAMPION_ALIASES = new Map([
+  ["wukong", "MonkeyKing"], ["monkeyking", "MonkeyKing"], ["chogath", "Chogath"],
+  ["khazix", "Khazix"], ["velkoz", "Velkoz"], ["drmundo", "DrMundo"],
+  ["jarvaniv", "JarvanIV"], ["leesin", "LeeSin"], ["masteryi", "MasterYi"],
+  ["xinzhao", "XinZhao"], ["aurelionsol", "AurelionSol"], ["belveth", "Belveth"],
+  ["kogmaw", "KogMaw"], ["reksai", "RekSai"], ["missfortune", "MissFortune"],
+  ["twistedfate", "TwistedFate"], ["nunuandwillump", "Nunu"],
+]);
+
+function championKey(name) {
+  return String(name ?? "").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g, "");
+}
+
 function championIcon(name) {
-  const label = String(name ?? "Unknown champion");
+  const label = String(name ?? "").trim();
+  const key = championKey(label);
+  const ddragonName = ["", "unknown", "un", "none", "n/a", "na"].includes(key)
+    ? ""
+    : (CHAMPION_ALIASES.get(key) ?? label.replace(/[^A-Za-z0-9]/g, ""));
   const wrap = document.createElement("span");
   wrap.className = "telemetry-champion-icon";
-  wrap.title = label;
+  wrap.title = label ? `Champion: ${label}` : "Champion is not mapped in the GRID feed";
+  if (!ddragonName) {
+    wrap.append(textNode("span", "UN", "champion-icon-placeholder"));
+    return wrap;
+  }
   const image = document.createElement("img");
   image.alt = label;
   image.loading = "lazy";
-  image.src = `https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${encodeURIComponent(label)}.png`;
+  image.src = `https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${encodeURIComponent(ddragonName)}.png`;
   image.onerror = () => {
     image.remove();
-    wrap.append(textNode("span", label.slice(0, 2).toUpperCase(), "champion-icon-placeholder"));
+    wrap.title = `${label || "Unknown champion"} is not mapped to a Data Dragon portrait`;
+    wrap.append(textNode("span", label ? label.slice(0, 2).toUpperCase() : "UN", "champion-icon-placeholder"));
   };
   wrap.append(image);
   return wrap;
@@ -836,8 +858,9 @@ async function enrichPlayer(player, button, status) {
   const now = Date.now();
   const cached = enrichmentCache.get(key);
   if (cached?.until > now) { status.textContent = `Cooldown ${Math.ceil((cached.until - now) / 1000)}s`; return; }
-  const [gameName, tagLine] = String(player.name ?? "").split("#");
-  if (!gameName || !tagLine) { status.textContent = "Needs Riot ID (Name#Tag)"; return; }
+  const match = String(player.name ?? "").match(/^\s*(.+?)\s*#\s*([A-Za-z0-9]{3,5})\s*$/);
+  if (!match) { status.textContent = "GRID facts only · Riot ID unavailable"; return; }
+  const [, gameName, tagLine] = match;
   button.disabled = true;
   status.textContent = "Requesting Riot MCP…";
   try {
@@ -871,12 +894,21 @@ function renderTelemetryGame(game, games) {
       const row = document.createElement("div");
       row.className = "telemetry-player-row";
       const name = player.name ?? player.id ?? "Unknown player";
-      row.append(championIcon(player.champion ?? "Unknown"), textNode("span", name));
-      const enrich = document.createElement("button");
-      enrich.type = "button"; enrich.className = "button button-quiet"; enrich.textContent = "Enrich Players (Riot MCP)";
-      const status = textNode("small", "GRID facts only");
-      enrich.addEventListener("click", () => enrichPlayer(player, enrich, status));
-      row.append(enrich, status); card.append(row);
+      row.append(championIcon(player.champion), textNode("span", name, "telemetry-player-name"));
+      const actions = document.createElement("span");
+      actions.className = "telemetry-player-actions";
+      const status = textNode("small", "GRID facts only", "telemetry-player-status");
+      const hasRiotId = /^\s*.+?\s*#\s*[A-Za-z0-9]{3,5}\s*$/.test(String(player.name ?? ""));
+      if (hasRiotId) {
+        const enrich = document.createElement("button");
+        enrich.type = "button"; enrich.className = "button button-quiet"; enrich.textContent = "Enrich";
+        enrich.title = "Request optional Riot MCP account enrichment";
+        enrich.addEventListener("click", () => enrichPlayer(player, enrich, status));
+        actions.append(enrich);
+      } else {
+        status.textContent = "GRID facts only · no valid Riot ID";
+      }
+      actions.append(status); row.append(actions); card.append(row);
     }
     elements.telemetryTeams.append(card);
   }
