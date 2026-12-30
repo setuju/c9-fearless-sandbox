@@ -3,6 +3,7 @@ import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJso
 import { createReplayPlayback } from "./replay-playback.mjs";
 import { appendReplayChart, buildGoldDeltaPoints, buildMajorObjectiveTimings, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
 import { formatWilsonRate } from "./wilson.mjs";
+import { buildFrames, buildTacticalBriefing, buildWhatWentWrong, coverageReport, dedupeAndSort, parseRecords } from "./lol-telemetry.mjs";
 
 const elements = {
   replayDetails: document.querySelector("#grid-replay-details"),
@@ -59,6 +60,14 @@ const elements = {
   detailDialog: document.querySelector("#replay-detail-dialog"),
   detailTitle: document.querySelector("#replay-detail-title"),
   detailContent: document.querySelector("#replay-detail-content"),
+  telemetryAnalysis: document.querySelector("#telemetry-analysis"),
+  telemetryGameSelect: document.querySelector("#telemetry-game-select"),
+  telemetryGameStats: document.querySelector("#telemetry-game-stats"),
+  telemetryCoverage: document.querySelector("#telemetry-coverage"),
+  telemetryTeams: document.querySelector("#telemetry-team-analysis"),
+  telemetryBriefing: document.querySelector("#telemetry-briefing"),
+  telemetryWrong: document.querySelector("#telemetry-wrong"),
+  telemetryDownload: document.querySelector("#telemetry-download"),
 };
 
 let gridGames = [];
@@ -77,6 +86,8 @@ let replayCards = new Map();
 let replayMistakes = [];
 let activeReplayPayload = null;
 let hiddenEventCount = 0;
+let activeTelemetryPayload = null;
+let telemetryGames = [];
 
 const NO_TIMELINE_EVENTS_MESSAGE = "No relevant timeline events were associated with this game ID.";
 const EVENT_FILTERS = [
@@ -731,6 +742,54 @@ function renderWinCauses(data) {
   elements.winCauseContent.append(section);
 }
 
+function renderTelemetryAnalysis(records) {
+  const grouped = new Map();
+  for (const record of dedupeAndSort(records)) {
+    if (!record.gameId) continue;
+    const list = grouped.get(record.gameId) ?? [];
+    list.push(record);
+    grouped.set(record.gameId, list);
+  }
+  const games = [...grouped.entries()].map(([gameId, gameRecords]) => {
+    const frames = buildFrames(gameRecords);
+    return { gameId, frames, coverage: coverageReport(frames), briefing: buildTacticalBriefing(frames), wrong: buildWhatWentWrong(frames) };
+  });
+  telemetryGames = games;
+  activeTelemetryPayload = { source: "GRID telemetry", games };
+  elements.telemetryAnalysis.hidden = games.length === 0;
+  if (!games.length) return;
+  elements.telemetryGameSelect.replaceChildren(...games.map((entry, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = `${entry.gameId} · ${entry.frames.length} frames`;
+    return option;
+  }));
+  const game = games[0];
+  elements.telemetryGameStats.textContent = `${games.length} game${games.length === 1 ? "" : "s"} · ${game.frames.length} frames`;
+  elements.telemetryCoverage.textContent = `Coverage: ${game.coverage.coordinateCoveragePct}% coordinates · ${game.coverage.sequenceGaps.length} sequence gap(s) · ${game.coverage.missingCoords} missing player samples. Missing fields are shown as N/A in feed.`;
+  elements.telemetryTeams.replaceChildren();
+  for (const side of ["blue", "red"]) {
+    const players = game.frames.at(-1)?.players.filter((player) => player.side === side) ?? [];
+    const card = document.createElement("article");
+    card.className = "grid-team-review-card";
+    const values = (key) => players.some((player) => typeof player[key] === "number") ? players.reduce((sum, player) => sum + (player[key] ?? 0), 0) : "N/A in feed";
+    card.innerHTML = `<h4>${side.toLocaleUpperCase("en-US")} side</h4><p>Kills/deaths: N/A in feed · Structures/objectives: ${game.briefing.structuresLost[side] ?? "N/A in feed"}</p><p>Gold: ${values("money")} · Net worth: ${values("netWorth")}</p><p>CS: N/A in feed · Items/loadout: ${values("loadoutValue")} · Levels: N/A in feed</p>`;
+    elements.telemetryTeams.append(card);
+  }
+  elements.telemetryBriefing.textContent = JSON.stringify(game.briefing, null, 2);
+  elements.telemetryWrong.textContent = JSON.stringify(game.wrong, null, 2);
+}
+
+function downloadTelemetryBriefing() {
+  if (!activeTelemetryPayload) return;
+  const blob = new Blob([JSON.stringify(activeTelemetryPayload, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.download = "tactical-briefing.json";
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+}
+
 window.C9HistoryAnalysis = Object.freeze({ renderMistakeAnalysis, renderWinCauses, renderWhatIf, renderEscort });
 
 async function renderGridReplay(payload) {
@@ -888,16 +947,18 @@ async function renderUploadedGridGame() {
 }
 
 async function uploadGridFile() {
-  const [file] = elements.fileUpload.files ?? [];
-  if (!file) return;
+  const files = [...(elements.fileUpload.files ?? [])];
+  if (!files.length) return;
   hideError(elements.uploadError);
   elements.fileUpload.disabled = true;
   elements.sampleButton.disabled = true;
-  elements.uploadStatus.textContent = `Reading and decompressing ${file.name} in this browser…`;
+  elements.uploadStatus.textContent = `Reading and decompressing ${files.length} file${files.length === 1 ? "" : "s"} in this browser…`;
   try {
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const text = await decodeGridFile(file.name, bytes);
+    const decodedFiles = await Promise.all(files.map(async (file) => ({ file, text: await decodeGridFile(file.name, new Uint8Array(await file.arrayBuffer())) })));
+    const text = decodedFiles.map(({ text }) => text).join("\n");
+    const telemetryRecords = decodedFiles.flatMap(({ file, text: fileText }) => parseRecords(fileText, file.name).records);
+    renderTelemetryAnalysis(telemetryRecords);
     const envelopes = parseGridJsonl(text);
     uploadedGridGames = buildGridReplayGames(envelopes);
     if (!uploadedGridGames.length) throw new Error("No game-linked GRID events were found in this file.");
@@ -959,6 +1020,15 @@ elements.loadGame.addEventListener("click", loadGridReplay);
 elements.fileUpload.addEventListener("change", uploadGridFile);
 elements.uploadGameSelect.addEventListener("change", renderUploadedGridGame);
 elements.sampleButton.addEventListener("click", loadSampleReplay);
+elements.telemetryDownload.addEventListener("click", downloadTelemetryBriefing);
+elements.telemetryGameSelect.addEventListener("change", () => {
+  const game = telemetryGames[Number(elements.telemetryGameSelect.value)];
+  if (!game) return;
+  elements.telemetryGameStats.textContent = `${telemetryGames.length} games · ${game.frames.length} frames · ${game.gameId}`;
+  elements.telemetryCoverage.textContent = `Coverage: ${game.coverage.coordinateCoveragePct}% coordinates · ${game.coverage.sequenceGaps.length} sequence gap(s) · ${game.coverage.missingCoords} missing player samples. Missing fields are shown as N/A in feed.`;
+  elements.telemetryBriefing.textContent = JSON.stringify(game.briefing, null, 2);
+  elements.telemetryWrong.textContent = JSON.stringify(game.wrong, null, 2);
+});
 elements.playTimeline.addEventListener("click", playTimeline);
 elements.pauseTimeline.addEventListener("click", pauseTimeline);
 elements.stepBackward.addEventListener("click", stepBackward);
