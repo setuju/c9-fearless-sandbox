@@ -3,8 +3,13 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { ApiRequestError, handleApiRequest, parseJsonBody } from "./api.mjs";
+import { createRiotMcp } from "./riot-mcp.mjs";
 
 const projectDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
+const rootFiles = new Map([
+  ["/infographic", ["lol_match_event_infographic_generator.html", "text/html; charset=utf-8"]],
+]);
+const infographicContentSecurityPolicy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://ddragon.leagueoflegends.com; img-src 'self' data: https://ddragon.leagueoflegends.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const staticFiles = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
@@ -52,18 +57,34 @@ const staticFiles = new Map([
   ["/history-upload.mjs", ["history-upload.mjs", "text/javascript; charset=utf-8"]],
   ["/history-timeline.mjs", ["history-timeline.mjs", "text/javascript; charset=utf-8"]],
   ["/fzstd.mjs", ["fzstd.mjs", "text/javascript; charset=utf-8"]],
+  ["/lol-telemetry.mjs", ["lol-telemetry.mjs", "text/javascript; charset=utf-8"]],
   ["/sample-replay.json", ["sample-replay.json", "application/json; charset=utf-8"]],
   ["/simulator.js", ["simulator.js", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
 ]);
 
 export function createSandboxServer(dataset) {
+  const riotMcp = createRiotMcp({ apiKey: process.env.RIOT_API_KEY });
   return createServer(async (request, response) => {
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
 
     try {
       const url = new URL(request.url, "http://127.0.0.1");
+      if (url.pathname === "/mcp") {
+        await riotMcp.handleHttp(request, response);
+        return;
+      }
+
+      if (request.method === "GET" && rootFiles.has(url.pathname)) {
+        const [fileName, contentType] = rootFiles.get(url.pathname);
+        const content = await readFile(join(projectDirectory, fileName));
+        response.setHeader("Content-Security-Policy", infographicContentSecurityPolicy);
+        response.writeHead(200, { "Content-Type": contentType, "Cache-Control": "no-store" });
+        response.end(content);
+        return;
+      }
+
       if (url.pathname.startsWith("/api/")) {
         const body = request.method === "GET" ? {} : await readJsonBody(request);
         const result = await handleApiRequest(
