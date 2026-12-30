@@ -64,6 +64,7 @@ const elements = {
   telemetryGameSelect: document.querySelector("#telemetry-game-select"),
   telemetryGameStats: document.querySelector("#telemetry-game-stats"),
   telemetryCoverage: document.querySelector("#telemetry-coverage"),
+  telemetryIntegrity: document.querySelector("#telemetry-integrity"),
   telemetryTeams: document.querySelector("#telemetry-team-analysis"),
   telemetryBriefing: document.querySelector("#telemetry-briefing"),
   telemetryWrong: document.querySelector("#telemetry-wrong"),
@@ -774,7 +775,8 @@ function championIcon(name) {
   wrap.className = "telemetry-champion-icon";
   wrap.title = label ? `Champion: ${label}` : "Champion is not mapped in the GRID feed";
   if (!ddragonName) {
-    wrap.append(textNode("span", "UN", "champion-icon-placeholder"));
+    wrap.append(textNode("span", "—", "champion-icon-placeholder"));
+    wrap.title = "No champ in feed";
     return wrap;
   }
   const image = document.createElement("img");
@@ -784,7 +786,7 @@ function championIcon(name) {
   image.onerror = () => {
     image.remove();
     wrap.title = `${label || "Unknown champion"} is not mapped to a Data Dragon portrait`;
-    wrap.append(textNode("span", label ? label.slice(0, 2).toUpperCase() : "UN", "champion-icon-placeholder"));
+    wrap.append(textNode("span", label ? label.slice(0, 2).toUpperCase() : "—", "champion-icon-placeholder"));
   };
   wrap.append(image);
   return wrap;
@@ -837,7 +839,7 @@ function renderTelemetryBriefing(briefing) {
 function renderTelemetryWrong(wrong) {
   const root = elements.telemetryWrong;
   root.replaceChildren();
-  const issues = wrong.issues ?? [];
+  const issues = (wrong.issues ?? []).filter((issue) => issue.ruleId !== "sequence-gap");
   if (!issues.length) root.append(textNode("p", "No rule-based finding met its observed threshold."));
   for (const issue of issues) {
     const card = document.createElement("article");
@@ -851,6 +853,25 @@ function renderTelemetryWrong(wrong) {
     card.append(inspect);
     root.append(card);
   }
+}
+
+function renderTelemetryIntegrity(coverage) {
+  const root = elements.telemetryIntegrity;
+  root.replaceChildren();
+  const gaps = coverage.sequenceGaps ?? [];
+  const note = gaps.length
+    ? `${gaps.length} sequence gap${gaps.length === 1 ? "" : "s"} detected; timeline continuity may be incomplete.`
+    : "No sequence gaps detected in the processed GRID feed.";
+  root.append(textNode("strong", "FEED INTEGRITY"), textNode("span", note));
+  root.classList.toggle("telemetry-integrity-warning", gaps.length > 0);
+}
+
+function gameCatalogLabel(entry, index) {
+  const sides = ["blue", "red"].map((side) => {
+    const player = entry.frames.at(-1)?.players.find((candidate) => candidate.side === side && candidate.name);
+    return player?.name ?? side.toUpperCase();
+  });
+  return `Game ${index + 1} · ${entry.gameId} · ${sides.join(" vs ")} · ${entry.frames.length} frames · ${entry.coverage.coordinateCoveragePct}% coords`;
 }
 
 async function enrichPlayer(player, button, status) {
@@ -878,6 +899,7 @@ async function enrichPlayer(player, button, status) {
 function renderTelemetryGame(game, games) {
   elements.telemetryGameStats.textContent = `${games.length} game${games.length === 1 ? "" : "s"} · ${game.frames.length} frames · ${game.gameId}`;
   elements.telemetryCoverage.textContent = `Coverage: ${game.coverage.coordinateCoveragePct}% coordinates · ${game.coverage.sequenceGaps.length} sequence gap(s) · ${game.coverage.missingCoords} missing player samples. Missing fields are shown as N/A in feed.`;
+  renderTelemetryIntegrity(game.coverage);
   elements.telemetryTeams.replaceChildren();
   const lastFrame = game.frames.at(-1);
   for (const side of ["blue", "red"]) {
@@ -935,7 +957,7 @@ function renderTelemetryAnalysis(records) {
   elements.telemetryGameSelect.replaceChildren(...games.map((entry, index) => {
     const option = document.createElement("option");
     option.value = String(index);
-    option.textContent = `${entry.gameId} · ${entry.frames.length} frames`;
+    option.textContent = gameCatalogLabel(entry, index);
     return option;
   }));
   renderTelemetryGame(games[0], games);
@@ -1130,7 +1152,10 @@ async function uploadGridFile() {
     elements.uploadGameSelect.replaceChildren(...uploadedGridGames.map((game, index) => {
       const option = document.createElement("option");
       option.value = String(index);
-      option.textContent = `Game ${game.gameNumber ?? index + 1} · ${game.timeline.length} events`;
+      const telemetry = telemetryGames[index];
+      option.textContent = telemetry
+        ? gameCatalogLabel(telemetry, index)
+        : `Game ${game.gameNumber ?? index + 1} · ${game.timeline.length} events`;
       return option;
     }));
     elements.uploadGameLabel.hidden = uploadedGridGames.length < 2;

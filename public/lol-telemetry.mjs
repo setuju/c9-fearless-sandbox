@@ -201,7 +201,9 @@ function applyPlayerEntity(roster, entity) {
   const player = roster.get(id) ?? createPlayer(id);
   const name = String(state.name ?? entity.name ?? "");
   if (name) player.name = name;
-  const champion = String(game.champion ?? game.character ?? state.champion ?? state.character ?? entity.champion ?? entity.character ?? "");
+  const champion = String(game.champion ?? game.character ?? game.characterName ?? game.championName
+    ?? state.champion ?? state.character ?? state.characterName ?? state.championName
+    ?? entity.champion ?? entity.character ?? entity.characterName ?? entity.championName ?? "");
   if (champion) player.champion = champion;
   const side = String(state.side ?? entity.side ?? "").toLocaleLowerCase("en-US");
   if (side) player.side = side;
