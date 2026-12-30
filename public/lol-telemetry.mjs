@@ -555,6 +555,26 @@ export function buildWhatWentWrong(frames, options = {}) {
     });
   }
   const coverage = coverageReport(frames);
+  if (coverage.framesWithoutCoords > 0) {
+    issues.push({
+      ruleId: "missing-coordinates",
+      sequenceNumber: null,
+      metric: { name: "framesWithoutCoordinates", value: coverage.framesWithoutCoords },
+      threshold: { name: "requiredCoordinateFrames", value: 1 },
+      fallbackReason: "Missing coordinates in feed; positional rules were not evaluated for those frames.",
+      label: `${coverage.framesWithoutCoords} frame(s) lack player coordinates; positional analysis is unavailable for those frames.`,
+    });
+  }
+  if (frames.length > 0 && frames.every((frame) => !frame.players.some((player) => typeof player.money === "number"))) {
+    issues.push({
+      ruleId: "missing-economy-snapshots",
+      sequenceNumber: frames.at(-1).sequenceNumber,
+      metric: { name: "economySnapshots", value: 0 },
+      threshold: { name: "requiredEconomySnapshots", value: 1 },
+      fallbackReason: "Missing economy snapshots in feed; gold-based findings were not evaluated.",
+      label: "Economy snapshots are unavailable in this feed; gold-based analysis cannot be evaluated.",
+    });
+  }
   for (const gap of coverage.sequenceGaps) {
     issues.push({
       ruleId: "sequence-gap",

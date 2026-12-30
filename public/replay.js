@@ -88,6 +88,8 @@ let activeReplayPayload = null;
 let hiddenEventCount = 0;
 let activeTelemetryPayload = null;
 let telemetryGames = [];
+const enrichmentCache = new Map();
+const enrichmentCooldownMs = 10000;
 
 const NO_TIMELINE_EVENTS_MESSAGE = "No relevant timeline events were associated with this game ID.";
 const EVENT_FILTERS = [
@@ -742,6 +744,146 @@ function renderWinCauses(data) {
   elements.winCauseContent.append(section);
 }
 
+function textNode(tag, text, className = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function championIcon(name) {
+  const label = String(name ?? "Unknown champion");
+  const wrap = document.createElement("span");
+  wrap.className = "telemetry-champion-icon";
+  wrap.title = label;
+  const image = document.createElement("img");
+  image.alt = label;
+  image.loading = "lazy";
+  image.src = `https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${encodeURIComponent(label)}.png`;
+  image.onerror = () => {
+    image.remove();
+    wrap.append(textNode("span", label.slice(0, 2).toUpperCase(), "champion-icon-placeholder"));
+  };
+  wrap.append(image);
+  return wrap;
+}
+
+function renderDraftStrip(container, title, values) {
+  const section = document.createElement("div");
+  section.className = "telemetry-draft-strip";
+  section.append(textNode("strong", title));
+  for (const side of ["blue", "red"]) {
+    const sideNode = document.createElement("div");
+    sideNode.className = `telemetry-draft-side telemetry-${side}`;
+    sideNode.append(textNode("span", side.toUpperCase()));
+    const list = values?.[side] ?? [];
+    if (!list.length) sideNode.append(textNode("em", "Not in GRID feed"));
+    for (const name of list) {
+      const chip = document.createElement("span");
+      chip.className = "telemetry-champion-chip";
+      chip.append(championIcon(name), textNode("small", name));
+      sideNode.append(chip);
+    }
+    section.append(sideNode);
+  }
+  container.append(section);
+}
+
+function renderTelemetryBriefing(briefing) {
+  const root = elements.telemetryBriefing;
+  root.replaceChildren();
+  renderDraftStrip(root, "PICKS", briefing.draft?.pick);
+  renderDraftStrip(root, "BANS", briefing.draft?.ban);
+  const counts = document.createElement("div");
+  counts.className = "telemetry-summary-grid";
+  for (const side of ["blue", "red"]) counts.append(textNode("span", `${side.toUpperCase()} structures lost: ${briefing.structuresLost?.[side] ?? "Not in GRID feed"}`));
+  for (const entry of briefing.dominantSectors ?? []) counts.append(textNode("span", `${entry.side.toUpperCase()} sector: ${entry.sector ?? "Not in GRID feed"}`));
+  root.append(counts, textNode("h5", "Checkpoint deltas"));
+  const table = document.createElement("table");
+  table.className = "telemetry-checkpoints";
+  table.innerHTML = "<thead><tr><th>Checkpoint</th><th>Gold Δ</th><th>Net worth Δ</th><th>Alive Δ</th></tr></thead>";
+  const body = document.createElement("tbody");
+  for (const checkpoint of briefing.checkpoints ?? []) {
+    const row = document.createElement("tr");
+    for (const value of [`${Math.round(checkpoint.fraction * 100)}%`, checkpoint.goldDelta, checkpoint.netWorthDelta, checkpoint.aliveDelta]) row.append(textNode("td", String(value ?? "Not in GRID feed")));
+    body.append(row);
+  }
+  table.append(body);
+  root.append(table);
+}
+
+function renderTelemetryWrong(wrong) {
+  const root = elements.telemetryWrong;
+  root.replaceChildren();
+  const issues = wrong.issues ?? [];
+  if (!issues.length) root.append(textNode("p", "No rule-based finding met its observed threshold."));
+  for (const issue of issues) {
+    const card = document.createElement("article");
+    card.className = "telemetry-issue-card";
+    card.append(textNode("strong", issue.ruleId ?? "rule-based finding", "telemetry-rule-badge"));
+    card.append(textNode("p", issue.label ?? "Observed rule condition."));
+    card.append(textNode("span", `${issue.side ?? issue.playerId ?? "match"} · ${issue.metric?.name ?? "metric"}: ${issue.metric?.value ?? "Not in GRID feed"} vs ${issue.threshold?.name ?? "threshold"}: ${issue.threshold?.value ?? "Not in GRID feed"}`, "telemetry-metric-pill"));
+    if (issue.fallbackReason) card.append(textNode("small", issue.fallbackReason));
+    const inspect = document.createElement("details");
+    inspect.append(textNode("summary", "Inspect JSON"), textNode("code", JSON.stringify(issue)));
+    card.append(inspect);
+    root.append(card);
+  }
+}
+
+async function enrichPlayer(player, button, status) {
+  const key = `${player.id}:${player.name ?? ""}`;
+  const now = Date.now();
+  const cached = enrichmentCache.get(key);
+  if (cached?.until > now) { status.textContent = `Cooldown ${Math.ceil((cached.until - now) / 1000)}s`; return; }
+  const [gameName, tagLine] = String(player.name ?? "").split("#");
+  if (!gameName || !tagLine) { status.textContent = "Needs Riot ID (Name#Tag)"; return; }
+  button.disabled = true;
+  status.textContent = "Requesting Riot MCP…";
+  try {
+    const response = await fetch("/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: key, method: "tools/call", params: { name: "riot_account_by_riot_id", arguments: { region: "americas", gameName, tagLine } } }) });
+    const payload = await response.json();
+    if (payload.error || payload.result?.isError) throw new Error(payload.error?.message ?? payload.result?.content?.[0]?.text ?? "Riot MCP request failed");
+    enrichmentCache.set(key, { until: now + enrichmentCooldownMs, payload: payload.result });
+    status.textContent = "Riot MCP enrichment loaded";
+  } catch (error) {
+    status.textContent = error.message || "Riot MCP unavailable";
+    enrichmentCache.set(key, { until: now + enrichmentCooldownMs });
+  } finally { button.disabled = false; }
+}
+
+function renderTelemetryGame(game, games) {
+  elements.telemetryGameStats.textContent = `${games.length} game${games.length === 1 ? "" : "s"} · ${game.frames.length} frames · ${game.gameId}`;
+  elements.telemetryCoverage.textContent = `Coverage: ${game.coverage.coordinateCoveragePct}% coordinates · ${game.coverage.sequenceGaps.length} sequence gap(s) · ${game.coverage.missingCoords} missing player samples. Missing fields are shown as N/A in feed.`;
+  elements.telemetryTeams.replaceChildren();
+  const lastFrame = game.frames.at(-1);
+  for (const side of ["blue", "red"]) {
+    const players = lastFrame?.players.filter((player) => player.side === side) ?? [];
+    const card = document.createElement("article");
+    card.className = "grid-team-review-card";
+    const value = (key) => players.some((player) => typeof player[key] === "number")
+      ? players.reduce((sum, player) => sum + (player[key] ?? 0), 0)
+      : "N/A in feed";
+    const hasStructures = game.frames.some((frame) => frame.events?.some((event) => event.kind === "structure"));
+    const structures = hasStructures ? (game.briefing.structuresLost[side] ?? 0) : "N/A in feed";
+    card.append(textNode("h4", `${side.toLocaleUpperCase("en-US")} side`), textNode("p", `Kills/deaths: Not in GRID feed · Structures/objectives: ${structures}`), textNode("p", `Gold: ${value("money")} · Net worth: ${value("netWorth")}`), textNode("p", `CS: Not in GRID feed · Items/loadout: ${value("loadoutValue")} · Levels: ${value("level")}`));
+    for (const player of players) {
+      const row = document.createElement("div");
+      row.className = "telemetry-player-row";
+      const name = player.name ?? player.id ?? "Unknown player";
+      row.append(championIcon(player.champion ?? "Unknown"), textNode("span", name));
+      const enrich = document.createElement("button");
+      enrich.type = "button"; enrich.className = "button button-quiet"; enrich.textContent = "Enrich Players (Riot MCP)";
+      const status = textNode("small", "GRID facts only");
+      enrich.addEventListener("click", () => enrichPlayer(player, enrich, status));
+      row.append(enrich, status); card.append(row);
+    }
+    elements.telemetryTeams.append(card);
+  }
+  renderTelemetryBriefing(game.briefing);
+  renderTelemetryWrong(game.wrong);
+}
+
 function renderTelemetryAnalysis(records) {
   const grouped = new Map();
   for (const record of dedupeAndSort(records)) {
@@ -764,20 +906,7 @@ function renderTelemetryAnalysis(records) {
     option.textContent = `${entry.gameId} · ${entry.frames.length} frames`;
     return option;
   }));
-  const game = games[0];
-  elements.telemetryGameStats.textContent = `${games.length} game${games.length === 1 ? "" : "s"} · ${game.frames.length} frames`;
-  elements.telemetryCoverage.textContent = `Coverage: ${game.coverage.coordinateCoveragePct}% coordinates · ${game.coverage.sequenceGaps.length} sequence gap(s) · ${game.coverage.missingCoords} missing player samples. Missing fields are shown as N/A in feed.`;
-  elements.telemetryTeams.replaceChildren();
-  for (const side of ["blue", "red"]) {
-    const players = game.frames.at(-1)?.players.filter((player) => player.side === side) ?? [];
-    const card = document.createElement("article");
-    card.className = "grid-team-review-card";
-    const values = (key) => players.some((player) => typeof player[key] === "number") ? players.reduce((sum, player) => sum + (player[key] ?? 0), 0) : "N/A in feed";
-    card.innerHTML = `<h4>${side.toLocaleUpperCase("en-US")} side</h4><p>Kills/deaths: N/A in feed · Structures/objectives: ${game.briefing.structuresLost[side] ?? "N/A in feed"}</p><p>Gold: ${values("money")} · Net worth: ${values("netWorth")}</p><p>CS: N/A in feed · Items/loadout: ${values("loadoutValue")} · Levels: N/A in feed</p>`;
-    elements.telemetryTeams.append(card);
-  }
-  elements.telemetryBriefing.textContent = JSON.stringify(game.briefing, null, 2);
-  elements.telemetryWrong.textContent = JSON.stringify(game.wrong, null, 2);
+  renderTelemetryGame(games[0], games);
 }
 
 function downloadTelemetryBriefing() {
@@ -799,6 +928,7 @@ async function renderGridReplay(payload) {
   await loadDetailsCatalogs();
   const { game, analysis = {}, timeline = [], stream = {} } = payload;
   activeReplayPayload = payload;
+  if (Array.isArray(payload.telemetryRecords)) renderTelemetryAnalysis(payload.telemetryRecords);
   elements.briefingDownload.disabled = false;
   const mistakeAnalysis = analysis.mistakeAnalysis ?? null;
   elements.result.hidden = false;
@@ -1024,10 +1154,7 @@ elements.telemetryDownload.addEventListener("click", downloadTelemetryBriefing);
 elements.telemetryGameSelect.addEventListener("change", () => {
   const game = telemetryGames[Number(elements.telemetryGameSelect.value)];
   if (!game) return;
-  elements.telemetryGameStats.textContent = `${telemetryGames.length} games · ${game.frames.length} frames · ${game.gameId}`;
-  elements.telemetryCoverage.textContent = `Coverage: ${game.coverage.coordinateCoveragePct}% coordinates · ${game.coverage.sequenceGaps.length} sequence gap(s) · ${game.coverage.missingCoords} missing player samples. Missing fields are shown as N/A in feed.`;
-  elements.telemetryBriefing.textContent = JSON.stringify(game.briefing, null, 2);
-  elements.telemetryWrong.textContent = JSON.stringify(game.wrong, null, 2);
+  renderTelemetryGame(game, telemetryGames);
 });
 elements.playTimeline.addEventListener("click", playTimeline);
 elements.pauseTimeline.addEventListener("click", pauseTimeline);

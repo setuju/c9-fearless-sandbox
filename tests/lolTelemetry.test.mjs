@@ -163,6 +163,28 @@ test("coverageReport raises no sparse warning when early frames have coordinates
   assert.equal(report.missingCoords, 0);
 });
 
+test("multi-game telemetry stays separated and produces briefing and post-mortem output", () => {
+  const lines = [
+    stateLine({ sequenceNumber: 1, gameId: "g1", players: [{ id: "b1", side: "blue", alive: true, money: 500, position: { x: 100, y: 100 } }] }),
+    stateLine({ sequenceNumber: 2, gameId: "g2", players: [{ id: "r1", side: "red", alive: true, money: 700, position: { x: 9000, y: 9000 } }] }),
+  ];
+  const { records } = parseRecords(lines.join("\n"), "multi-game.jsonl");
+  const grouped = Map.groupBy(dedupeAndSort(records), (record) => record.gameId);
+  assert.deepEqual([...grouped.keys()].sort(), ["g1", "g2"]);
+  for (const gameRecords of grouped.values()) {
+    const frames = buildFrames(gameRecords);
+    assert.ok(buildTacticalBriefing(frames).checkpoints.length > 0);
+    assert.ok(Array.isArray(buildWhatWentWrong(frames).issues));
+  }
+});
+
+test("post-mortem reports explicit missing-field diagnostics", () => {
+  const frames = framesFrom([stateLine({ sequenceNumber: 1, players: [{ id: "p1", side: "blue", alive: true }] })]);
+  const issues = buildWhatWentWrong(frames).issues;
+  assert.ok(issues.some((issue) => issue.ruleId === "missing-coordinates" && issue.fallbackReason));
+  assert.ok(issues.some((issue) => issue.ruleId === "missing-economy-snapshots" && issue.fallbackReason));
+});
+
 function killEvent(killerSide, victimId, victimSide) {
   return {
     type: "killed-player",

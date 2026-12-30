@@ -876,6 +876,7 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
   child.stderr.on("data", (chunk) => { stderr = `${stderr}${chunk}`.slice(-8192); });
   const streamStats = { uncompressedBytes: 0, maxBufferedCharacters: 0, maxLineCharacters: 0, envelopesRead: 0 };
   const timeline = [];
+  const telemetryRecords = [];
   const goldSnapshotsByTime = new Map();
   let selectedGameState = null;
   let selectedGameSnapshotAvailable = false;
@@ -898,6 +899,31 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
       if (String(envelope.seriesId ?? selected.seriesId) !== selected.seriesId || !Array.isArray(envelope.events)) {
         throw new GridHistoryError(422, `GRID series ${selected.seriesId}, ${feedPath}, line ${lineNumber}: invalid envelope seriesId/events.`);
       }
+      telemetryRecords.push({
+        source: basename(feedPath),
+        lineNumber,
+        seriesId: String(envelope.seriesId ?? selected.seriesId),
+        sequenceNumber: Number(envelope.sequenceNumber),
+        occurredAt: String(envelope.occurredAt ?? ""),
+        occurredMs: Date.parse(String(envelope.occurredAt ?? "")),
+        gameId: (() => {
+          for (const event of envelope.events) {
+            for (const entity of [event?.actor, event?.target]) {
+              if (entity?.type === "game" && entity.state?.id != null) return String(entity.state.id);
+            }
+          }
+          return null;
+        })(),
+        gameNumber: (() => {
+          for (const event of envelope.events) {
+            for (const entity of [event?.actor, event?.target]) {
+              if (entity?.type === "game" && typeof entity.state?.sequenceNumber === "number") return entity.state.sequenceNumber;
+            }
+          }
+          return null;
+        })(),
+        events: envelope.events,
+      });
       for (let eventIndex = 0; eventIndex < envelope.events.length; eventIndex += 1) {
         const event = envelope.events[eventIndex];
         if (event.includesFullState === true && event.seriesState) {
@@ -1027,6 +1053,7 @@ export async function reconstructGridGame(gameId, championRoles = {}) {
     goldSnapshots: [...goldSnapshotsByTime.values()].sort((left, right) => left.timeSec - right.timeSec),
     goldSnapshotSource: "GRID full-state cumulative team gold",
     timeline,
+    telemetryRecords,
     analysis: review,
     stream: {
       envelopesRead: streamStats.envelopesRead,
