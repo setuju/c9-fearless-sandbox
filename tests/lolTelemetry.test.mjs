@@ -9,6 +9,7 @@ import {
   dedupeAndSort,
   filterByIds,
   parseRecords,
+  summarizeWhatWentWrong,
 } from "../public/lol-telemetry.mjs";
 
 function envelope({ seriesId, sequenceNumber, gameId = "g1", events = [] }) {
@@ -348,4 +349,28 @@ test("buildTacticalBriefing reports dominant map sectors per side from observed 
     { side: "blue", sector: "south-west", sampleShare: 1, observedSamples: 2 },
     { side: "red", sector: "north-east", sampleShare: 1, observedSamples: 2 },
   ]);
+});
+
+test("summarizeWhatWentWrong excludes sequence-gap, groups repeated findings, and caps visible cards", () => {
+  const issues = [
+    { ruleId: "sequence-gap", sequenceNumber: 5, metric: { name: "missingSequences", value: 2 }, label: "gap 1" },
+    { ruleId: "sequence-gap", sequenceNumber: 12, metric: { name: "missingSequences", value: 4 }, label: "gap 2" },
+    { ruleId: "isolated-death", side: "blue", playerId: "p1", metric: { name: "nearestAllyDistance", value: 4500 }, label: "death 1" },
+    { ruleId: "isolated-death", side: "blue", playerId: "p2", metric: { name: "nearestAllyDistance", value: 5200 }, label: "death 2" },
+    { ruleId: "structure-loss-while-ahead", side: "red", metric: { name: "aliveAdvantage", value: 2 }, label: "tower 1" },
+    { ruleId: "unspent-gold-while-alive", side: "blue", playerId: "p1", metric: { name: "maxUnspentGold", value: 1400 }, label: "gold 1" },
+    { ruleId: "unspent-gold-while-alive", side: "red", playerId: "p6", metric: { name: "maxUnspentGold", value: 1800 }, label: "gold 2" },
+    { ruleId: "missing-coordinates", metric: { name: "framesWithoutCoordinates", value: 3 }, label: "missing coords" },
+    { ruleId: "coverage-sparse-early", metric: { name: "framesWithoutCoordinates", value: 2 }, label: "sparse early" },
+  ];
+  const summary = summarizeWhatWentWrong({ issues }, { limit: 3 });
+  assert.equal(summary.sequenceGapCount, 2);
+  assert.equal(summary.totalRawIssues, 7);
+  assert.equal(summary.groupedIssues.length, 6);
+  assert.equal(summary.visibleIssues.length, 3);
+  assert.equal(summary.hiddenCount, 3);
+  assert.equal(summary.groupedIssues.some((item) => item.ruleId === "sequence-gap"), false);
+  const blueDeaths = summary.groupedIssues.find((item) => item.ruleId === "isolated-death" && item.side === "blue");
+  assert.equal(blueDeaths.count, 2);
+  assert.equal(blueDeaths.maxMetricValue, 5200);
 });

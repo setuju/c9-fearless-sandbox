@@ -3,7 +3,7 @@ import { buildUploadedReplay, buildGridReplayGames, decodeGridFile, parseGridJso
 import { createReplayPlayback } from "./replay-playback.mjs";
 import { appendReplayChart, buildGoldDeltaPoints, buildMajorObjectiveTimings, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
 import { formatWilsonRate } from "./wilson.mjs";
-import { buildFrames, buildTacticalBriefing, buildWhatWentWrong, coverageReport, dedupeAndSort, parseRecords } from "./lol-telemetry.mjs";
+import { buildFrames, buildTacticalBriefing, buildWhatWentWrong, coverageReport, dedupeAndSort, parseRecords, summarizeWhatWentWrong } from "./lol-telemetry.mjs";
 
 const elements = {
   replayDetails: document.querySelector("#grid-replay-details"),
@@ -65,6 +65,7 @@ const elements = {
   telemetryGameStats: document.querySelector("#telemetry-game-stats"),
   telemetryCoverage: document.querySelector("#telemetry-coverage"),
   telemetryIntegrity: document.querySelector("#telemetry-integrity"),
+  telemetryMcpStatus: document.querySelector("#telemetry-mcp-status"),
   telemetryTeams: document.querySelector("#telemetry-team-analysis"),
   telemetryBriefing: document.querySelector("#telemetry-briefing"),
   telemetryWrong: document.querySelector("#telemetry-wrong"),
@@ -89,8 +90,15 @@ let activeReplayPayload = null;
 let hiddenEventCount = 0;
 let activeTelemetryPayload = null;
 let telemetryGames = [];
+let showAllTelemetryWrong = false;
 const enrichmentCache = new Map();
-const enrichmentCooldownMs = 10000;
+const ENRICHMENT_CACHE_TTL_MS = 5 * 60 * 1000;
+const ENRICHMENT_COOLDOWN_MS = 10 * 1000;
+const mcpState = {
+  mode: "ready",
+  cooldownUntil: 0,
+  hasRiotIds: false,
+};
 
 const NO_TIMELINE_EVENTS_MESSAGE = "No relevant timeline events were associated with this game ID.";
 const EVENT_FILTERS = [
@@ -714,6 +722,17 @@ function renderEscort(data) {
   elements.escortContent.append(section);
 }
 
+function formatCauseEvidence(evidence) {
+  if (!evidence || typeof evidence !== "object") return "No additional evidence recorded.";
+  const parts = [];
+  for (const [key, value] of Object.entries(evidence)) {
+    if (value === null || value === undefined || value === "") continue;
+    const label = key.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+    parts.push(`${label}: ${typeof value === "object" ? `${Object.keys(value).length} entries` : value}`);
+  }
+  return parts.length ? parts.join(" · ") : "No additional evidence recorded.";
+}
+
 function renderWinCauses(data) {
   elements.winCauseContent.replaceChildren();
   if (!data) return;
@@ -737,7 +756,13 @@ function renderWinCauses(data) {
       const displayed = cause.displayedGankKillCount === undefined
         ? ""
         : ` · ${cause.displayedGankKillCount} displayed gank kills (raw evidence: ${cause.evidence?.rawGankKillCount ?? 0})`;
-      item.textContent = `${String(cause.type).replaceAll("_", " ")}${displayed} · ${JSON.stringify(cause.evidence ?? {})}`;
+      item.append(textNode("span", `${String(cause.type).replaceAll("_", " ")}${displayed} · ${formatCauseEvidence(cause.evidence)}`));
+      if (cause.evidence && typeof cause.evidence === "object" && Object.keys(cause.evidence).length > 0) {
+        const inspect = document.createElement("details");
+        inspect.className = "telemetry-json-drawer";
+        inspect.append(textNode("summary", "Inspect JSON"), textNode("code", JSON.stringify(cause.evidence)));
+        item.append(inspect);
+      }
       list.append(item);
     }
     section.append(list);
@@ -758,7 +783,8 @@ const CHAMPION_ALIASES = new Map([
   ["jarvaniv", "JarvanIV"], ["leesin", "LeeSin"], ["masteryi", "MasterYi"],
   ["xinzhao", "XinZhao"], ["aurelionsol", "AurelionSol"], ["belveth", "Belveth"],
   ["kogmaw", "KogMaw"], ["reksai", "RekSai"], ["missfortune", "MissFortune"],
-  ["twistedfate", "TwistedFate"], ["nunuandwillump", "Nunu"],
+  ["twistedfate", "TwistedFate"], ["nunuandwillump", "Nunu"], ["nunuwillump", "Nunu"],
+  ["renataglasc", "Renata"], ["ksante", "KSante"], ["leblanc", "Leblanc"], ["kaisa", "Kaisa"],
 ]);
 
 function championKey(name) {
@@ -768,21 +794,25 @@ function championKey(name) {
 function championIcon(name) {
   const label = String(name ?? "").trim();
   const key = championKey(label);
+  const catalogMatch = getChampion(label);
   const ddragonName = ["", "unknown", "un", "none", "n/a", "na"].includes(key)
     ? ""
     : (CHAMPION_ALIASES.get(key) ?? label.replace(/[^A-Za-z0-9]/g, ""));
+  const src = catalogMatch?.squareIconUrl
+    ?? (ddragonName ? `https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${encodeURIComponent(ddragonName)}.png` : "");
   const wrap = document.createElement("span");
   wrap.className = "telemetry-champion-icon";
-  wrap.title = label ? `Champion: ${label}` : "Champion is not mapped in the GRID feed";
-  if (!ddragonName) {
+  wrap.title = label ? `Champion: ${catalogMatch?.displayName ?? label}` : "Champion is not mapped in the GRID feed";
+  if (!src) {
     wrap.append(textNode("span", "—", "champion-icon-placeholder"));
     wrap.title = "No champ in feed";
     return wrap;
   }
   const image = document.createElement("img");
-  image.alt = label;
+  image.alt = catalogMatch?.displayName ?? label;
   image.loading = "lazy";
-  image.src = `https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${encodeURIComponent(ddragonName)}.png`;
+  image.decoding = "async";
+  image.src = src;
   image.onerror = () => {
     image.remove();
     wrap.title = `${label || "Unknown champion"} is not mapped to a Data Dragon portrait`;
@@ -839,19 +869,55 @@ function renderTelemetryBriefing(briefing) {
 function renderTelemetryWrong(wrong) {
   const root = elements.telemetryWrong;
   root.replaceChildren();
-  const issues = (wrong.issues ?? []).filter((issue) => issue.ruleId !== "sequence-gap");
-  if (!issues.length) root.append(textNode("p", "No rule-based finding met its observed threshold."));
-  for (const issue of issues) {
+  const summary = summarizeWhatWentWrong(wrong, { limit: 6 });
+  if (!summary.groupedIssues.length) {
+    root.append(textNode("p", "No rule-based finding met its observed threshold."));
+    return;
+  }
+  const visible = showAllTelemetryWrong ? summary.groupedIssues : summary.visibleIssues;
+  const header = document.createElement("div");
+  header.className = "telemetry-wrong-summary";
+  header.append(textNode("span", `Showing ${visible.length} of ${summary.groupedIssues.length} grouped findings (${summary.totalRawIssues} total)`));
+  if (summary.sequenceGapCount > 0) {
+    header.append(textNode("span", `${summary.sequenceGapCount} sequence gap(s) in Feed Integrity`, "telemetry-gap-note"));
+  }
+  root.append(header);
+
+  for (const issue of visible) {
     const card = document.createElement("article");
-    card.className = "telemetry-issue-card";
-    card.append(textNode("strong", issue.ruleId ?? "rule-based finding", "telemetry-rule-badge"));
+    card.className = `telemetry-issue-card telemetry-severity-${issue.severity}`;
+    const badgeRow = document.createElement("div");
+    badgeRow.className = "telemetry-issue-badges";
+    badgeRow.append(textNode("strong", `${issue.severity.toUpperCase()} · ${issue.ruleId ?? "rule-based finding"}`, "telemetry-rule-badge"));
+    if (issue.count > 1) {
+      badgeRow.append(textNode("span", `${issue.count}x`, "telemetry-count-badge"));
+    }
+    card.append(badgeRow);
     card.append(textNode("p", issue.label ?? "Observed rule condition."));
     card.append(textNode("span", `${issue.side ?? issue.playerId ?? "match"} · ${issue.metric?.name ?? "metric"}: ${issue.metric?.value ?? "Not in GRID feed"} vs ${issue.threshold?.name ?? "threshold"}: ${issue.threshold?.value ?? "Not in GRID feed"}`, "telemetry-metric-pill"));
     if (issue.fallbackReason) card.append(textNode("small", issue.fallbackReason));
     const inspect = document.createElement("details");
-    inspect.append(textNode("summary", "Inspect JSON"), textNode("code", JSON.stringify(issue)));
+    inspect.className = "telemetry-json-drawer";
+    inspect.append(
+      textNode("summary", issue.count > 1 ? `Inspect JSON (${issue.count} events)` : "Inspect JSON"),
+      textNode("code", JSON.stringify(issue.count > 1 ? issue.items : issue)),
+    );
     card.append(inspect);
     root.append(card);
+  }
+
+  if (summary.hiddenCount > 0) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "button button-quiet telemetry-show-all";
+    toggle.textContent = showAllTelemetryWrong
+      ? "Show top 6"
+      : `Show all (${summary.groupedIssues.length})`;
+    toggle.addEventListener("click", () => {
+      showAllTelemetryWrong = !showAllTelemetryWrong;
+      renderTelemetryWrong(wrong);
+    });
+    root.append(toggle);
   }
 }
 
@@ -859,11 +925,57 @@ function renderTelemetryIntegrity(coverage) {
   const root = elements.telemetryIntegrity;
   root.replaceChildren();
   const gaps = coverage.sequenceGaps ?? [];
+  const totalMissing = gaps.reduce((sum, gap) => sum + (Number(gap.missing) || 0), 0);
   const note = gaps.length
-    ? `${gaps.length} sequence gap${gaps.length === 1 ? "" : "s"} detected; timeline continuity may be incomplete.`
+    ? `${gaps.length} sequence gap${gaps.length === 1 ? "" : "s"} detected (${totalMissing} missing); timeline continuity may be incomplete.`
     : "No sequence gaps detected in the processed GRID feed.";
   root.append(textNode("strong", "FEED INTEGRITY"), textNode("span", note));
+  if (gaps.length > 0) {
+    const details = document.createElement("details");
+    details.className = "telemetry-integrity-details";
+    details.append(textNode("summary", `View gaps (${gaps.length})`));
+    const list = document.createElement("ul");
+    for (const gap of gaps.slice(0, 12)) {
+      list.append(textNode("li", `Seq ${gap.afterSequence} → ${gap.beforeSequence} (${gap.missing} missing)`));
+    }
+    if (gaps.length > 12) {
+      list.append(textNode("li", `…and ${gaps.length - 12} more gap(s)`));
+    }
+    details.append(list);
+    root.append(details);
+  }
   root.classList.toggle("telemetry-integrity-warning", gaps.length > 0);
+}
+
+function updateMcpStatusBar() {
+  const root = elements.telemetryMcpStatus;
+  if (!root) return;
+  root.replaceChildren();
+  const now = Date.now();
+  const cachedCount = [...enrichmentCache.values()].filter((entry) => entry?.payload && entry.expiresAt > now).length;
+  let pillText = "Ready · Click Enrich";
+  let pillClass = "telemetry-mcp-pill";
+
+  if (mcpState.cooldownUntil > now) {
+    const remaining = Math.max(1, Math.ceil((mcpState.cooldownUntil - now) / 1000));
+    pillText = `Cooldown (${remaining}s)`;
+    pillClass += " is-cooldown";
+  } else if (mcpState.mode === "not_configured") {
+    pillText = "Not configured · GRID only";
+    pillClass += " is-disabled";
+  } else if (!mcpState.hasRiotIds) {
+    pillText = "No Riot IDs · GRID only";
+    pillClass += " is-disabled";
+  } else if (cachedCount > 0 || mcpState.mode === "configured") {
+    pillText = `Configured · Cached (${cachedCount})`;
+    pillClass += " is-cached";
+  }
+
+  root.append(
+    textNode("strong", "RIOT MCP"),
+    textNode("span", pillText, pillClass),
+    textNode("span", "Click-triggered · read-only · cached · respects Retry-After", "telemetry-mcp-note"),
+  );
 }
 
 function gameCatalogLabel(entry, index) {
@@ -874,34 +986,94 @@ function gameCatalogLabel(entry, index) {
   return `Game ${index + 1} · ${entry.gameId} · ${sides.join(" vs ")} · ${entry.frames.length} frames · ${entry.coverage.coordinateCoveragePct}% coords`;
 }
 
+function parseMcpToolError(payload, response) {
+  const rawText = payload?.error?.message ?? payload?.result?.content?.[0]?.text ?? "";
+  let parsed = null;
+  if (typeof rawText === "string" && rawText.trim().startsWith("{")) {
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = null;
+    }
+  }
+  const headerRetry = Number(response?.headers?.get?.("Retry-After"));
+  const retryAfterSeconds = Number.isFinite(Number(parsed?.retryAfterSeconds))
+    ? Number(parsed.retryAfterSeconds)
+    : (Number.isFinite(headerRetry) && headerRetry > 0 ? headerRetry : null);
+  return {
+    code: parsed?.error ?? null,
+    message: parsed?.message ?? (rawText || "Riot MCP request failed"),
+    retryAfterSeconds,
+  };
+}
+
 async function enrichPlayer(player, button, status) {
   const key = `${player.id}:${player.name ?? ""}`;
   const now = Date.now();
   const cached = enrichmentCache.get(key);
-  if (cached?.until > now) { status.textContent = `Cooldown ${Math.ceil((cached.until - now) / 1000)}s`; return; }
+  if (cached?.payload && cached.expiresAt > now) {
+    status.textContent = "Cached · MCP loaded";
+    updateMcpStatusBar();
+    return;
+  }
+  const activeCooldown = Math.max(mcpState.cooldownUntil, cached?.cooldownUntil ?? 0);
+  if (activeCooldown > now) {
+    const remaining = Math.max(1, Math.ceil((activeCooldown - now) / 1000));
+    status.textContent = `Cooldown ${remaining}s`;
+    updateMcpStatusBar();
+    return;
+  }
   const match = String(player.name ?? "").match(/^\s*(.+?)\s*#\s*([A-Za-z0-9]{3,5})\s*$/);
-  if (!match) { status.textContent = "GRID facts only · Riot ID unavailable"; return; }
+  if (!match) {
+    status.textContent = "GRID only · No Riot ID";
+    updateMcpStatusBar();
+    return;
+  }
   const [, gameName, tagLine] = match;
   button.disabled = true;
   status.textContent = "Requesting Riot MCP…";
   try {
     const response = await fetch("/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: key, method: "tools/call", params: { name: "riot_account_by_riot_id", arguments: { region: "americas", gameName, tagLine } } }) });
     const payload = await response.json();
-    if (payload.error || payload.result?.isError) throw new Error(payload.error?.message ?? payload.result?.content?.[0]?.text ?? "Riot MCP request failed");
-    enrichmentCache.set(key, { until: now + enrichmentCooldownMs, payload: payload.result });
-    status.textContent = "Riot MCP enrichment loaded";
+    if (!response.ok || payload.error || payload.result?.isError) {
+      const err = parseMcpToolError(payload, response);
+      if (err.code === "not_configured") {
+        mcpState.mode = "not_configured";
+        status.textContent = "GRID only · MCP unconfigured";
+        enrichmentCache.set(key, { cooldownUntil: now + ENRICHMENT_COOLDOWN_MS });
+        return;
+      }
+      if (err.code === "rate_limited" || response.status === 429) {
+        const waitMs = Math.max((err.retryAfterSeconds ?? 10) * 1000, ENRICHMENT_COOLDOWN_MS);
+        mcpState.mode = "cooldown";
+        mcpState.cooldownUntil = now + waitMs;
+        enrichmentCache.set(key, { cooldownUntil: now + waitMs });
+        status.textContent = `Cooldown ${Math.ceil(waitMs / 1000)}s`;
+        return;
+      }
+      throw new Error(err.message);
+    }
+    enrichmentCache.set(key, { payload: payload.result, expiresAt: now + ENRICHMENT_CACHE_TTL_MS, cooldownUntil: 0 });
+    mcpState.mode = "configured";
+    status.textContent = "Cached · MCP loaded";
   } catch (error) {
     status.textContent = error.message || "Riot MCP unavailable";
-    enrichmentCache.set(key, { until: now + enrichmentCooldownMs });
-  } finally { button.disabled = false; }
+    enrichmentCache.set(key, { cooldownUntil: now + ENRICHMENT_COOLDOWN_MS });
+  } finally {
+    button.disabled = false;
+    updateMcpStatusBar();
+  }
 }
 
 function renderTelemetryGame(game, games) {
+  showAllTelemetryWrong = false;
   elements.telemetryGameStats.textContent = `${games.length} game${games.length === 1 ? "" : "s"} · ${game.frames.length} frames · ${game.gameId}`;
   elements.telemetryCoverage.textContent = `Coverage: ${game.coverage.coordinateCoveragePct}% coordinates · ${game.coverage.sequenceGaps.length} sequence gap(s) · ${game.coverage.missingCoords} missing player samples. Missing fields are shown as N/A in feed.`;
   renderTelemetryIntegrity(game.coverage);
   elements.telemetryTeams.replaceChildren();
   const lastFrame = game.frames.at(-1);
+  let anyRiotId = false;
+  const now = Date.now();
   for (const side of ["blue", "red"]) {
     const players = lastFrame?.players.filter((player) => player.side === side) ?? [];
     const card = document.createElement("article");
@@ -919,21 +1091,40 @@ function renderTelemetryGame(game, games) {
       row.append(championIcon(player.champion), textNode("span", name, "telemetry-player-name"));
       const actions = document.createElement("span");
       actions.className = "telemetry-player-actions";
-      const status = textNode("small", "GRID facts only", "telemetry-player-status");
+      const status = textNode("small", "GRID only", "telemetry-player-status");
       const hasRiotId = /^\s*.+?\s*#\s*[A-Za-z0-9]{3,5}\s*$/.test(String(player.name ?? ""));
+      const cacheKey = `${player.id}:${player.name ?? ""}`;
+      const cached = enrichmentCache.get(cacheKey);
       if (hasRiotId) {
+        anyRiotId = true;
         const enrich = document.createElement("button");
-        enrich.type = "button"; enrich.className = "button button-quiet"; enrich.textContent = "Enrich";
+        enrich.type = "button";
+        enrich.className = "button button-quiet telemetry-enrich-btn";
+        enrich.textContent = "Enrich";
         enrich.title = "Request optional Riot MCP account enrichment";
+        if (cached?.payload && cached.expiresAt > now) {
+          status.textContent = "Cached · MCP loaded";
+        } else if (Math.max(mcpState.cooldownUntil, cached?.cooldownUntil ?? 0) > now) {
+          const remaining = Math.max(1, Math.ceil((Math.max(mcpState.cooldownUntil, cached?.cooldownUntil ?? 0) - now) / 1000));
+          status.textContent = `Cooldown ${remaining}s`;
+        } else {
+          status.textContent = "Riot ID ready";
+        }
         enrich.addEventListener("click", () => enrichPlayer(player, enrich, status));
         actions.append(enrich);
       } else {
-        status.textContent = "GRID facts only · no valid Riot ID";
+        status.textContent = "GRID only · No Riot ID";
       }
-      actions.append(status); row.append(actions); card.append(row);
+      actions.append(status);
+      row.append(actions);
+      card.append(row);
     }
     elements.telemetryTeams.append(card);
   }
+  mcpState.hasRiotIds = anyRiotId;
+  if (!anyRiotId && mcpState.mode !== "not_configured") mcpState.mode = "no_ids";
+  else if (anyRiotId && mcpState.mode === "no_ids") mcpState.mode = "ready";
+  updateMcpStatusBar();
   renderTelemetryBriefing(game.briefing);
   renderTelemetryWrong(game.wrong);
 }
@@ -1139,6 +1330,7 @@ async function uploadGridFile() {
   elements.uploadStatus.textContent = `Reading and decompressing ${files.length} file${files.length === 1 ? "" : "s"} in this browser…`;
   try {
     await new Promise((resolve) => requestAnimationFrame(resolve));
+    await loadDetailsCatalogs();
     const decodedFiles = await Promise.all(files.map(async (file) => ({ file, text: await decodeGridFile(file.name, new Uint8Array(await file.arrayBuffer())) })));
     const text = decodedFiles.map(({ text }) => text).join("\n");
     const telemetryRecords = decodedFiles.flatMap(({ file, text: fileText }) => parseRecords(fileText, file.name).records);

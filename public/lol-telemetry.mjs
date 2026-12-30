@@ -601,3 +601,68 @@ export function buildWhatWentWrong(frames, options = {}) {
   }
   return { source: "rule-based", issues };
 }
+
+const ISSUE_SEVERITY = new Map([
+  ["structure-loss-while-ahead", { severity: "high", rank: 3, category: "macro" }],
+  ["isolated-death", { severity: "high", rank: 3, category: "tactical" }],
+  ["unspent-gold-while-alive", { severity: "medium", rank: 2, category: "economy" }],
+  ["missing-economy-snapshots", { severity: "low", rank: 1, category: "coverage" }],
+  ["missing-coordinates", { severity: "low", rank: 1, category: "coverage" }],
+  ["coverage-sparse-early", { severity: "low", rank: 1, category: "coverage" }],
+]);
+
+/**
+ * Group and rank rule-based findings for UI display, excluding sequence-gap
+ * entries (which belong in the top Feed Integrity bar).
+ */
+export function summarizeWhatWentWrong(wrongOrIssues, { limit = 6 } = {}) {
+  const rawIssues = Array.isArray(wrongOrIssues) ? wrongOrIssues : (wrongOrIssues?.issues ?? []);
+  const sequenceGaps = rawIssues.filter((issue) => issue?.ruleId === "sequence-gap");
+  const filtered = rawIssues.filter((issue) => issue && issue.ruleId !== "sequence-gap");
+
+  const groups = new Map();
+  for (const issue of filtered) {
+    const meta = ISSUE_SEVERITY.get(issue.ruleId) ?? { severity: "medium", rank: 2, category: "general" };
+    const groupKey = meta.category === "coverage"
+      ? String(issue.ruleId)
+      : `${issue.ruleId}|${issue.side ?? "match"}`;
+    const existing = groups.get(groupKey);
+    const metricValue = Number(issue.metric?.value);
+    const numericMetric = Number.isFinite(metricValue) ? metricValue : 0;
+    if (!existing) {
+      groups.set(groupKey, {
+        ...issue,
+        severity: meta.severity,
+        rank: meta.rank,
+        category: meta.category,
+        count: 1,
+        maxMetricValue: numericMetric,
+        items: [issue],
+      });
+    } else {
+      existing.count += 1;
+      existing.items.push(issue);
+      if (numericMetric > existing.maxMetricValue) {
+        existing.maxMetricValue = numericMetric;
+        existing.metric = issue.metric;
+        existing.label = issue.label;
+      }
+    }
+  }
+
+  const ranked = [...groups.values()].sort((left, right) =>
+    right.rank - left.rank
+    || right.count - left.count
+    || right.maxMetricValue - left.maxMetricValue
+    || compareText(left.ruleId ?? "", right.ruleId ?? "")
+    || compareText(left.side ?? "", right.side ?? ""));
+
+  const safeLimit = Math.max(1, Number(limit) || 6);
+  return {
+    totalRawIssues: filtered.length,
+    sequenceGapCount: sequenceGaps.length,
+    groupedIssues: ranked,
+    visibleIssues: ranked.slice(0, safeLimit),
+    hiddenCount: Math.max(0, ranked.length - safeLimit),
+  };
+}
