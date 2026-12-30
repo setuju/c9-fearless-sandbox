@@ -363,7 +363,11 @@ async function fetchReplayPayload(selection) {
       itemCatalogAvailable: itemPayload.itemCatalogAvailable ?? false,
     });
   }
-  const focusedPayload = { ...payload, timeline: [selectedEvent] };
+  // The visual check only needs one timeline event. Do not copy raw GRID
+  // telemetry envelopes into the Runtime.evaluate string; those records can
+  // be much larger than the focused replay and can stall the CDP call.
+  const { telemetryRecords: _telemetryRecords, ...payloadWithoutTelemetry } = payload;
+  const focusedPayload = { ...payloadWithoutTelemetry, timeline: [selectedEvent] };
   const focusedResponseText = JSON.stringify(focusedPayload);
   return {
     responseText: focusedResponseText,
