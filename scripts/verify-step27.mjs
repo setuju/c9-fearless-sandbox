@@ -501,14 +501,21 @@ async function waitForAssets(page) {
 
 async function waitForFonts(page) {
   const deadline = Date.now() + 5_000;
-  let observed = { cinzel: false, jetBrainsMono: false };
+  let observed = { dmMono: false, dmSans: false, spaceGrotesk: false };
   while (Date.now() < deadline) {
-    observed = await evaluate(page, `({
-      cinzel: document.fonts.check("16px Cinzel"),
-      jetBrainsMono: document.fonts.check('16px "JetBrains Mono"'),
-      status: document.readyState,
-    })`);
-    if (observed.cinzel && observed.jetBrainsMono) return observed;
+    observed = await evaluate(page, `(async () => {
+        const fonts = {
+          dmMono: '16px "DM Mono"',
+          dmSans: '16px "DM Sans"',
+          spaceGrotesk: '16px "Space Grotesk"',
+        };
+        await Promise.allSettled(Object.values(fonts).map((font) => document.fonts.load(font, "C9")));
+        return {
+          ...Object.fromEntries(Object.entries(fonts).map(([name, font]) => [name, document.fonts.check(font)])),
+          status: document.readyState,
+        };
+      })()`);
+    if (observed.dmMono && observed.dmSans && observed.spaceGrotesk) return observed;
     await sleep(250);
   }
   return observed;
@@ -573,8 +580,9 @@ async function inspectCard(page, errors, imageState, fontState, readyState) {
       },
       cue: { text: cue, kind: card.dataset.kind, styles: styleFor(card.querySelector(".event-card-cue")) },
       fonts: {
-        cinzel: document.fonts.check("16px Cinzel"),
-        jetBrainsMono: document.fonts.check('16px "JetBrains Mono"'),
+        dmMono: document.fonts.check('16px "DM Mono"'),
+        dmSans: document.fonts.check('16px "DM Sans"'),
+        spaceGrotesk: document.fonts.check('16px "Space Grotesk"'),
       },
       brokenItemImages: [...(window.__step27BrokenItemImages ?? [])],
       brokenSplashSrc: window.__step27BrokenSplashSrc ?? null,
@@ -595,7 +603,7 @@ function buildOracle(snapshot, screenshotBytes, warnings) {
   const itemImages = dom?.items?.images ?? [];
   const marker = dom?.minimap?.markerBounds;
   const splashLoaded = Boolean(dom?.splash?.complete && dom.splash.naturalWidth > 0);
-  const fontsLoaded = Boolean(dom?.fonts?.cinzel && dom.fonts.jetBrainsMono);
+  const fontsLoaded = Boolean(dom?.fonts?.dmMono && dom.fonts.dmSans && dom.fonts.spaceGrotesk);
   const cueMatches = dom?.cue?.kind === "combat" && /close range|likely a gank/i.test(dom?.cue?.text ?? "");
   const itemImagesValid = itemImages.length > 0
     && dom.items.buttonCount > 0
@@ -635,8 +643,8 @@ function buildOracle(snapshot, screenshotBytes, warnings) {
       observed: dom?.cue ?? null,
     },
     {
-      criterion: "Cinzel and JetBrains Mono fonts loaded",
-      selector: "document.fonts.check('16px Cinzel') and document.fonts.check('16px \"JetBrains Mono\"')",
+      criterion: "DM Mono, DM Sans, and Space Grotesk fonts loaded",
+      selector: "document.fonts.check('16px \"DM Mono\"') and document.fonts.check('16px \"DM Sans\"') and document.fonts.check('16px \"Space Grotesk\"')",
       status: fontsLoaded ? "pass" : "partial",
       observed: dom?.fonts ?? null,
       reason: fontsLoaded ? undefined : "FONTS_TIMEOUT: one or more requested font checks remained false after 5 seconds",
@@ -805,7 +813,7 @@ async function runBrowserVerification(browser, warnings) {
   if (!dom.splash?.complete || dom.splash.naturalWidth <= 0) {
     warnings.push({ code: "SPLASH_BROKEN", src: dom.splash?.src ?? null, complete: dom.splash?.complete ?? false, naturalWidth: dom.splash?.naturalWidth ?? 0 });
   }
-  if (!dom.fonts?.cinzel || !dom.fonts?.jetBrainsMono) {
+  if (!dom.fonts?.dmMono || !dom.fonts?.dmSans || !dom.fonts?.spaceGrotesk) {
     warnings.push({ code: "FONTS_TIMEOUT", fonts: dom.fonts ?? null });
   }
   const oracle = buildOracle(snapshot, screenshotBytes, warnings);
