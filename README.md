@@ -4,7 +4,7 @@ A freeform tournament draft simulator with a supporting GRID history training de
 
 ## Run and test
 
-Requires Node.js 24.x. Local GRID reconstruction also requires the `zstd` command-line tool and a local GRID starter checkout. Install the parent repository's build-time tools from the repository root with `npm install`. From this directory:
+Requires Node.js 26.15.1 or a later 26.x release (see [`docs/10-NODE-RUNTIME-UPGRADE.md`](./docs/10-NODE-RUNTIME-UPGRADE.md) for the runtime upgrade and operations runbook). Local GRID reconstruction also requires the `zstd` command-line tool and a local GRID starter checkout. Install the parent repository's build-time tools from the repository root with `npm install`. From this directory:
 
 ```bash
 npm run dev

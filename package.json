@@ -4,6 +4,9 @@
   "description": "Fearless Draft coaching platform with GRID replay, empirical win rates, and deterministic CDP verification — Cloud9 × JetBrains Hackathon 2026",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=26.15.1 <27"
+  },
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
