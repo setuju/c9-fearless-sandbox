@@ -32,9 +32,9 @@
       </nav>
 
       <main class="legal-main">
-        <p class="eyebrow">Guide · five pages, one loop</p>
+        <p class="eyebrow">Guide · routes, evidence, one loop</p>
         <h1>How to use C9 Coach Lab</h1>
-        <p class="legal-lede">Practice a draft, check what teams have actually done, replay a match event by event, then test yourself against a recorded draft.</p>
+        <p class="legal-lede">Practice a draft, inspect observed team and player evidence, replay a match event by event, then test yourself against a recorded draft.</p>
         <section class="legal-section">
           <h2>1. Practice a draft in the Simulator</h2>
           <ol>
@@ -45,8 +45,8 @@
           </ol>
         </section>
         <section class="legal-section">
-          <h2>2. Read team tendencies on Teams</h2>
-          <p><a href="/teams">Teams</a> shows observed draft profiles and role-level pick and ban patterns for the teams in the bundled sample. The sample is small, so the counts are descriptive and are not probabilities.</p>
+          <h2>2. Read team tendencies on Teams and Intel</h2>
+          <p><a href="/teams">Teams</a> shows observed draft profiles, objective tempo, player records, and winner-logic cards for the available sample. <a href="/intel">Intel Info</a> separates Team, Player, and Overview &amp; Lineage views over the derived local GRID dataset. Read the numerator, denominator, sample size, and source label before acting; small counts are descriptive and are not probabilities.</p>
         </section>
         <section class="legal-section">
           <h2>3. Replay a match on Replay</h2>
@@ -56,11 +56,17 @@
             <li><strong>Load Sample Replay</strong> for a synthetic, clearly labeled example.</li>
             <li><strong>Choose a local GRID game</strong>. This option only appears when you run the app yourself with a GRID dataset configured through <code>STL_DATA_DIR</code>.</li>
           </ul>
-          <p>Use Play, Pause, Step Back, Step Forward, and the speed control to move through the timeline. Select an item or champion on an event card for details. The Match Summary shows the full-game Gold Delta, timed Drake and Baron markers when available, and the Objective Trade Matrix.</p>
+          <p>Coach mode is the default: read the verdict, domino chain, and next actions before technical metadata. Use Highlights markers to jump to observed moments, or switch to Full ZST for the complete loaded sequence with side/lane filters. Play, Pause, Step Back, Step Forward, the speed control, the scrubber, and the event filters all share one playback position.</p>
+          <p>Open Analyst when you need identifiers, thresholds, team telemetry, closed JSON drawers, or the Markdown/JSON tactical briefing exports. The Filter Events disclosure is kept out of the scrubber flow, and desktop event cards use the verified 16:9 capture frame.</p>
+          <p>Select an item or champion on an event card for details. The Match Summary shows the full-game Gold Delta, timed Drake and Baron markers when available, and the Objective Trade Matrix.</p>
           <p>Uploaded files are shown as unverified: no winner, win or loss attribution, or measured rate is inferred from an upload.</p>
         </section>
         <section class="legal-section">
-          <h2>4. Test yourself on Scenario</h2>
+          <h2>4. Review the historical profile</h2>
+          <p><a href="/history">History</a> shows the eight-series Karmine Corp profile and links into the dedicated <a href="/scenario">Scenario</a> lobby. The later Team Vitality series is held out from the profile. Forecast agreement is a training proxy over recorded draft actions, not match-outcome correctness.</p>
+        </section>
+        <section class="legal-section">
+          <h2>5. Test yourself on Scenario</h2>
           <p><a href="/scenario">Scenario</a> lets you choose a recorded pro draft and forecast its hidden picks and bans. Your score reflects agreement with the recorded draft actions, not the match outcome.</p>
         </section>
         <section class="legal-section">
@@ -75,7 +81,7 @@
           <h2>Run it locally</h2>
           <p>With Node.js 26.15.1 or a later 26.x release installed, run <code>npm install</code> and then <code>npm run dev</code> in the project folder, and open <code>http://127.0.0.1:4173</code>. Reconstructing local GRID games also needs the <code>zstd</code> command-line tool and a GRID dataset you are licensed to use.</p>
         </section>
-        <p class="legal-updated">Last updated: December 8, 2026</p>
+        <p class="legal-updated">Last updated: January 1, 2027</p>
       </main>
 
       <footer class="site-footer">

@@ -1,7 +1,7 @@
 # Node.js 26 runtime upgrade runbook
 
 **Repository:** `c9-fearless-sandbox`<br>
-**As of:** 2026-12-31<br>
+**As of:** 2027-01-01<br>
 **Target:** Node.js `26.15.1` or a later patched `26.x` release<br>
 **Repository contract:** `.nvmrc` is `26.15.1`; `package.json` requires `>=26.15.1 <27`.
 
@@ -44,27 +44,25 @@ find . -maxdepth 3 -type f \( -name '.nvmrc' -o -name '.node-version' \
   -not -path './node_modules/*' -print
 ```
 
-The current repository audit found `.nvmrc`, `package.json` engines metadata, one
+The current repository audit found `.nvmrc`, `package.json` engines metadata, the
+synchronized `.junie/AGENTS.md` and `public/story-guidelines.txt` guidance, one
 Qodana workflow (`.github/workflows/qodana_code_quality.yml`), and `vercel.json`.
-It found no Dockerfile, Compose file, Kubernetes manifest, GitLab pipeline, or Node
-setup workflow. `vercel.json` contains rewrites and headers but no Node runtime pin.
-The broad audit returned these stale or historical matches, each requiring review:
+The active guides now state Node `26.15.1` and the measured `360`/`12` test
+contracts. It found no Dockerfile, Compose file, Kubernetes manifest, GitLab
+pipeline, or Node setup workflow. `vercel.json` contains rewrites and headers but
+no Node runtime pin. The scaffold guide is also reconciled to Node 26.
 
-- `.junie/AGENTS.md:27` and `public/story-guidelines.txt:27` contain the old
-  `Node 24.21.0` baseline; these are agent/project guidance files and are reported,
-  not edited by this runbook.
-- `SCAFFOLD-README.md:7` says `Node.js 20 or newer`; this is historical scaffold
-  documentation, not the application runtime selector.
-- `docs/process/1stPrompt.md:27-28` recommends Node 20.18.1+/Node 20 LTS; these
-  are historical process notes and are intentionally not dumped or edited here.
+The remaining old-major matches are historical or non-runtime context:
+
+- `docs/process/1stPrompt.md:27-28` records the original Node 20 planning gate;
+  it is a historical process note, not an application selector.
 - `scripts/checksys.sh:20` and `:24` mention Node 20 LTS/20+; its legacy
   minimum-major check does allow that setup flow to continue below this repository
   contract, but it does not select the deployed application runtime. It is reported
   as tooling guidance requiring a follow-up decision, not changed in this pass.
-- `public/how-to-use.html:76` was a user-facing Node 24 prerequisite. It is in the
-  existing dirty frontend worktree and was surgically updated in this pass to say
-  Node `26.15.1` or a later `26.x` release; all surrounding user edits remain
-  untouched.
+- `docs/05-DIRECTION-DECISION.md` retains the wording that Node 20 was the
+  pre-implementation readiness gate and immediately records the shipped Node 26
+  contract in its addendum.
 
 Review every result rather than treating prose as an active runtime selector. After
 the user-facing correction, rerun the command above and retain the remaining
@@ -395,9 +393,11 @@ tail -n 40 /tmp/test-vercel.log
 tail -n 80 /tmp/verify-step27.log
 ```
 
-Record the actual pass/fail totals from the logs, not the historical guideline
-count. The browser gate must print `STEP 27 PASSED`; the known Cinzel font timeout
-may remain an accepted `partial`, but any other partial or failure blocks rollout.
+Record the actual pass/fail totals from the logs, not a copied historical count.
+The current browser oracle checks DM Sans, DM Mono, and Space Grotesk and must print
+`STEP 27 PASSED`; any unexpected partial or failure blocks rollout. A WSL 1
+Chromium/CDP startup timeout may be retried once as external infrastructure, but
+the first log and the retry result must both be reported.
 If a mandatory command fails, preserve the complete relevant log, classify the
 cause as runtime/dependency/application/infrastructure, stop the rollout, and do
 not use an inline workaround or a skip flag.
@@ -695,8 +695,8 @@ Unexecuted provider/container/Kubernetes steps and reason:
 These are facts from the repository audit, not a claim that every deployment has
 already been upgraded:
 
-- The audited local shell is Node `v24.21.0` and npm `11.19.0`; it is below the
-  repository target and must not be used to claim a Node 26 rollout.
+- The controlled local shell selected Node `v26.15.1` and npm `11.21.3`; a shell
+  that resolves a system Node must not be used to claim a Node 26 rollout.
 - `.nvmrc` is `26.15.1`; `package.json` and the root lock metadata require
   `>=26.15.1 <27`.
 - The only CI workflow is Qodana; it does not pin the application Node runtime.
@@ -705,17 +705,18 @@ already been upgraded:
   settings remain to be verified for the connected project. Its valid engines
   range selects Vercel's Node 26.x major, but the function patch is provider-
   managed and must be checked in function runtime logs.
-- The repo-wide stale-pin audit returned `.junie/AGENTS.md:27`,
-  `public/story-guidelines.txt:27`, `SCAFFOLD-README.md:7`,
-  `docs/process/1stPrompt.md:27-28`, `scripts/checksys.sh:20,24`, and the former
-  `public/how-to-use.html:76` Node 24 prerequisite. The latter was corrected in
-  this pass to Node `26.15.1+` on 26.x; the other matches are classified above and
-  remain unedited by this runbook.
-- The previous repository gates ran under Node 24 with `npm test`: 356 pass, 0
-  fail; `npm run test:vercel`: 12 pass, 0 fail. These are baseline results, not
-  Node 26 validation. A later controlled upgrade must capture fresh logs using
-  the commands above, including the configured Step 27 timeout command.
-- This runbook is the only file added for Step 2. Existing dirty frontend/test
-  changes and `.junie/plans/upgrade-node-runtime-26.md` are preserved. No
-  protected file, `.env.local`, secret, `/mcp` behavior, or `RIOT_API_KEY`
-  handling is changed by the runtime documentation.
+- The remaining repo-wide old-major matches are classified above as historical
+  process/tooling context; active README, scaffold, agent-guide, Story mirror, and
+  How to Use copy all state Node `26.15.1+` on 26.x.
+- The current test contract is `npm test`: 360 pass, 0 fail, and
+  `npm run test:vercel`: 12 pass, 0 fail. Capture fresh logs after any source,
+  public, script, or test change; do not treat these counts as a substitute for
+  executing the commands.
+- The latest controlled full audit found 3 critical and 3 moderate development-only
+  Vitest/Vite findings; `npm audit --omit=dev --audit-level=high` found 0. No forced
+  remediation was applied, so the full audit remains a release blocker.
+- The replay baseline `ee85e3e` restores the desktop event-card ratio to 16:9;
+  verification must retain the exact capture dimensions and oracle output.
+- Existing dirty frontend/test changes and `.junie/plans/upgrade-node-runtime-26.md`
+  are preserved. No protected file, `.env.local`, secret, `/mcp` behavior, or
+  `RIOT_API_KEY` handling is changed by this runbook.

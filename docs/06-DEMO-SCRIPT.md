@@ -1,16 +1,17 @@
-# 3:00 Demo Script
+# 3:00 Jury Demo Script
 
-This walkthrough shows the two timed pages of the deployed app: the freeform simulator and the history page. The freeform simulator is independent of the GRID fixture; the history page uses the held-out Karmine Corp–Team Vitality scenario. The Intel Info tab is not in the timed walkthrough.
+This walkthrough uses the shipped route split after `ee85e3e`. The simulator is independent of the GRID fixture; Teams and Intel show bounded observations; Replay is the coach-first evidence surface; and History/Scenario use the held-out Karmine Corp–Team Vitality draft. Keep raw GRID files and secrets off-screen.
 
 | Time | Screen | Voiceover |
 |---|---|---|
-| 0:00–0:20 | Open `/` (simulator). Click “Play Blue”, start a draft. | “Two pages. One product. First, the freeform simulator.” |
-| 0:20–1:10 | Complete 3 picks + 1 AI response. Point at the loading art, item groups under each pick, counter-fit score in the preview panel. | “Real tournament draft order. Real champion art. Item suggestions for every pick: core, counter based on the lane matchup, and team synergy.” |
-| 1:10–1:40 | Click an item icon → drawer opens with stats, build path, reason. Close. Copy draft summary. | “Every recommendation is auditable. Every item has a build path and a reason.” |
-| 1:40–2:10 | Click “GRID History” → show the Karmine Corp profile card, then start a forecast and reveal the actual action. | “Second page: GRID data. The simulator is the freeform sandbox. History is the training ground against a real opponent.” |
-| 2:10–2:40 | Show `c9-fearless-sandbox/src/counterEngine.mjs` (`COUNTER_WEIGHTS`), `champion-roles.json` (`threatTags`, `laneOpponentSoftCounters`), and `.junie/plans/hackathon-direction-spec.md`. | “The counter engine weights lane matchup at 45% for top lane, 35% for mid. Roles differ because the game differs.” |
-| 2:40–3:00 | End card with live URL, repo URL, and license. | “Live at c9-fearless-sandbox-ec0track.vercel.app. Open source. Built with Junie by JetBrains.” |
+| 0:00–0:20 | Open `/` and enter `/simulator`; choose Blue and GameMaster. | “Start with a blank Fearless board. These draft and item projections are labeled heuristic—they are not match predictions.” |
+| 0:20–0:55 | Complete a few picks and show live projection, item drawer, Coach’s Corner, and the empirical/heuristic source labels. | “The simulator explains its rules and keeps unavailable live context—wave, vision, gold, cooldowns—out of the claim.” |
+| 0:55–1:20 | Open `/teams`, then `/intel`; show a profile card, numerator/denominator, and Team/Player/Overview & Lineage tabs. | “Observed counts, derived intervals, advisories, and heuristics remain separate so a small sample does not masquerade as certainty.” |
+| 1:20–2:10 | Open `/replay`, load the synthetic sample, and show default Coach mode: verdict, domino chain, action prompts, Highlights markers, scrubber, and synchronized Blue/Red cards. | “Replay turns observed GRID events into review leads. Highlights is the fast coaching read; the honesty line says to verify wave state and TP.” |
+| 2:10–2:35 | Switch to Full ZST, demonstrate side/lane filters, open Analyst, and download the Markdown/JSON briefing. | “The same playback cursor can expose the full local sequence without moving raw identifiers into the coach summary.” |
+| 2:35–2:50 | Open `/scenario` or `/history` and show the held-out forecast loop. | “This is a training proxy against recorded draft actions, not match-outcome correctness.” |
+| 2:50–3:00 | End on `/story`, `/methodology`, and the legal links. | “Local-first data, explicit boundaries, deterministic checks, and no raw GRID or secrets in the deployment.” |
 
 The demo schedule totals 3:00. No Air, WebStorm, Rider, or IntelliJ use is claimed.
 
-Note: the timed script covers the simulator and the GRID history page. The Intel Info tab at `/intel` (commit `2bd7d3e`, dataset `public/lol-intel.json`) is not part of the 3:00 cut. Its Bento Grid redesign, Chart.js charts, dnd-kit interactions, and Three.js background are pending and must not be shown as finished.
+Note: if time is short, skip the optional Full ZST/local-dataset branch and use the synthetic sample. The larger Bento Grid, Chart.js, dnd-kit, and Three.js redesign is not part of the shipped contract and must not be shown as finished.

@@ -1,5 +1,7 @@
 # Reconnaissance Prompt — Phase 0
 
+> Historical reconnaissance prompt. Its Node 20/Air setup is retained as provenance; current work must use the Node `26.15.1+` contract and raw-CDP gate documented in `README.md` and `HANDOFF.md`.
+
 Before implementing any feature, complete these checks in order:
 
 1. **Node.js & npm**  

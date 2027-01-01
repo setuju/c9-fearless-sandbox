@@ -1,6 +1,6 @@
 # Cross-Series Narrative Compiler — Technical Specification
 
-> Current state: this is the fallback direction and was not built as a standalone feature. The shipped `/history` replay analysis and the `/intel` series trends (commit `5d15a30`) are separate, measured views and do not implement this spec.
+> Current state: this is the fallback direction and was not built as a standalone feature. The shipped `/replay` and `/history` review cues plus `/intel` series trends are separate, bounded views and do not implement an LLM causal-rule compiler.
 
 ## 1. Problem Statement
 

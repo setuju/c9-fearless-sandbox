@@ -172,3 +172,11 @@ These five entries record the five implementation workstreams requested in the s
 **Test result:** Recorded in the session verification: `npm test` 233 of 233 and `npm run test:vercel` 11 of 11, both on the current tree.
 
 **Decision:** Accepted. Nothing was staged or committed. The historical 2026-12 entries above are kept unchanged as the record.
+
+## 2027-01-01 — Junie · Documentation and static-page reconciliation
+
+**Scope:** Reconciled the active README, scaffold, route/legal pages, runtime runbook, roadmap, changelog, AI-agent handoff, Story guide mirror, and current-state notes against the replay/card baseline `ee85e3e` and the preceding runtime/replay commits.
+
+**Current contract:** Node `26.15.1+` with npm `11.21.3`; Coach-first `/replay` Highlights is the default, Full ZST and Analyst share the existing playback cursor, and desktop event cards retain the verified 16:9 ratio. Local/browser GRID processing remains licensed and non-uploading; optional `/mcp` remains click-only, read-only, cached, rate-limited, and server-keyed.
+
+**Verification:** Node test suite `360/360`, Vercel suite `12/12`, and Step 27 raw-CDP oracle passed all criteria and printed `STEP 27 PASSED` (with the informational `DOCUMENT_READY_DEGRADED` warning). `npm audit --omit=dev --audit-level=high` found 0 vulnerabilities; full high-severity audit remains a documented 3-critical/3-moderate dev-only Vitest/Vite blocker. No protected files, secrets, raw GRID data, or unrelated worktree changes were included.

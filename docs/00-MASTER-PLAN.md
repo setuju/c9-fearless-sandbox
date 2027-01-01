@@ -1,5 +1,7 @@
 # Master Plan — Cloud9 × JetBrains Hackathon 2026
 
+> **Current implementation note (2027-01-01):** This master plan records the original strategy. The shipped repository contract is Node `26.15.1+` with a vanilla Node/Vercel app and raw-CDP verification. Current routes are `/simulator`, `/teams`, `/intel`, `/replay`, `/history`, and `/scenario`; read [`README.md`](../README.md) and [`HANDOFF.md`](../HANDOFF.md) for the maintained route, evidence, MCP, and licensed-GRID boundaries. The WebStorm/Air and GraphQL items below are historical planning options, not claims that those tools or endpoints were used in the final implementation.
+
 ## Submission Target
 - **Category 2** (LoL Macro Scouting & Draft Management) — $6,000 first prize + GDC travel.
 - **Bonus**: Best AI-Powered Workflow Story — $1,000.

@@ -15,7 +15,7 @@ The [official judging criteria](https://cloud9.devpost.com/rules)—technologica
 
 The **Cross-Series Narrative Compiler** remains a fallback, but its causal narratives need more validation. The **AR Tactical Overlay** has a distinct physical workflow but targets Category 1 and adds Unity/calibration risk here. Neither is the primary recommendation.
 
-**Addendum (after the decision above, at commit `5d15a30`):** the shipped app grew beyond the MVP spec. It now has a freeform simulator at `/`, the GRID history page at `/history`, and the Intel Info tab at `/intel`. Intel reads `public/lol-intel.json` (44 teams, 282 players, 158 champions, 1,697 finished session-valid games) and labels each metric MEASURED, DERIVED, ADVISORY, or HEURISTIC. The Sky's The Limit Bento Grid redesign, motion choreography, Chart.js, dnd-kit, and Three.js work is pending. The decision above is unchanged; this addendum records what was built later.
+**Addendum (current shipped shape):** the app grew beyond the MVP spec. It now has a hub at `/`, a freeform simulator at `/simulator`, team scouting at `/teams`, Intel Info at `/intel`, local/browser GRID replay at `/replay`, the profile/forecast flow at `/history` and `/scenario`, and the evidence pages at `/story` and `/methodology`. Intel reads `public/lol-intel.json` (44 teams, 282 players, 158 champions, 1,697 finished session-valid games) and labels each metric MEASURED, DERIVED, ADVISORY, or HEURISTIC. The decision above is unchanged; this addendum records the shipped boundaries rather than claiming the unimplemented Bento/Chart.js/dnd-kit/Three.js redesign.
 
 ## MVP data and evidence boundary
 
@@ -54,7 +54,7 @@ Use **WebStorm 2026.3** for TypeScript, as planned in the master plan; Rider is 
 
 ## Phase 0 readiness gate (after spec approval, before feature work)
 
-- Verify Node.js `20.18.1+` and npm; record versions.
+- The pre-implementation gate required Node.js `20.18.1+`; the shipped repository contract is now Node.js `26.15.1` or a later patched `26.x`, with the actual `process.version` recorded before each gate.
 - Clone GRID outside the substantive repository, set `STL_DATA_DIR`, and confirm the CSV/feed exist. Availability is unverified.
 - Prove **bounded-memory streaming** on one feed. The three inspection scripts use whole-file reads/decompression; `smoke-test.ts`’s “Streaming” label is not proof.
 - Verify scaffold and ignore rules. The parent has TypeScript, `fzstd`, `tsx`, and `vitest`; `.gitignore` excludes `grid-starter/`, `*.zst`, `*.jsonl`, and `*.parquet`. The configured root contains only IDE metadata. README references `scripts/build-sandbox-index.ts`, absent from the supplied tree.

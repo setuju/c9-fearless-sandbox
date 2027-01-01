@@ -1,16 +1,46 @@
-# C9 Coach Lab: Freeform Draft Simulator + GRID History
+# C9 Coach Lab
 
-A freeform tournament draft simulator with a supporting GRID history training demo. The `/` page supports GameMaster and Manual Draftpick modes plus draft-only coaching analysis; `/history` preserves the Karmine Corp profile and held-out Team Vitality forecast loop and adds local GRID game reconstruction. The GRID history profile uses eight earlier series, never the later held-out scenario.
+Cloud9 × JetBrains Hackathon 2026 Category 2: a local-first Fearless Draft coaching platform. C9 Coach Lab separates practice, scouting, replay evidence, and historical forecasting so a coach can move from an observed signal to a next-call decision without presenting a heuristic as a measured rate.
 
-## Run and test
+The shipped application is a dependency-light Node.js ESM server with vanilla HTML/JavaScript pages, Vercel handlers, deterministic Node tests, and a raw-CDP browser oracle. The replay and history paths are evidence viewers, not a match-outcome predictor.
 
-Requires Node.js 26.15.1 or a later 26.x release (see [`docs/10-NODE-RUNTIME-UPGRADE.md`](./docs/10-NODE-RUNTIME-UPGRADE.md) for the runtime upgrade and operations runbook). Local GRID reconstruction also requires the `zstd` command-line tool and a local GRID starter checkout. Install the parent repository's build-time tools from the repository root with `npm install`. From this directory:
+## Run and verify
+
+Use Node.js `26.15.1` or a later patched `26.x` release. The version is pinned by [`.nvmrc`](./.nvmrc) and constrained by `package.json`; see [`docs/10-NODE-RUNTIME-UPGRADE.md`](./docs/10-NODE-RUNTIME-UPGRADE.md) for host, CI, provider, container, restart, and rollback procedures. Local server-side GRID reconstruction also needs the `zstd` command-line tool and a licensed local GRID starter checkout.
 
 ```bash
 npm run dev
 ```
 
-Open <http://127.0.0.1:4173> for the simulator, <http://127.0.0.1:4173/history> for GRID history, and <http://127.0.0.1:4173/intel> for Intel Info. The app runtime has no third-party dependencies. Run its tests with `npm test` (270 pass) and Vercel-handler tests with `npm run test:vercel` (12 pass); run builder parser tests from the parent with `npx vitest run tests/multi-series-fixture.test.ts`.
+Open <http://127.0.0.1:4173>. The app runtime has no third-party dependencies; the package manager dependencies are development/test tooling. Run `npm test` (currently 360 tests) and `npm run test:vercel` (12 tests). The optional TypeScript fixture test is `npm run test:fixture` or, from the parent workspace when applicable, `npx vitest run tests/multi-series-fixture.test.ts`.
+
+For the browser gate, select the pinned Node version first in WSL 1 and keep the raw-CDP verifier's output:
+
+```bash
+source ~/.nvm/nvm.sh && nvm use 26.15.1
+node -v && node -p 'process.version' && npm -v
+npm test > /tmp/npm-test.log 2>&1
+npm run test:vercel > /tmp/test-vercel.log 2>&1
+CHROME_BIN=/usr/bin/chromium \
+STEP27_REPLAY_TIMEOUT_MS=180000 \
+STEP27_PROTOCOL_TIMEOUT_MS=120000 \
+npm run verify:step27 > /tmp/verify-step27.log 2>&1
+```
+
+## Route map
+
+| Route | Purpose | What to trust |
+|---|---|---|
+| `/` | Coaching hub and route map | Navigation only; it does not add a prediction model. |
+| `/simulator` | Twenty-action freeform Fearless draft with GameMaster or Manual Draftpick | Draft, item, counter, gank, and intent projections are explicitly **Heuristic**. They do not observe a live wave, vision, gold, cooldown, or outcome. |
+| `/teams` | Team-level draft, objective, player, and winner-logic cards | Counts and intervals are sample-bounded observations; role and comfort modeling remains heuristic. |
+| `/intel` | Team, Player, and Overview &amp; Lineage scouting tabs | `MEASURED`, `DERIVED`, `ADVISORY`, and `HEURISTIC` labels stay attached to each figure; small samples are not promoted to rates. |
+| `/replay` | Local GRID reconstruction, browser-local upload, and synthetic sample replay | Coach mode is default. Highlights shows verdicts, domino cues, and jump markers; Full ZST exposes the complete loaded sequence with side/lane filters. Analyst-only drawers contain identifiers, thresholds, and JSON. |
+| `/history` | Eight-series Karmine Corp profile and held-out Team Vitality forecast/debrief | Forecast agreement is a training proxy, not match-outcome correctness; the held-out series never contributes to profile counts. |
+| `/scenario` | Recorded-game lobby that starts a hidden-action forecast | The recorded pick/ban agreement score is not a win prediction. |
+| `/story` and `/methodology` | Evidence-bounded workflow and data-method pages | Historical snapshots are labeled as historical; synthetic chart values are not GRID measurements. |
+
+The six project information pages (`/how-to-use`, `/license`, `/privacy`, `/terms`, `/credits`, `/contact`) describe the same route set and data boundaries. They do not require a separate client script.
 
 ## Freeform draft simulator
 
@@ -54,11 +84,11 @@ The page is split into three sub-tabs. **Team** (the default, or `#team`) holds 
 
 Takeaway text comes from `public/intel-coach.mjs`. Each takeaway shows its sample size and a confidence tier: INSUFFICIENT under 3 games, LOW under 8, MEDIUM under 20, and HIGH otherwise. The draft-pressure takeaway is always labeled HEURISTIC because it is a proxy, not a measured rate.
 
-The full Sky's The Limit Bento redesign, motion choreography, Chart.js charts, dnd-kit drag interactions, the Three.js background, and optional logo or bio enrichment are **pending / next pass**.
+The current Intel page is the measured/derived scouting surface described above. A larger Bento redesign, motion choreography, Chart.js charts, dnd-kit interactions, Three.js background, and optional logo or bio enrichment are not part of the shipped contract and must not be presented as implemented.
 
-## Local GRID game reconstruction
+## Local GRID game reconstruction (`/replay`)
 
-The history page includes an optional **Historical game reconstruction** panel backed by `STL_DATA_DIR/meta/games.csv`, `STL_DATA_DIR/lol/series.csv`, `STL_DATA_DIR/meta/rosters.csv`, and the selected `STL_DATA_DIR/lol/events_<series_id>_grid.jsonl.zst` feed. `STL_DATA_DIR` can point at the local starter checkout; if unset, the app checks `$HOME/saturumah/grid-starter`. The UI lists finished LoL games with `session_valid=true` by default. An explicit toggle includes invalid or unfinished sessions for timeline inspection, but those games never receive verified win/loss attribution.
+The Replay page includes an optional **Historical game reconstruction** panel backed by `STL_DATA_DIR/meta/games.csv`, `STL_DATA_DIR/lol/series.csv`, `STL_DATA_DIR/meta/rosters.csv`, and the selected `STL_DATA_DIR/lol/events_<series_id>_grid.jsonl.zst` feed. `STL_DATA_DIR` can point at the local starter checkout; if unset, the app checks `$HOME/saturumah/grid-starter`. The UI lists finished LoL games with `session_valid=true` by default. An explicit toggle includes invalid or unfinished sessions for timeline inspection, but those games never receive verified win/loss attribution.
 
 `GET /api/grid/status`, `GET /api/grid/games`, and `GET /api/grid/games/:gameId` are local-data APIs. Decompression uses `zstd -dc` as a child process and parses one JSONL line at a time with a line-size safety cap; only the selected-game timeline and current game snapshot are retained. The timeline normalizes draft picks/bans, item purchase/sale/acquisition events, levels, combat/kills (and assists when supplied), player position/economy snapshots, objectives, structures, respawns, and game-end events, ordered by GRID sequence number and event order. Roster metadata has no lane column: role is inferred only when the curated champion map yields exactly one role; flex or unmapped champions remain unassigned.
 
@@ -81,8 +111,18 @@ npm run build:fixture
 
 The report-only mode validates dates, sessions, game joins, sequence numbers, and role coverage; it prints reason-coded diagnostics without writing assets. The normal mode writes the canonical fixture to the parent `data/fixture-multi.json` and app-local runtime assets. It streams compressed event feeds and fails on malformed draft data. Raw GRID `.zst`, `.jsonl`, `.parquet`, `.sqlite`, `.duckdb`, and `grid-starter/` data are not committed. GRID data is licensed for hackathon use only; public deployment remains subject to that license.
 
+## Riot MCP boundary
+
+The optional `/mcp` endpoint is a server-side, read-only Riot lookup bridge. The browser only requests enrichment after a user clicks an enrichment control; the server keeps `RIOT_API_KEY` out of the client, caches permitted responses, applies the existing rate limits, and forwards `Retry-After` behavior. No documentation or export should include the key, request headers, or raw secret values. GRID parsing and replay review do not depend on Riot enrichment: no Riot ID is an honest unavailable state, not an instruction to guess one.
+
 ## Vercel deployment
 
 When importing the parent repository, set **Root Directory** to `c9-fearless-sandbox`, choose framework preset **Other** (`framework: null` in `vercel.json`), and leave the dashboard Build Command override blank/cleared. The parent repository has a separate TypeScript/Vite `build` script; running it from the wrong root fails because it expects a root `index.html`. This app is static under `public/` with serverless handlers under `api/`; do not add an unrelated root-level Vite entry point or inherit the parent build command. `vercel.json` includes `src/fixture-multi.json` and `src/champion-roles.json` in function bundles.
 
-`vercel build --yes` and `vercel dev --listen 4174` were verified locally with Vercel CLI 66.6.0 from this app root; the build included the static page and profile runtime assets, and the dev server completed a full hidden-action run. On 2026-12-05, the connected Vercel project settings were updated through the CLI to Root Directory `c9-fearless-sandbox`, framework preset **Other**, automatic build/output settings (no custom overrides), and install command `npm install`. The initial production UI deployment for commit `4707b9b` became Ready at <https://c9-fearless-sandbox-ec0track.vercel.app>. HTTP checks returned 200 for the page and client assets, `/api/profile` returned Karmine Corp’s eight-series/80-sample summary without scenario actions, and `POST /api/sessions` returned 201 with hidden team `53165`. These checks did not exercise a real browser console.
+`vercel build --yes` and `vercel dev --listen 4174` were verified locally with Vercel CLI 66.6.0 from this app root; the build included the static page and profile runtime assets, and the dev server completed a full hidden-action run. Use `c9-fearless-sandbox` as the Vercel Root Directory, framework preset **Other**, and no inherited parent Vite build command. `vercel.json` contains rewrites/headers and bundles the derived runtime assets; it does not pin a separate Node patch, so verify the provider's actual function runtime after deployment. The existing production URL is <https://c9-fearless-sandbox-ec0track.vercel.app>.
+
+## Security and audit note
+
+- `npm audit --omit=dev --audit-level=high` reports **0 vulnerabilities** in the production dependency tree.
+- Full `npm audit --audit-level=high` currently exits non-zero with **3 critical and 3 moderate** findings in the development-only `vitest@2.1.9` / Vite tree. No forced dependency upgrade or waiver is hidden in this documentation pass; treat the result as a release blocker until the tooling is upgraded and retested or an owner records a time-boxed exception.
+- Raw GRID `.zst`, `.jsonl`, `.parquet`, `.sqlite`, `.duckdb`, credentials, and `RIOT_API_KEY` are never committed, bundled, uploaded, or pasted into issues.

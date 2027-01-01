@@ -1,3 +1,5 @@
+> Historical planning prompt. The Node 20 and JetBrains Air/Junie Lite setup below predates the shipped Node `26.15.1+` contract and raw-CDP verification; consult `README.md` and `HANDOFF.md` for current instructions.
+
  are building for the Cloud9 × JetBrains Sky's The Limit Hackathon 2026, Category 2.
 
 We have already ruled out building another Fearless draft organizer — Fearless Draft Room, C9 DraftForge, DraftLab, FearlessBoard, and DraftCommander already occupy that space with pool-squeeze bans, scouting dashboards, and AI briefs.

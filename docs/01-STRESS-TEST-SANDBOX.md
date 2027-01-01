@@ -1,6 +1,6 @@
 # Coach Stress-Test Sandbox — Technical Specification
 
-> Current state: the shipped sandbox is the `/` simulator and `/history` page described in `README.md`. The `/intel` Intel Info tab (commit `5d15a30`) is a separate scouting view and is not part of this spec.
+> Current state: this is the original hidden-opponent design specification. The shipped product is now split across `/simulator`, `/teams`, `/intel`, `/replay`, `/history`, and `/scenario`; see `README.md` for the maintained route contract. The specification remains useful for the historical forecast/debrief boundaries but does not describe every current UI surface.
 
 ## 1. Problem Statement
 

@@ -199,7 +199,7 @@ The fixture builder uses the simulator's runtime champion-role map as its source
 
 - Sync parent `data/champion-roles.json` byte-for-byte with `c9-fearless-sandbox/src/champion-roles.json`.
 - Update `scripts/build-multi-series-fixture.ts` to read the app-local source and validate at least 50 non-empty `threatTags` arrays and 40 non-empty `laneOpponentSoftCounters` arrays before writing the runtime role map.
-- Add the requested regression test for these schema thresholds and pin the app Node engine to `24.x`.
+- Add the requested regression test for these schema thresholds and pin the app Node engine to `26.15.1+` on the `26.x` line.
 - Run focused builder tests, app tests, Vercel tests, JSON/syntax checks, and diff checks; do not commit or push unless explicitly approved.
 
 ### ✓ Step 15: Correct deployment packaging and references
@@ -298,3 +298,6 @@ The event-card layout and styling are compared against the supplied infographic,
 
 ### Status note (commit `5d15a30`)
 The steps above describe the MVP simulator and history work. Later commits added the `/intel` Intel Info tab (`public/intel.html`, `public/intel.js`), the `public/lol-intel.json` dataset (44 teams, 282 players, 158 champions, 1,697 finished session-valid games, DIKW labels, `itemIntel`, `trend.games`, `seriesTrend`), and the `scripts/build-global-draft-index.ts` team-name fix (`team_id` column, `lol` filter). Current gates: `npm test` 233 pass, `npm run test:vercel` 11 pass, `verify:step27` passes with a 30-second selector wait. The Sky's The Limit Bento Grid redesign, motion choreography, Chart.js, dnd-kit, and Three.js work is pending and is not part of the delivered steps.
+
+### Current reconciliation (2027-01-01, baseline `ee85e3e`)
+The completed plan above is historical. The shipped app now also includes `/teams`, Coach-first `/replay` Highlights plus Full ZST with a shared playback cursor, the declarative slider, and the desktop 16:9 event-card fix. The current contract is Node `26.15.1+`, `npm test` 360 pass, `npm run test:vercel` 12 pass, and the timeout-configured raw-CDP oracle; the larger Bento/Chart.js/dnd-kit/Three.js redesign remains unimplemented. Raw GRID files remain local/licensed, and `/mcp` remains click-only, read-only, cached, rate-limited, and server-keyed.

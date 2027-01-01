@@ -18,18 +18,19 @@ with GRID replay, empirical vs heuristic labeling, and deterministic CDP verific
 |---|---|
 | Install | `npm install` |
 | Dev server | `npm run dev` (port 4173) |
-| Unit tests (323) | `npm test` |
+| Unit tests (360) | `npm test` |
 | Vercel suite (12) | `npm run test:vercel` |
 | Fixture test (TS) | `npm run test:fixture` |
 | Build GRID fixture | `npm run build:fixture` |
 | Step 27 visual verify | `CHROME_BIN=/usr/bin/chromium npm run verify:step27` |
 
-Node 24.21.0. The test script uses explicit glob `tests/*.test.mjs` — do NOT
-change it to `node --test tests/` (directory form breaks on mixed .mjs/.ts).
+Node 26.15.1 is the repository baseline. Use the explicit `tests/*.test.mjs`
+glob (not `node --test tests/`); in WSL 1 select it with `source ~/.nvm/nvm.sh && nvm use 26.15.1`.
 
 ## Environment facts (do not re-discover)
 
 - GRID data lives at `~/saturumah/grid-starter` (sibling, never committed).
+- `.nvmrc` is the repository's Node 26 selector; verify the running process rather than trusting PATH.
 - Chromium: `/usr/bin/chromium`. `CHROME_BIN` must be set explicitly.
 - `puppeteer-core`, `playwright`, `chrome-remote-interface` are NOT installed
   and must NOT be added. `verify-step27.mjs` uses raw CDP over `node:child_process`
@@ -38,6 +39,7 @@ change it to `node --test tests/` (directory form breaks on mixed .mjs/.ts).
   are JetBrains evidence the hackathon requires.
 - `.vercel/` is gitignored. If it appears in `git ls-files`, remove it with
   `git rm -r --cached`.
+- Keep full audit and browser logs outside the repository and redact secrets before sharing them.
 
 ## Feature development
 
@@ -59,10 +61,8 @@ change it to `node --test tests/` (directory form breaks on mixed .mjs/.ts).
 
 After any change that touches `src/`, `public/`, `scripts/`, or `tests/`:
 
-1. `npm test` → must report **323 pass, 0 fail**
+1. `npm test` → must report **360 pass, 0 fail**
 2. `npm run test:vercel` → must report **12 pass, 0 fail**
-3. If UI or verification touched: `CHROME_BIN=/usr/bin/chromium npm run verify:step27`
-   → must print `STEP 27 PASSED`
+3. If UI or verification touched: `CHROME_BIN=/usr/bin/chromium STEP27_REPLAY_TIMEOUT_MS=180000 STEP27_PROTOCOL_TIMEOUT_MS=120000 npm run verify:step27` → must print `STEP 27 PASSED`; retry one external WSL 1 Chromium/CDP timeout at most once and keep both logs.
 
-Cinzel font timeout is a known accepted `partial`. Any other `partial` or any
-`fail` in the oracle report is a blocker.
+Full `npm audit --audit-level=high` has 3 critical and 3 moderate dev-only Vitest/Vite findings; `npm audit --omit=dev` is clean, but the full audit is a release blocker. Any unexpected Step 27 `partial` or oracle `fail` is also a blocker.

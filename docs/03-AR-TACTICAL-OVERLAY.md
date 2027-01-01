@@ -1,6 +1,6 @@
 # AR Tactical Overlay — Technical Specification (Category 1, Stretch)
 
-> Current state: this is a Category 1 stretch spec and is not implemented in this repository. The Category 2 app is the `/` simulator, `/history`, and `/intel` as described in `README.md`.
+> Current state: this is a Category 1 stretch spec and is not implemented in this repository. The Category 2 app is the `/` hub plus `/simulator`, `/teams`, `/intel`, `/replay`, `/history`, and `/scenario` as described in `README.md`.
 
 ## 1. Problem Statement
 

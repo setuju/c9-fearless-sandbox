@@ -2,13 +2,13 @@
 
 ## Project description
 
-Coach Stress-Test Sandbox is a rehearsal environment for practicing draft decisions against a hidden historical opponent. Instead of revealing the next recorded pick or ban up front, it asks the coach to commit a forecast first, then reveals the historical action and explains the comparison.
+Coach Stress-Test Sandbox is a local-first rehearsal environment for practicing draft decisions against a hidden historical opponent and reviewing observed match evidence. Instead of revealing the next recorded pick or ban up front, it asks the coach to commit a forecast first, then reveals the historical action and explains the comparison.
 
-The app has three surfaces. The freeform simulator at `/` is the primary product — a tournament draft simulator with Data Dragon visuals, a 20-step real draft sequence, curated lane counter data, and item recommendations for both teams. The GRID history page at `/history` is supporting evidence: it shows the same coaching engine operating on a real Karmine Corp fixture, with the opponent hidden and forecasts scored against recorded actions. The Intel Info tab at `/intel` is a team and player scouting view built from the full local GRID LoL archive (44 teams, 282 players, 158 champions, 1,697 finished session-valid games). Each figure is labeled MEASURED, DERIVED, ADVISORY, or HEURISTIC, and rates show their denominators with insufficient-data states below three games.
+The app is organized by coaching job: `/simulator` runs a 20-action freeform draft with Data Dragon visuals, curated lane counter data, and item recommendations; `/teams` compares sample-bounded team patterns; `/intel` provides Team, Player, and Overview & Lineage scouting over 44 teams, 282 players, 158 champions, and 1,697 finished session-valid games; `/replay` reconstructs synthetic, browser-uploaded, or configured local GRID games; and `/history` plus `/scenario` run the hidden-action forecast loop. Each figure is labeled MEASURED, DERIVED, ADVISORY, or HEURISTIC, and rates show denominators with insufficient-data states below three games.
 
 The demo profile summarizes Karmine Corp’s role-tagged picks and bans from eight earlier GRID series. The scenario is a later Karmine Corp vs Team Vitality series, held out from every profile aggregate. The app automatically assigns the coach to the other team, so the profiled Karmine Corp side remains the hidden opponent throughout the run.
 
-After the final call, the debrief reports agreement across action type/character, mapped role, mapped archetype, and replay position, alongside coverage and missing-component names. A small dependency-free Node app serves the local experience and Vercel functions; the checked-in derived fixture is 238,140 bytes and contains draft actions and enriched profile-game fields rather than raw event timelines.
+After the final call, the debrief reports agreement across action type/character, mapped role, mapped archetype, and replay position, alongside coverage and missing-component names. Replay’s default Coach presentation surfaces a verdict, domino chain, action prompts, and jump markers before Analyst-only identifiers and JSON; Full ZST preserves the loaded sequence and shares the same scrubber state. A small Node ESM app serves the local experience and Vercel functions; the checked-in assets are derived or synthetic rather than raw GRID feeds.
 
 ## Methodology and limitations
 
@@ -22,11 +22,11 @@ Profile series: `2759614`, `2759883`, `2760297`, `2748706`, `2748710`, `2748715`
 
 ## Status
 
-The Intel Info tab, its DIKW-labeled dataset, and the item-intel and per-game trend views are implemented and tested. The tab is split into Team, Player, and Overview & Lineage sub-tabs, and the Team record and draft-pressure cards carry coach takeaways from `public/intel-coach.mjs` (`npm test`: 270 pass; `npm run test:vercel`: 12 pass). The Sky's The Limit Bento Grid redesign, motion choreography, Chart.js charts, dnd-kit interactions, and Three.js background are pending and are not claimed as finished.
+The Intel Info tab, its DIKW-labeled dataset, item-intel and per-game trend views, replay modes, and route-level mobile/glass work are implemented and covered by the current test suite (`npm test`: 360 pass; `npm run test:vercel`: 12 pass). The larger Sky’s The Limit Bento Grid redesign, motion choreography, Chart.js charts, dnd-kit interactions, and Three.js background are not claimed as finished.
 
 ## JetBrains tools and AI workflow
 
-Junie was used for planning, implementation, test authoring, and documentation in this work. Vercel CLI 66.6.0 was used for a local build/dev check. No Air, WebStorm, Rider, or IntelliJ usage is claimed because no such use is evidenced for this implementation.
+Junie was used for planning, implementation, test authoring, and documentation in this work. The repository contract is Node `26.15.1` or later patched `26.x`; Vercel CLI 66.6.0 was used for a local build/dev check. No Air, WebStorm, Rider, or IntelliJ usage is claimed because no such use is evidenced for this implementation.
 
 ## Links
 
