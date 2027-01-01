@@ -4,6 +4,7 @@ import { createReplayPlayback } from "./replay-playback.mjs";
 import { appendReplayChart, buildGoldDeltaPoints, buildMajorObjectiveTimings, buildObjectiveTradeData, renderGoldDeltaSvg, renderObjectiveTradeSvg } from "./replay-charts.mjs";
 import { formatWilsonRate } from "./wilson.mjs";
 import { buildFrames, buildTacticalBriefing, buildWhatWentWrong, coverageReport, dedupeAndSort, parseRecords, summarizeWhatWentWrong } from "./lol-telemetry.mjs";
+import { enhanceSliders } from "./slider.js";
 
 const elements = {
   replayDetails: document.querySelector("#grid-replay-details"),
@@ -70,6 +71,21 @@ const elements = {
   telemetryBriefing: document.querySelector("#telemetry-briefing"),
   telemetryWrong: document.querySelector("#telemetry-wrong"),
   telemetryDownload: document.querySelector("#telemetry-download"),
+  coachToggle: document.querySelector("#replay-coach-toggle"),
+  analystToggle: document.querySelector("#replay-analyst-toggle"),
+  coachVerdict: document.querySelector("#replay-coach-verdict"),
+  dominoChain: document.querySelector("#replay-domino-chain"),
+  actionPrompts: document.querySelector("#replay-action-prompts"),
+  highlights: document.querySelector("#replay-highlights"),
+  highlightStrip: document.querySelector("#replay-highlight-strip"),
+  highlightTrack: document.querySelector("#replay-highlight-track"),
+  highlightsToggle: document.querySelector("#replay-highlights-toggle"),
+  fullZstToggle: document.querySelector("#replay-full-zst-toggle"),
+  viewModeStatus: document.querySelector("#replay-view-mode-status"),
+  fullZstSideFilter: document.querySelector("#full-zst-side-filter"),
+  fullZstLaneFilter: document.querySelector("#full-zst-lane-filter"),
+  timelineMarkers: document.querySelector("#replay-timeline-markers"),
+  timelineMarkerTrack: document.querySelector("#replay-timeline-marker-track"),
 };
 
 let gridGames = [];
@@ -91,6 +107,12 @@ let hiddenEventCount = 0;
 let activeTelemetryPayload = null;
 let telemetryGames = [];
 let showAllTelemetryWrong = false;
+let replayMode = "coach";
+const replayViewState = {
+  activeGame: null,
+  sequenceCursor: null,
+  mode: "highlights",
+};
 const enrichmentCache = new Map();
 const ENRICHMENT_CACHE_TTL_MS = 5 * 60 * 1000;
 const ENRICHMENT_COOLDOWN_MS = 10 * 1000;
@@ -120,6 +142,11 @@ const playback = createReplayPlayback({
   onActiveChange: (change) => {
     renderActiveMistakes(change);
     syncScrubber(change.index);
+    syncTimelineMarkers(change.index);
+    const sourceIndex = Number(change.card?.dataset?.timelineIndex);
+    const event = Number.isFinite(sourceIndex) ? replayTimeline[sourceIndex] : null;
+    replayViewState.sequenceCursor = event?.sequenceNumber ?? null;
+    syncHighlightCursor();
   },
   onStateChange: updatePlaybackControls,
 });
@@ -188,9 +215,138 @@ function updatePlaybackControls(state) {
   elements.playbackStatus.textContent = `${action} · Event ${state.activeIndex + 1} of ${state.count} · ${state.speed}x · ${matchNote}${highlightNote}${filterNote}`;
 }
 
+function setReplayMode(mode) {
+  replayMode = mode === "analyst" ? "analyst" : "coach";
+  elements.result.dataset.replayMode = replayMode;
+  document.documentElement?.dataset && (document.documentElement.dataset.replayMode = replayMode);
+  const analyst = replayMode === "analyst";
+  elements.coachToggle.setAttribute("aria-pressed", String(!analyst));
+  elements.analystToggle.setAttribute("aria-pressed", String(analyst));
+  elements.coachToggle.classList.toggle("button-primary", !analyst);
+  elements.coachToggle.classList.toggle("button-quiet", analyst);
+  elements.analystToggle.classList.toggle("button-primary", analyst);
+  elements.analystToggle.classList.toggle("button-quiet", !analyst);
+  for (const card of elements.timeline.querySelectorAll?.(".event-card") ?? []) {
+    const analystLabel = card.dataset.analystLabel ?? card.getAttribute?.("aria-label") ?? "Timeline event";
+    card.dataset.analystLabel = analystLabel;
+    if (analyst) {
+      card.setAttribute?.("aria-label", analystLabel);
+    } else {
+      const title = card.querySelector?.(".event-card-title")?.textContent?.trim() || "Observed event";
+      card.setAttribute?.("aria-label", `Timeline event: ${title}`);
+    }
+    for (const technical of card.querySelectorAll?.(".event-card-seq, .event-card-provenance") ?? []) {
+      technical.setAttribute("aria-hidden", String(!analyst));
+    }
+  }
+}
+
+function setReplayViewMode(mode) {
+  replayViewState.mode = mode === "full" ? "full" : "highlights";
+  const full = replayViewState.mode === "full";
+  elements.result.dataset.replayViewMode = replayViewState.mode;
+  document.documentElement?.dataset && (document.documentElement.dataset.replayViewMode = replayViewState.mode);
+  elements.highlightsToggle.setAttribute("aria-pressed", String(!full));
+  elements.fullZstToggle.setAttribute("aria-pressed", String(full));
+  elements.highlightsToggle.classList.toggle("button-primary", !full);
+  elements.highlightsToggle.classList.toggle("button-quiet", full);
+  elements.fullZstToggle.classList.toggle("button-primary", full);
+  elements.fullZstToggle.classList.toggle("button-quiet", !full);
+  elements.viewModeStatus.textContent = full
+    ? "Full ZST keeps the complete local event sequence available; offscreen cards use browser windowing."
+    : "Highlights show coaching cues first. Full ZST keeps the complete local event sequence available.";
+  for (const { key, shown } of EVENT_FILTERS) filterInputs.get(key).checked = full ? true : shown;
+  if (replayTimeline.length) {
+    const sequence = replayViewState.sequenceCursor;
+    renderTimeline();
+    if (sequence !== null && sequence !== undefined) seekToSequence(sequence);
+  }
+}
+
+function addCoachLine(container, text, tagName = "li") {
+  const line = document.createElement(tagName);
+  line.textContent = text;
+  container.append(line);
+}
+
+function coachText(value) {
+  if (typeof value === "string") return value.trim();
+  if (!value || typeof value !== "object") return "";
+  return String(value.remediation ?? value.action ?? value.text ?? value.evidence ?? "").trim();
+}
+
+function renderCoachBriefing(payload) {
+  const game = payload?.game ?? {};
+  const analysis = payload?.analysis ?? {};
+  const mistakes = Array.isArray(analysis.mistakeAnalysis?.mistakes) ? analysis.mistakeAnalysis.mistakes : [];
+  const winner = game.winner?.name
+    ?? (game.winnerTeamId !== null && game.winnerTeamId !== undefined
+      ? game.teams?.find((team) => String(team.id) === String(game.winnerTeamId))?.name
+      : null);
+  elements.coachVerdict.textContent = game.outcomeVerified === true
+    ? `${winner ?? "The recorded winner"} won in verified match metadata. Start with the observed chain below; it is a review cue, not proof of cause.`
+    : "The outcome is unverified. Use the observed event chain to guide film review, then confirm the wave state and TP before acting.";
+
+  elements.dominoChain.replaceChildren();
+  for (const mistake of mistakes.slice(0, 3)) {
+    const time = gameSeconds(mistake?.timeSec) === null ? "time unavailable" : formatTime(mistake.timeSec);
+    const type = String(mistake?.type ?? "review cue").replaceAll("_", " ");
+    addCoachLine(elements.dominoChain, `${time} · ${type}: ${formatMistakeEvidence(mistake?.evidence)}`);
+  }
+  if (!mistakes.length) {
+    const guidance = (analysis.situationalGuidance ?? []).map(coachText).filter(Boolean);
+    const events = (payload?.timeline ?? []).map((event) => coachText(event?.coachCue ?? event?.label)).filter(Boolean);
+    for (const line of [...guidance, ...events].slice(0, 3)) addCoachLine(elements.dominoChain, line);
+  }
+  if (!elements.dominoChain.children.length) addCoachLine(elements.dominoChain, "No linked coaching cue was available in the observed feed.");
+
+  const actions = [];
+  for (const mistake of mistakes) if (coachText(mistake?.remediation)) actions.push(coachText(mistake.remediation));
+  for (const team of analysis.byTeam ?? []) {
+    for (const opportunity of team.improvementOpportunities ?? []) if (coachText(opportunity)) actions.push(coachText(opportunity));
+  }
+  const uniqueActions = [...new Set(actions)].slice(0, 4);
+  elements.actionPrompts.replaceChildren();
+  for (const action of (uniqueActions.length ? uniqueActions : ["Review the first contested wave before committing to the next play."])) {
+    addCoachLine(elements.actionPrompts, action);
+  }
+}
+
+function renderHighlightStrip(timeline) {
+  const candidates = timeline.filter((event) => event?.coachCue || ["combat", "objective", "structure", "draft"].includes(event?.kind)).slice(0, 12);
+  const events = candidates.length ? candidates : timeline.slice(0, 12);
+  elements.highlightTrack.replaceChildren(...events.map((event) => {
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = "replay-highlight-card";
+    marker.setAttribute("data-slider-item", "");
+    marker.dataset.highlightSequence = String(event.sequenceNumber ?? "");
+    marker.dataset.sequenceNumber = String(event.sequenceNumber ?? "");
+    marker.setAttribute("aria-label", `Jump to ${event.label ?? "observed event"} at ${formatTime(event.timeSec)}`);
+    const heading = document.createElement("strong");
+    heading.textContent = `${formatTime(event.timeSec)} · ${event.kind ?? "event"}`;
+    const label = document.createElement("span");
+    label.textContent = event.label ?? "Observed event";
+    const cue = document.createElement("small");
+    cue.textContent = coachText(event.coachCue) || "Review this observed moment.";
+    marker.append(heading, label, cue);
+    marker.addEventListener("click", () => seekToSequence(event.sequenceNumber));
+    return marker;
+  }));
+  enhanceSliders(elements.highlightStrip);
+  syncHighlightCursor();
+}
+
 export function filterTimelineEvents(timeline, filters = DEFAULT_EVENT_FILTERS) {
   const shown = { ...DEFAULT_EVENT_FILTERS, ...filters };
-  return Array.from(timeline ?? []).filter((event) => !EVENT_FILTERS.some(({ key, matches }) => !shown[key] && event && matches(event)));
+  const side = String(shown.side ?? "all").toLocaleLowerCase("en-US");
+  const lane = String(shown.lane ?? "all").toLocaleLowerCase("en-US");
+  return Array.from(timeline ?? []).filter((event) => {
+    if (side !== "all" && String(event?.side ?? "").toLocaleLowerCase("en-US") !== side) return false;
+    const eventLane = String(event?.lane ?? event?.role ?? event?.targetRole ?? "").toLocaleLowerCase("en-US");
+    if (lane !== "all" && eventLane !== lane) return false;
+    return !EVENT_FILTERS.some(({ key, matches }) => !shown[key] && event && matches(event));
+  });
 }
 
 export function filteredIndexForSource(sourceIndexes, sourceIndex) {
@@ -202,7 +358,11 @@ export function filteredIndexForSource(sourceIndexes, sourceIndex) {
 }
 
 function readEventFilters() {
-  return Object.fromEntries(EVENT_FILTERS.map(({ key }) => [key, Boolean(filterInputs.get(key).checked)]));
+  return {
+    ...Object.fromEntries(EVENT_FILTERS.map(({ key }) => [key, Boolean(filterInputs.get(key).checked)])),
+    side: elements.fullZstSideFilter.value,
+    lane: elements.fullZstLaneFilter.value,
+  };
 }
 
 function gameSeconds(value) {
@@ -259,6 +419,34 @@ function syncScrubber(index) {
   elements.currentTime.textContent = current;
   elements.totalTime.textContent = total;
   elements.scrubber.setAttribute("aria-valuetext", count ? `${current} of ${total}, event ${position + 1} of ${count}` : "No replay loaded");
+}
+
+function syncTimelineMarkers(index) {
+  for (const marker of elements.timelineMarkerTrack.querySelectorAll?.("[data-timeline-marker-index]") ?? []) {
+    const active = Number(marker.dataset.timelineMarkerIndex) === Number(index);
+    marker.classList.toggle("is-active", active);
+    marker.setAttribute("aria-current", String(active));
+  }
+}
+
+function syncHighlightCursor() {
+  for (const highlight of elements.highlightTrack.querySelectorAll?.("[data-highlight-sequence]") ?? []) {
+    const active = String(highlight.dataset.highlightSequence) === String(replayViewState.sequenceCursor);
+    highlight.classList.toggle("is-active", active);
+    highlight.setAttribute("aria-current", String(active));
+  }
+}
+
+function sourceIndexForSequence(sequenceNumber) {
+  return replayTimeline.findIndex((event) => String(event?.sequenceNumber) === String(sequenceNumber));
+}
+
+function seekToSequence(sequenceNumber) {
+  const sourceIndex = sourceIndexForSequence(sequenceNumber);
+  if (sourceIndex < 0) return false;
+  const cardIndex = Array.from(elements.timeline.children).findIndex((card) => Number(card.dataset.timelineIndex) === sourceIndex);
+  if (cardIndex < 0) return false;
+  return playback.seekTo(cardIndex);
 }
 
 function seekFromScrubber() {
@@ -1173,6 +1361,8 @@ async function renderGridReplay(payload) {
   await loadDetailsCatalogs();
   const { game, analysis = {}, timeline = [], stream = {} } = payload;
   activeReplayPayload = payload;
+  replayViewState.activeGame = game?.gameId ?? null;
+  replayViewState.sequenceCursor = timeline[0]?.sequenceNumber ?? null;
   if (Array.isArray(payload.telemetryRecords)) renderTelemetryAnalysis(payload.telemetryRecords);
   elements.briefingDownload.disabled = false;
   const mistakeAnalysis = analysis.mistakeAnalysis ?? null;
@@ -1183,6 +1373,7 @@ async function renderGridReplay(payload) {
     ? `${game.winner?.name ?? "Winner"} won · verified metadata`
     : "Outcome unverified";
   elements.resultLimits.textContent = `${payload.roleMetadataLimit ?? ""} ${(analysis.limitations ?? []).join(" ")}`;
+  renderCoachBriefing(payload);
   elements.teamReviews.replaceChildren();
   if (!analysis.byTeam?.length) {
     const note = document.createElement("p");
@@ -1213,6 +1404,7 @@ async function renderGridReplay(payload) {
   renderReplayCharts(payload);
   renderMistakeAnalysis(mistakeAnalysis);
   renderWinCauses(mistakeAnalysis);
+  setReplayMode(replayMode);
 }
 
 function timelineCard(event) {
@@ -1275,6 +1467,22 @@ function renderTimeline() {
   elements.timelineEmpty.textContent = hiddenEventCount && !timeline.length
     ? `${hiddenEventCount === 1 ? "The only event in this replay is" : `All ${hiddenEventCount} events in this replay are`} hidden by the current filters. Tick a box under Filter Events to show events.`
     : NO_TIMELINE_EVENTS_MESSAGE;
+  elements.timelineMarkerTrack.replaceChildren(...timeline.map((event, index) => {
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = "replay-timeline-marker";
+    marker.setAttribute("data-slider-item", "");
+    marker.dataset.timelineMarkerIndex = String(index);
+    marker.dataset.sequenceNumber = String(event?.sequenceNumber ?? "");
+    const label = String(event?.label ?? event?.kind ?? "Observed event").trim();
+    marker.textContent = `${formatTime(event?.timeSec)} · ${label}`;
+    marker.setAttribute("aria-label", `Jump to ${label} at ${formatTime(event?.timeSec)}`);
+    marker.addEventListener("click", () => seekToSequence(event?.sequenceNumber));
+    return marker;
+  }));
+  renderHighlightStrip(timeline);
+  enhanceSliders(elements.timelineMarkers);
+  syncTimelineMarkers(playback.getState().activeIndex);
   return playback.setMistakes(replayMistakes);
 }
 
@@ -1399,6 +1607,12 @@ elements.loadGame.addEventListener("click", loadGridReplay);
 elements.fileUpload.addEventListener("change", uploadGridFile);
 elements.uploadGameSelect.addEventListener("change", renderUploadedGridGame);
 elements.sampleButton.addEventListener("click", loadSampleReplay);
+elements.coachToggle.addEventListener("click", () => setReplayMode("coach"));
+elements.analystToggle.addEventListener("click", () => setReplayMode("analyst"));
+elements.highlightsToggle.addEventListener("click", () => setReplayViewMode("highlights"));
+elements.fullZstToggle.addEventListener("click", () => setReplayViewMode("full"));
+elements.fullZstSideFilter.addEventListener("change", applyEventFilters);
+elements.fullZstLaneFilter.addEventListener("change", applyEventFilters);
 elements.telemetryDownload.addEventListener("click", downloadTelemetryBriefing);
 elements.telemetryGameSelect.addEventListener("change", () => {
   const game = telemetryGames[Number(elements.telemetryGameSelect.value)];
@@ -1433,5 +1647,7 @@ elements.mistakeOverlayClose.addEventListener("click", () => {
 });
 elements.detailDialog.addEventListener("close", () => detailReturnFocus?.focus());
 elements.replayValidCount.textContent = "Checking local data…";
+setReplayMode("coach");
+setReplayViewMode("highlights");
 updatePlaybackControls(playback.getState());
 loadGridReplayStatus();

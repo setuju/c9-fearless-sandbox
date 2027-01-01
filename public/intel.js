@@ -1,5 +1,6 @@
 import { countRate, countText } from "/intel-format.mjs";
 import { draftPressureTakeaway, sideGapTakeaway } from "/intel-coach.mjs";
+import { enhanceSliders } from "./slider.js";
 
 const els = {
   status: document.querySelector("#intel-status"),
@@ -175,6 +176,7 @@ function renderCoverage(data) {
     ]),
   ];
   els.coverage.replaceChildren(...cards);
+  markSliderItems(els.coverage);
 }
 
 function renderTelemetry(data) {
@@ -192,6 +194,11 @@ function renderTelemetry(data) {
     tile.append(el("p", String(value), "telemetry-value"));
     return tile;
   })));
+  markSliderItems(els.telemetry);
+}
+
+function markSliderItems(container) {
+  for (const child of container?.children ?? []) child.setAttribute("data-slider-item", "");
 }
 
 function teamNameOf(id) {
@@ -305,6 +312,8 @@ function renderTeam(team) {
   const alias = aliasCard(team);
   if (alias) cards.push(alias);
   els.teamContent.replaceChildren(...stagger(cards));
+  markSliderItems(els.teamContent);
+  enhanceSliders(els.teamContent);
 }
 
 function renderPlayer(player) {
@@ -333,6 +342,8 @@ function renderPlayer(player) {
     itemCard(player.items),
   ];
   els.playerContent.replaceChildren(...stagger(cards));
+  markSliderItems(els.playerContent);
+  enhanceSliders(els.playerContent);
 }
 
 function fillSelect(select, items, placeholder) {
@@ -362,6 +373,7 @@ async function main() {
   knownTeams = data.teams;
   renderCoverage(data);
   renderTelemetry(data);
+  enhanceSliders();
 
   fillSelect(els.teamSelect, data.teams.map((team) => ({ value: team.id, label: `${team.name} (${team.coverage.gamesFinished} games)` })), "Choose a team");
   fillSelect(els.playerSelect, data.players.map((player) => ({ value: player.playerId, label: `${player.name} (${player.games.total} games)` })), "Choose a player");

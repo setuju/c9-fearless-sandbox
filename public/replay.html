@@ -3,10 +3,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101114">
+    <meta name="theme-color" content="#06101F">
     <meta name="description" content="Reconstruct local GRID games or upload a series file to explore chronological match events.">
     <title>GRID Replay · C9 Coach Lab</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/replay.js"></script>
   </head>
@@ -75,17 +77,52 @@
             </div>
           </details>
           <p id="grid-game-validity" class="microcopy"></p>
-          <div id="grid-replay-result" class="grid-replay-result" hidden>
+          <div id="grid-replay-result" class="grid-replay-result" data-replay-mode="coach" hidden>
             <div class="grid-result-heading">
-              <div><h3 id="grid-result-title">Selected game</h3><p id="grid-result-meta" class="microcopy"></p></div>
+              <div><h3 id="grid-result-title">Selected game</h3></div>
               <span id="grid-result-outcome" class="profile-state"></span>
             </div>
-            <p id="grid-result-limits" class="grid-data-boundary"></p>
-            <section aria-labelledby="grid-team-review-title">
+            <div class="replay-mode-toggle" role="group" aria-label="Replay presentation mode">
+              <button id="replay-coach-toggle" class="button button-primary" type="button" aria-pressed="true">Coach</button>
+              <button id="replay-analyst-toggle" class="button button-quiet" type="button" aria-pressed="false">Analyst</button>
+            </div>
+            <p class="replay-honesty">Rule-based GRID evidence is a coaching signal, not causal proof; verify the wave state and TP before acting.</p>
+            <section id="replay-coach-briefing" class="replay-coach-briefing" aria-labelledby="replay-coach-title">
+              <header class="replay-summary-heading">
+                <p class="eyebrow">Coach readout · observed evidence</p>
+                <h3 id="replay-coach-title">Coaching Brief</h3>
+              </header>
+              <p id="replay-coach-verdict" class="replay-coach-verdict"></p>
+              <div class="replay-coach-grid">
+                <section aria-labelledby="replay-domino-title">
+                  <h4 id="replay-domino-title">Domino chain</h4>
+                  <ol id="replay-domino-chain" class="replay-domino-chain"></ol>
+                </section>
+                <section aria-labelledby="replay-actions-title">
+                  <h4 id="replay-actions-title">Next actions</h4>
+                  <ul id="replay-action-prompts" class="replay-action-prompts"></ul>
+                </section>
+              </div>
+            </section>
+            <section id="replay-highlights" class="replay-highlights" aria-labelledby="replay-highlights-title">
+              <header class="replay-summary-heading">
+                <p class="eyebrow">Highlights · jump to observed moments</p>
+                <h3 id="replay-highlights-title">Coaching highlights</h3>
+              </header>
+              <div id="replay-highlight-strip" class="replay-highlight-strip" data-slider aria-label="Coaching highlight events">
+                <div id="replay-highlight-track" class="replay-highlight-track" data-slider-track></div>
+              </div>
+            </section>
+            <details id="replay-technical-details" class="replay-technical-details replay-analyst-only">
+              <summary>Analyst details · identifiers, thresholds, and raw evidence</summary>
+              <p id="grid-result-meta" class="microcopy"></p>
+              <p id="grid-result-limits" class="grid-data-boundary"></p>
+              <section aria-labelledby="grid-team-review-title">
               <h3 id="grid-team-review-title">Win/loss review &amp; remediation</h3>
               <div id="grid-team-reviews" class="grid-team-reviews"></div>
-            </section>
-            <section id="telemetry-analysis" aria-labelledby="telemetry-analysis-title" hidden>
+              </section>
+            </details>
+            <section id="telemetry-analysis" class="replay-analyst-only" aria-labelledby="telemetry-analysis-title" hidden>
               <div class="section-heading compact-heading"><h3 id="telemetry-analysis-title">Team &amp; Match Analysis</h3><label class="field">Game <select id="telemetry-game-select"></select></label><span id="telemetry-game-stats" class="progress-label"></span></div>
               <p id="telemetry-coverage" class="grid-data-boundary"></p>
               <div id="telemetry-integrity" class="telemetry-integrity" role="status"></div>
@@ -99,6 +136,11 @@
             </section>
             <section aria-labelledby="grid-timeline-title">
               <div class="section-heading compact-heading"><h3 id="grid-timeline-title">Chronological event timeline</h3><span id="grid-stream-stats" class="progress-label"></span></div>
+              <div class="replay-view-mode" role="group" aria-label="Replay timeline view">
+                <button id="replay-highlights-toggle" class="button button-primary" type="button" aria-pressed="true">Highlights</button>
+                <button id="replay-full-zst-toggle" class="button button-quiet" type="button" aria-pressed="false">Full ZST</button>
+              </div>
+              <p id="replay-view-mode-status" class="microcopy" role="status">Highlights show coaching cues first. Full ZST keeps the complete local event sequence available.</p>
               <div class="timeline-playback" role="group" aria-label="Timeline playback controls">
                 <button id="timeline-play" class="button button-primary" type="button" aria-label="Play timeline">▶ Play</button>
                 <button id="timeline-pause" class="button button-quiet" type="button" aria-label="Pause timeline">⏸ Pause</button>
@@ -119,6 +161,8 @@
                     <label><input id="filter-lost" type="checkbox"> Item Lost (lost)</label>
                   </div>
                 </details>
+                <label class="timeline-filter-select" for="full-zst-side-filter"><span>Side</span><select id="full-zst-side-filter"><option value="all">All sides</option><option value="blue">Blue</option><option value="red">Red</option></select></label>
+                <label class="timeline-filter-select" for="full-zst-lane-filter"><span>Lane</span><select id="full-zst-lane-filter"><option value="all">All lanes</option><option value="top">Top</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="middle">Middle</option><option value="bot">Bot</option><option value="bottom">Bottom</option><option value="support">Support</option></select></label>
               </div>
               <div class="timeline-scrubber">
                 <label class="timeline-scrubber-label" for="timeline-scrubber">Seek</label>
@@ -131,7 +175,10 @@
                 <p class="mistake-overlay-boundary">Rule-based review cue from the observed timeline, not proof of cause.</p>
                 <div id="mistake-overlay-content"></div>
               </aside>
-              <div id="grid-event-timeline" class="grid-event-timeline"></div>
+              <div id="replay-timeline-markers" class="replay-timeline-markers" data-slider aria-label="Timeline jump markers">
+                <div id="replay-timeline-marker-track" class="replay-timeline-marker-track" data-slider-track></div>
+              </div>
+              <div id="grid-event-timeline" class="grid-event-timeline" data-full-zst-window="true"></div>
               <p id="grid-timeline-empty" class="empty-board" hidden>No relevant timeline events were associated with this game ID.</p>
             </section>
             <section id="replay-summary" class="replay-summary" aria-labelledby="replay-summary-title">
@@ -160,7 +207,7 @@
           </div>
         </section>
 
-        <section id="mistake-analysis" class="panel mistake-analysis" aria-labelledby="mistake-title" hidden>
+        <section id="mistake-analysis" class="panel mistake-analysis replay-analyst-only" aria-labelledby="mistake-title" hidden>
           <header class="panel-header">
             <p class="eyebrow">Mistake reconstruction · Empirical event evidence</p>
             <h2 id="mistake-title">What went wrong and what to fix</h2>

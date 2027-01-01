@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101114">
+    <meta name="theme-color" content="#06101F">
     <meta name="description" content="Compare aggregate GRID draft patterns and objective timing for Karmine Corp and Cloud9 Kia.">
     <title>Team Intelligence · C9 Coach Lab</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +39,7 @@
           <p>Compare draft signatures, recorded objective tempo, and verified team outcomes for Karmine Corp and Cloud9 Kia. Wilson intervals summarize uncertainty; they are descriptive samples, not predictions or proof of why a team won.</p>
         </section>
 
-        <section id="teams-kpis" class="teams-kpis" aria-label="Coach briefing summary" aria-live="polite"></section>
+        <section id="teams-kpis" class="teams-kpis" data-slider data-slider-track aria-label="Coach briefing summary" aria-live="polite"></section>
 
         <p id="teams-status" class="profile-state" role="status">Loading aggregate team profiles…</p>
         <p id="teams-error" class="error-message" role="alert" hidden></p>
@@ -63,7 +63,7 @@
           </fieldset>
           <div id="series-vulnerability-alerts" class="series-vulnerability-alerts" role="status" aria-live="polite">Choose a team profile to inspect its historical comfort pool.</div>
         </section>
-        <section id="team-comparison" class="team-comparison" aria-label="Team profile comparison" aria-live="polite"></section>
+        <section id="team-comparison" class="team-comparison" data-slider data-slider-track aria-label="Team profile comparison" aria-live="polite"></section>
 
         <section class="team-winners-logic panel" aria-labelledby="winners-logic-title">
           <div class="section-heading">
@@ -73,7 +73,7 @@
             </div>
             <span class="team-evidence-badge">Aggregate observation · not causal proof</span>
           </div>
-          <div id="winner-logic-content" class="winner-logic-grid"></div>
+          <div id="winner-logic-content" class="winner-logic-grid" data-slider data-slider-track aria-label="Winner logic cards"></div>
           <p class="team-data-boundary">Win-rate intervals use finished, session-valid games with verified winners; small samples are explicitly flagged. Pick and ban outcomes are team-level associations, while player records use active roster participation. Team-ban context shown alongside a player is not attributed to that player. Flexible champion role tags remain heuristic and ambiguous roles are omitted from player-role attribution.</p>
         </section>
       </main>

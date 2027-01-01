@@ -1,5 +1,7 @@
 (() => {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+  const finePointer = window.matchMedia?.("(pointer: fine)")?.matches ?? false;
+  if (prefersReducedMotion || !finePointer) return;
 
   const MAX_TILT = 6;
 

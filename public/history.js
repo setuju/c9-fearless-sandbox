@@ -1,4 +1,5 @@
 import { formatWilsonRate } from "./wilson.mjs";
+import { enhanceSliders } from "./slider.js";
 
 const elements = {
   setup: document.querySelector("#setup-view"),
@@ -200,9 +201,16 @@ function renderProfile(data) {
   }));
   renderRoleSummary(elements.profilePicks, summary.picksByRole, "picks");
   renderRoleSummary(elements.profileBans, summary.bansByRole, "bans");
+  markSliderItems(document.querySelector(".profile-role-grid"));
+  markSliderItems(document.querySelector(".team-items-grid"));
   renderMatchup();
+  enhanceSliders();
   elements.profileContent.hidden = false;
   elements.profileError.hidden = true;
+}
+
+function markSliderItems(container) {
+  for (const child of container?.children ?? []) child.setAttribute("data-slider-item", "");
 }
 
 function renderMatchup(currentSession = session) {
@@ -217,6 +225,7 @@ function renderRoleSummary(container, byRole, actionName) {
   container.replaceChildren(...Object.entries(byRole).map(([role, champions]) => {
     const card = document.createElement("article");
     card.className = "profile-role-card";
+    card.setAttribute("data-slider-item", "");
     card.dataset.role = role.toLocaleLowerCase("en-US");
 
     const heading = document.createElement("h4");

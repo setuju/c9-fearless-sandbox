@@ -123,6 +123,20 @@
 .story-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; padding: 20px 0 30px; border-top: 1px solid #ffffff16; color: #aab4bf; font: 12px/1.5 "DM Mono", monospace; }
 .story-footer span { color: #7e8995; }
 
+/* Keep editorial modules on the same translucent stratum as the app views. */
+.story-guardrail-notes article,
+.story-architecture-card,
+.story-chart-section,
+.story-chart-panel,
+.story-playback-compare,
+.story-evidence-card {
+  border-color: var(--rim-border, rgba(158, 219, 255, 0.22));
+  background: var(--glass-bg, rgba(15, 34, 58, 0.56));
+  backdrop-filter: blur(var(--glass-blur, 18px));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px));
+  box-shadow: inset 1px 1px 0 var(--rim-highlight, rgba(235, 248, 255, 0.16)), 0 16px 38px rgba(3, 9, 19, 0.34);
+}
+
 @media (max-width: 780px) {
   .story-hero { grid-template-columns: 1fr; gap: 25px; padding: 38px 0; }
   .story-hero-signal { max-width: 440px; }
@@ -174,7 +188,13 @@
   .story-section,
   .story-dikw-pipeline article,
   .story-integrity-grid article,
-  .story-agentic-grid article {
+  .story-agentic-grid article,
+  .story-guardrail-notes article,
+  .story-architecture-card,
+  .story-chart-section,
+  .story-chart-panel,
+  .story-playback-compare,
+  .story-evidence-card {
     background: var(--glass-fallback, #0D1E34);
   }
 }

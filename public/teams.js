@@ -1,4 +1,5 @@
 import { formatWilsonRate, wilsonInterval } from "./wilson.mjs";
+import { enhanceSliders } from "./slider.js";
 
 const elements = typeof document === "undefined" ? {} : {
   comparison: document.querySelector("#team-comparison"),
@@ -370,6 +371,12 @@ function renderBriefingKpis(team, excluded) {
     );
     return article;
   }));
+  markSliderItems(elements.kpis);
+  enhanceSliders(elements.kpis);
+}
+
+function markSliderItems(container) {
+  for (const child of container?.children ?? []) child.setAttribute("data-slider-item", "");
 }
 
 function renderSelectedOpponent() {
@@ -420,6 +427,9 @@ async function loadTeamProfiles() {
     const threshold = Number(index.minimumSeriesForInterpretation) || 5;
     elements.comparison.replaceChildren(...index.teams.map((team) => renderTeamProfile(team, threshold, catalog)));
     elements.logic.replaceChildren(...index.teams.map((team) => renderWinnerLogic(team, catalog)));
+    markSliderItems(elements.comparison);
+    markSliderItems(elements.logic);
+    enhanceSliders();
     briefingContext = { threshold, sourceLabel: index.source?.label ?? "aggregate data" };
     renderOpponentSelector(index.teams);
     elements.status.textContent = `Loaded ${index.teams.length} profiles · ${index.source?.label ?? "aggregate data"}.`;

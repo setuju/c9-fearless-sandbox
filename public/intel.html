@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101114">
+    <meta name="theme-color" content="#06101F">
     <meta name="description" content="Team and player scouting from GRID LoL data: measured counts, derived rates with Wilson intervals, and labeled advisory notes.">
     <title>Intel Info · C9 Coach Lab</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,7 +60,7 @@
             </label>
           </div>
           <p id="intel-team-help" class="team-data-boundary">Rates show raw counts as numerator and denominator. Teams with fewer than three games show insufficient data instead of a rate.</p>
-          <div id="intel-team-content" class="bento-grid" aria-live="polite"></div>
+          <div id="intel-team-content" class="bento-grid" data-slider data-slider-track aria-label="Team intelligence cards" aria-live="polite"></div>
         </section>
 
         <section id="intel-panel-player" class="panel intel-tabpanel" role="tabpanel" aria-labelledby="intel-tab-player" hidden>
@@ -76,7 +76,7 @@
             </label>
           </div>
           <p id="intel-player-help" class="team-data-boundary">Player records use active roster participation. Death attribution names the killer champion from the roster join; lane and role context are not available in the source feeds.</p>
-          <div id="intel-player-content" class="bento-grid" aria-live="polite"></div>
+          <div id="intel-player-content" class="bento-grid" data-slider data-slider-track aria-label="Player intelligence cards" aria-live="polite"></div>
         </section>
 
         <section id="intel-panel-overview" class="panel intel-tabpanel" role="tabpanel" aria-labelledby="intel-tab-overview" hidden>
@@ -88,8 +88,8 @@
           </div>
           <details class="intel-disclosure">
             <summary><span id="intel-coverage-title">Coverage &amp; Telemetry</span> <span class="intel-disclosure-hint">MEASURED · collapsed by default</span></summary>
-            <section id="intel-telemetry" class="bento-grid intel-telemetry" aria-label="Telemetry strip"></section>
-            <div id="intel-coverage" class="bento-grid"></div>
+            <section id="intel-telemetry" class="bento-grid intel-telemetry" data-slider data-slider-track aria-label="Telemetry strip"></section>
+            <div id="intel-coverage" class="bento-grid" data-slider data-slider-track aria-label="Coverage cards"></div>
           </details>
           <details class="intel-disclosure">
             <summary><span id="intel-gaps-title">Known Gaps</span> <span class="intel-disclosure-hint">Remaining data limits</span></summary>

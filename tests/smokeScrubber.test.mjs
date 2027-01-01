@@ -80,6 +80,10 @@ class SmokeElement {
     this.attributes[name] = String(value);
   }
 
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
+  }
+
   addEventListener(type, callback) {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), callback]);
   }
@@ -201,6 +205,13 @@ test("replay page places the scrubber and its time labels above the timeline", a
   assert.equal(html.match(/id="timeline-scrubber"/g).length, 1);
   assert.match(styles, /\.timeline-scrubber\s*\{[^}]*display:\s*flex/);
   assert.match(styles, /\.timeline-scrubber input\[type="range"\]\s*\{[^}]*accent-color:\s*var\(--accent\)/);
+  assert.match(html, /id="grid-replay-result"[^>]*data-replay-mode="coach"/);
+  assert.match(html, /id="replay-coach-toggle"[^>]*aria-pressed="true"/);
+  assert.match(html, /id="replay-analyst-toggle"[^>]*aria-pressed="false"/);
+  assert.match(html, /Rule-based GRID evidence is a coaching signal, not causal proof; verify the wave state and TP before acting\./);
+  assert.match(html, /<details id="replay-technical-details"[^>]*replay-analyst-only/);
+  assert.match(html, /id="replay-timeline-marker-track"[^>]*data-slider-track/);
+  assert.match(styles, /html\[data-replay-mode="coach"\] \.event-card-seq/);
 });
 
 test("scrubber positions map to event indexes by game time and back", () => {
@@ -295,6 +306,23 @@ test("replay page binds the scrubber to playback and shows mm:ss on cards and mi
 
   await smokeNode("#load-sample-btn").dispatch("click");
   const cards = timeline.children;
+  const result = smokeNode("#grid-replay-result");
+  const coachToggle = smokeNode("#replay-coach-toggle");
+  const analystToggle = smokeNode("#replay-analyst-toggle");
+  const markerTrack = smokeNode("#replay-timeline-marker-track");
+  assert.equal(result.dataset.replayMode, "coach", "loaded replays remain in Coach mode by default");
+  assert.match(smokeNode("#replay-coach-verdict").textContent, /outcome is unverified/i);
+  assert.equal(markerTrack.children.length, cards.length, "each visible timeline event gets a jump marker");
+  await markerTrack.children[3].dispatch("click");
+  assert.equal(activeIndex(), 3, "timeline markers seek through the existing playback controller");
+  await analystToggle.dispatch("click");
+  assert.equal(result.dataset.replayMode, "analyst");
+  assert.equal(analystToggle.getAttribute("aria-pressed"), "true");
+  await coachToggle.dispatch("click");
+  assert.equal(result.dataset.replayMode, "coach");
+  assert.equal(coachToggle.getAttribute("aria-pressed"), "true");
+  scrubber.value = "0";
+  await scrubber.dispatch("input");
   assert.equal(cards.length, 8);
   assert.deepEqual(
     cards.map((card) => findAllByClass(card, "event-card-time")[0].textContent),

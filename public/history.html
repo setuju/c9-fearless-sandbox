@@ -3,10 +3,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101114">
+    <meta name="theme-color" content="#06101F">
     <meta name="description" content="Review the historical profile and practice forecasting draft actions from a recorded pro match.">
     <title>Historical Scenario · C9 Coach Lab</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/history.js"></script>
   </head>
@@ -62,7 +64,7 @@
               <ul id="profile-series-ids"></ul>
             </details>
             <p class="profile-chart-note">Counts show observed pick and ban frequency by role; they are descriptive, not forecast probabilities.</p>
-            <div class="profile-role-grid">
+            <div class="profile-role-grid" data-slider data-slider-track aria-label="Role summaries">
               <section class="profile-role-section" aria-labelledby="profile-picks-title">
                 <h3 id="profile-picks-title">Top picks by role</h3>
                 <div id="profile-picks" class="profile-role-list"></div>
@@ -178,7 +180,7 @@
             <p class="microcopy">Core fit uses Riot build data when present, otherwise the approved archetype heuristic. Counters use a same-role revealed opponent; team synergy uses visible team composition.</p>
             <p id="team-items-status" class="team-items-status" role="status">Start a draft run to see item recommendations.</p>
             <p id="team-items-error" class="error-message" role="alert" hidden></p>
-            <div class="team-items-grid">
+            <div class="team-items-grid" data-slider data-slider-track aria-label="Team item recommendations">
               <section class="team-items-column" aria-labelledby="coach-items-title">
                 <h3 id="coach-items-title">Our team</h3>
                 <div id="coach-items" class="role-rows"></div>

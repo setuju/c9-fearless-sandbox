@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101114">
+    <meta name="theme-color" content="#06101F">
     <title>Draft Simulator · C9 Coach Lab</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -139,12 +139,12 @@
         <div class="matchup-bar" id="matchup-bar" aria-live="polite">
           <div class="matchup-side matchup-blue">
             <span class="matchup-label">BLUE</span>
-            <div class="matchup-picks" id="matchup-blue-picks"></div>
+            <div class="matchup-picks" id="matchup-blue-picks" data-slider data-slider-track aria-label="Blue picks strip"></div>
           </div>
           <span class="matchup-vs" aria-hidden="true">VS</span>
           <div class="matchup-side matchup-red">
             <span class="matchup-label">RED</span>
-            <div class="matchup-picks" id="matchup-red-picks"></div>
+            <div class="matchup-picks" id="matchup-red-picks" data-slider data-slider-track aria-label="Red picks strip"></div>
           </div>
         </div>
 
@@ -242,7 +242,7 @@
           <section class="coach-corner" aria-labelledby="coaches-corner-title">
             <p class="eyebrow">Actionable draft guide</p>
             <h2 id="coaches-corner-title">Coach's Corner</h2>
-            <div class="analysis-columns">
+            <div class="analysis-columns" data-slider data-slider-track aria-label="Coach corner guidance">
               <section><h3>Draft-specific role calls</h3><ul id="corner-draft-messages"></ul></section>
               <section><h3>Core, counter &amp; team items</h3><ul id="corner-item-advice"></ul></section>
               <section><h3>How to gank</h3><ul id="corner-ganking"></ul></section>

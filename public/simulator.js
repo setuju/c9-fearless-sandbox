@@ -1,3 +1,5 @@
+import { enhanceSliders } from "./slider.js";
+
 const scenarioQuery = new URLSearchParams(window.location.search);
 const scenarioRequested = scenarioQuery.has("scenario");
 const scenarioParameter = scenarioQuery.get("scenario");
@@ -748,11 +750,17 @@ function renderMatchupBar() {
       img.src = championCatalog[pick.champion]?.squareIconUrl ?? "";
       img.alt = pick.champion;
       img.title = `${pick.champion} · ${pick.role}`;
+      img.setAttribute("data-slider-item", "");
       container.append(img);
     }
   };
   fill(blue, "blue");
   fill(red, "red");
+  enhanceSliders();
+}
+
+function markSliderItems(container) {
+  for (const child of container?.children ?? []) child.setAttribute("data-slider-item", "");
 }
 
 function renderTextList(container, lines = []) {
@@ -791,6 +799,7 @@ function renderPostDraftAnalysis() {
   renderTextList(elements.cornerCounterplay, corner.enemyDraftCounterplay);
   renderTextList(elements.cornerMinions, corner.minionMonsterGuide.minions);
   renderTextList(elements.cornerMonsters, corner.minionMonsterGuide.monsters);
+  markSliderItems(document.querySelector(".coach-corner .analysis-columns"));
   elements.escortRecommendation.textContent = corner.gameplayEscort.recommendation;
   elements.escortSupport.textContent = corner.gameplayEscort.support
     ? ` · ${corner.gameplayEscort.support}`
@@ -815,6 +824,7 @@ function renderPostDraftAnalysis() {
   const conflicts = alignment?.conflicts?.map((conflict) => conflict.message) ?? [];
   renderTextList(elements.intentAlignmentConflicts, conflicts.length ? conflicts : ["No intent conflicts detected."]);
   elements.intentAlignmentNotes.textContent = alignment?.notes?.join(" ") ?? "Alignment is a heuristic planning aid.";
+  enhanceSliders();
 }
 
 function render() {
@@ -838,7 +848,7 @@ function render() {
   if (session?.finished) elements.summaryStatus.textContent = "Copy draft summary is ready.";
   renderPostDraftAnalysis();
   renderMatchupBar();
-  renderLiveProjection();
+  enhanceSliders();
 }
 
 function buildDraftSummary() {

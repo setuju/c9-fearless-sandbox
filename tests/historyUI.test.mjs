@@ -220,8 +220,17 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
     readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   ]);
   const vercel = JSON.parse(vercelText);
-  assert.match(html, /<div id="grid-event-timeline" class="grid-event-timeline"><\/div>/);
-  assert.match(html, /fonts\.googleapis\.com\/css2\?family=Cinzel/);
+  assert.match(html, /<div id="grid-event-timeline" class="grid-event-timeline" data-full-zst-window="true"><\/div>/);
+  assert.match(html, /id="replay-highlights-toggle"[^>]*>Highlights<\/button>/);
+  assert.match(html, /id="replay-full-zst-toggle"[^>]*>Full ZST<\/button>/);
+  assert.match(html, /id="full-zst-side-filter"/);
+  assert.match(html, /id="full-zst-lane-filter"/);
+  assert.match(script, /const replayViewState = \{[\s\S]*mode: "highlights"/);
+  assert.match(script, /sequenceCursor/);
+  assert.match(script, /function seekToSequence\(sequenceNumber\)/);
+  assert.match(script, /filterTimelineEvents\(replayTimeline, readEventFilters\(\)\)/);
+  assert.match(styles, /content-visibility:\s*auto/);
+  assert.match(html, /fonts\.googleapis\.com\/css2\?family=DM\+Mono/);
   const replayRenderer = script.match(/async function renderGridReplay\(payload\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.ok(replayRenderer);
   assert.doesNotMatch(replayRenderer, /JSON\.stringify/);
@@ -243,9 +252,9 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
   assert.match(styles, /\.grid-event-timeline::-webkit-scrollbar/);
   assert.match(styles, /\.event-card-body\s*\{[^}]*grid-template-columns:\s*repeat\(12,/s);
   assert.match(styles, /\.event-card-splash\s*\{[^}]*object-fit:\s*cover/s);
-  assert.match(styles, /Cinzel/);
-  assert.match(styles, /\.grid-event-timeline\s+\.event-card-title\s*\{[^}]*font-family:\s*"Cinzel"/s);
-  assert.match(styles, /JetBrains Mono/);
+  assert.match(styles, /Space Grotesk/);
+  assert.match(styles, /\.grid-event-timeline\s+\.event-card-title\s*\{[^}]*font:\s*700[^;]*"Space Grotesk"/s);
+  assert.match(styles, /DM Mono/);
   assert.match(styles, /rgba\(200,\s*170,\s*110,\s*\.35\)/i);
   assert.match(server, /style-src 'self' https:\/\/fonts\.googleapis\.com; font-src 'self' https:\/\/fonts\.gstatic\.com/);
   const contentSecurityPolicy = vercel.headers.flatMap((rule) => rule.headers).find(({ key }) => key === "Content-Security-Policy")?.value ?? "";
@@ -261,6 +270,28 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
   assert.match(server, /\["\/replay\.js", \["replay\.js"/);
   assert.match(server, /\["\/replay-playback\.mjs", \["replay-playback\.mjs"/);
   assert.match(server, /\["\/history-timeline\.mjs", \["history-timeline\.mjs"/);
+});
+
+test("target routes declare shared slider strips and static pages retain the mobile shell contract", async () => {
+  const [simulator, replay, teams, intel, history, styles, server] = await Promise.all([
+    readFile(new URL("../public/simulator.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/replay.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/teams.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/intel.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/history.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../src/server.mjs", import.meta.url), "utf8"),
+  ]);
+  for (const [route, html] of Object.entries({ simulator, replay, teams, intel, history })) {
+    assert.match(html, /data-slider/, `${route} declares a slider root`);
+    assert.match(html, /data-slider-track/, `${route} declares a slider track`);
+  }
+  assert.match(styles, /overflow-x:\s*clip/);
+  assert.match(styles, /scroll-snap-type:\s*x mandatory/);
+  assert.match(styles, /@media \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)/);
+  assert.match(styles, /@supports not \(overflow-x: clip\)/);
+  assert.match(styles, /env\(safe-area-inset-bottom\)/);
+  assert.match(server, /\["\/slider\.js", \["slider\.js"/);
 });
 
 test("replay page exposes accessible playback controls and a dismissible mistake panel", async () => {
