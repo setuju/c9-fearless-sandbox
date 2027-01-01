@@ -247,8 +247,11 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
   assert.doesNotMatch(styles, /#c4f45b/i);
   assert.match(styles, /\.grid-event-timeline\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*row;[^}]*overflow-x:\s*auto;[^}]*scroll-snap-type:\s*x mandatory/s);
   assert.match(styles, /\.grid-replay-result\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
-  assert.match(styles, /\.event-card\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
-  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*600px;[^}]*scroll-snap-align:\s*center/s);
+  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*0;[^}]*min-height:\s*clamp\(/s);
+  assert.doesNotMatch(styles, /\.event-card\s*\{[^}]*aspect-ratio:/s);
+  assert.doesNotMatch(styles, /contain-intrinsic-size:\s*0\s+640px/);
+  assert.match(styles, /\.timeline-filter\[open\]\s*\{[^}]*flex-basis:\s*100%/s);
+  assert.match(styles, /\.timeline-filter-menu\s*\{[^}]*position:\s*relative/);
   assert.match(styles, /\.grid-event-timeline::-webkit-scrollbar/);
   assert.match(styles, /\.event-card-body\s*\{[^}]*grid-template-columns:\s*repeat\(12,/s);
   assert.match(styles, /\.event-card-splash\s*\{[^}]*object-fit:\s*cover/s);
@@ -270,6 +273,11 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
   assert.match(server, /\["\/replay\.js", \["replay\.js"/);
   assert.match(server, /\["\/replay-playback\.mjs", \["replay-playback\.mjs"/);
   assert.match(server, /\["\/history-timeline\.mjs", \["history-timeline\.mjs"/);
+  assert.match(html, /id="telemetry-diagnostics"[^>]*>\s*<summary>Telemetry diagnostics/s);
+  assert.match(script, /GRID parsed · No Riot ID \(optional MCP lookup unavailable\)/);
+  assert.match(script, /function renderTelemetryUnavailable\(message\)/);
+  assert.match(script, /No parsed GRID telemetry matches the active replay/);
+  assert.match(script, /function gameCatalogLabel\(entry, index\)[\s\S]*?frames`/);
 });
 
 test("target routes declare shared slider strips and static pages retain the mobile shell contract", async () => {
@@ -364,7 +372,8 @@ test("replay panel uses navy and gold styling with a splash fallback for event c
   assert.match(styles, /#grid-replay \.grid-replay-summary::-webkit-details-marker\s*\{\s*display:\s*none;/);
   assert.match(styles, /#grid-replay \.grid-replay-summary h2\s*\{[^}]*color:\s*(?:var\(--gold\)|#c8aa6e)/is);
   assert.match(styles, /\.grid-replay-summary-copy\s*\{/);
-  assert.match(styles, /\.event-card\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
+  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*0;[^}]*min-height:\s*clamp\(/s);
+  assert.doesNotMatch(styles, /\.event-card\s*\{[^}]*aspect-ratio:/s);
   assert.match(styles, /\.event-card\.is-splash-missing\s*\{/);
   assert.match(styles, /\.event-card\.is-splash-missing\s*>\s*\.event-card-splash\s*\{\s*display:\s*none;/);
   assert.match(styles, /\.event-card\.is-splash-missing::before\s*\{[^}]*#0b1522/s);

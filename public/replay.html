@@ -123,10 +123,14 @@
               </section>
             </details>
             <section id="telemetry-analysis" class="replay-analyst-only" aria-labelledby="telemetry-analysis-title" hidden>
-              <div class="section-heading compact-heading"><h3 id="telemetry-analysis-title">Team &amp; Match Analysis</h3><label class="field">Game <select id="telemetry-game-select"></select></label><span id="telemetry-game-stats" class="progress-label"></span></div>
-              <p id="telemetry-coverage" class="grid-data-boundary"></p>
-              <div id="telemetry-integrity" class="telemetry-integrity" role="status"></div>
-              <div id="telemetry-mcp-status" class="telemetry-mcp-status" role="status"></div>
+              <div class="section-heading compact-heading"><h3 id="telemetry-analysis-title">Team &amp; Match Analysis</h3><label class="field">Game <select id="telemetry-game-select"></select></label></div>
+              <details id="telemetry-diagnostics" class="replay-technical-details">
+                <summary>Telemetry diagnostics and enrichment status</summary>
+                <p id="telemetry-game-stats" class="progress-label"></p>
+                <p id="telemetry-coverage" class="grid-data-boundary"></p>
+                <div id="telemetry-integrity" class="telemetry-integrity" role="status"></div>
+                <div id="telemetry-mcp-status" class="telemetry-mcp-status" role="status"></div>
+              </details>
               <div id="telemetry-team-analysis" class="grid-team-reviews"></div>
               <div class="replay-chart-grid telemetry-analysis-grid">
                 <article class="replay-chart-panel telemetry-column-panel"><h4>Tactical Briefing</h4><div id="telemetry-briefing" class="telemetry-structured"></div></article>

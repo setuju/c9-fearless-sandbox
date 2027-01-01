@@ -239,6 +239,9 @@ function setReplayMode(mode) {
       technical.setAttribute("aria-hidden", String(!analyst));
     }
   }
+  for (const card of elements.telemetryTeams.querySelectorAll?.(".grid-team-review-card") ?? []) {
+    card.dataset.replayMode = replayMode;
+  }
 }
 
 function setReplayViewMode(mode) {
@@ -252,6 +255,7 @@ function setReplayViewMode(mode) {
   elements.highlightsToggle.classList.toggle("button-quiet", full);
   elements.fullZstToggle.classList.toggle("button-primary", full);
   elements.fullZstToggle.classList.toggle("button-quiet", !full);
+  elements.telemetryTeams.dataset.replayViewMode = replayViewState.mode;
   elements.viewModeStatus.textContent = full
     ? "Full ZST keeps the complete local event sequence available; offscreen cards use browser windowing."
     : "Highlights show coaching cues first. Full ZST keeps the complete local event sequence available.";
@@ -538,6 +542,21 @@ function provenanceLabel(mistake) {
   return "Unavailable (no source reference)";
 }
 
+function formatBriefingMetric(value) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.round(value).toLocaleString("en-US")
+    : "Unverified / absent in feed";
+}
+
+function briefingEnrichmentLabel(enrichment) {
+  if (!enrichment || enrichment.hasRiotIds === undefined) return "GRID parsed · enrichment state unavailable";
+  if (!enrichment.hasRiotIds) return "GRID parsed · No Riot ID (optional MCP lookup unavailable)";
+  if (enrichment.mode === "not_configured") return "GRID parsed · Riot IDs detected, but optional MCP lookup is not configured";
+  if (enrichment.mode === "cooldown") return "GRID parsed · Riot IDs detected; optional MCP lookup is rate-limited and respects Retry-After";
+  if (enrichment.cachedCount > 0) return `GRID parsed · ${enrichment.cachedCount} cached MCP enrichment result(s); lookup remains click-only`;
+  return "GRID parsed · Riot IDs detected; optional MCP lookup is click-only and has not been requested";
+}
+
 function generateTacticalBriefing(data) {
   const game = data?.game ?? {};
   const markdownText = (value) => String(value ?? "Unavailable")
@@ -554,17 +573,64 @@ function generateTacticalBriefing(data) {
     ? game.winner?.name ?? winnerTeam?.name ?? "Winner unavailable"
     : "Unverified";
   const mistakes = Array.isArray(data?.mistakes) ? data.mistakes.slice(0, 3) : [];
+  const telemetry = data?.telemetry ?? null;
+  const telemetryIssues = telemetry?.wrong?.visibleIssues ?? telemetry?.wrong?.groupedIssues ?? telemetry?.wrong?.issues ?? [];
   const mistakeLines = mistakes.length
     ? mistakes.map((mistake) => {
       const time = gameSeconds(mistake?.timeSec) === null ? "Time unavailable" : formatTime(mistake.timeSec);
       const type = String(mistake?.type ?? "Review cue").replaceAll("_", " ");
       return `- ${time} · ${markdownText(type)}: ${markdownText(formatMistakeEvidence(mistake?.evidence))}`;
     })
-    : ["- No event-based mistakes were available for this replay."];
+    : telemetryIssues.length
+      ? telemetryIssues.slice(0, 3).map((issue) => `- Rule-based GRID cue${issue?.side ? ` (${markdownText(issue.side)})` : ""}: ${markdownText(issue?.label ?? "Observed rule condition.")}`)
+      : [telemetry?.frames?.length || data?.timeline?.length
+        ? "- No rule-based mistake cue was generated from the parsed replay feed."
+        : "- Unverified: no mistake evidence was present in the feed."];
   const objectives = Array.isArray(data?.objectiveTimings) ? data.objectiveTimings : [];
   const objectiveLines = objectives.length
     ? objectives.map((objective) => `- ${formatTime(objective.timeSec)} — ${markdownText(objective.label)}`)
-    : ["- No timed Drake or Baron events were available in the observed timeline."];
+    : [data?.timeline?.length
+      ? "- No Drake or Baron event was observed in the parsed timeline."
+      : "- Unverified: no Drake or Baron timing was present in the feed."];
+  const frames = Array.isArray(telemetry?.frames) ? telemetry.frames : [];
+  const lastFrame = frames.at(-1);
+  const metricForSide = (side, key) => {
+    const values = (lastFrame?.players ?? [])
+      .filter((player) => player?.side === side && typeof player?.[key] === "number" && Number.isFinite(player[key]))
+      .map((player) => player[key]);
+    return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
+  };
+  const sideMetrics = ["blue", "red"].map((side) => ({
+    side,
+    gold: metricForSide(side, "money"),
+    netWorth: metricForSide(side, "netWorth"),
+    loadout: metricForSide(side, "loadoutValue"),
+  }));
+  const blue = sideMetrics[0];
+  const red = sideMetrics[1];
+  const metricDelta = (key) => blue[key] === null || red[key] === null ? null : blue[key] - red[key];
+  const hasStructureEvents = frames.some((frame) => frame.events?.some((event) => event.kind === "structure"));
+  const coverage = telemetry?.coverage;
+  const coordinateCoverage = typeof coverage?.coordinateCoveragePct === "number" && Number.isFinite(coverage.coordinateCoveragePct)
+    ? `${formatBriefingMetric(coverage.coordinateCoveragePct)}%`
+    : "Unverified / absent in feed";
+  const coverageLines = frames.length
+    ? [
+      `- Parsed GRID frames: ${frames.length} · sequences ${markdownText(frames[0]?.sequenceNumber)}–${markdownText(frames.at(-1)?.sequenceNumber)}.`,
+      `- Player coordinate coverage: ${coordinateCoverage} · observed samples ${formatBriefingMetric(coverage?.observedSamples)} of ${formatBriefingMetric(coverage?.playerSamples)}.`,
+      `- Sequence gaps: ${formatBriefingMetric(coverage?.sequenceGaps?.length)}.`,
+    ]
+    : data?.timeline?.length
+      ? [`- Parsed replay events: ${data.timeline.length} · sequences ${markdownText(data.timeline[0]?.sequenceNumber)}–${markdownText(data.timeline.at(-1)?.sequenceNumber)}.`]
+      : ["- Parsed feed coverage: Unverified / absent in feed."];
+  const sideLines = frames.length
+    ? sideMetrics.map(({ side, gold, netWorth, loadout }) => `- ${side.toLocaleUpperCase("en-US")}: gold ${formatBriefingMetric(gold)} · net worth ${formatBriefingMetric(netWorth)} · loadout ${formatBriefingMetric(loadout)} · structures lost ${hasStructureEvents ? formatBriefingMetric(telemetry?.briefing?.structuresLost?.[side]) : "Unverified / absent in feed"}.`)
+    : ["- Blue/Red side snapshots: Unverified / absent in feed."];
+  const deltaLines = frames.length
+    ? [
+      `- Blue minus Red deltas: gold ${formatBriefingMetric(metricDelta("gold"))} · net worth ${formatBriefingMetric(metricDelta("netWorth"))} · loadout ${formatBriefingMetric(metricDelta("loadout"))}.`,
+    ]
+    : [];
 
   return [
     "# Tactical Briefing",
@@ -578,6 +644,16 @@ function generateTacticalBriefing(data) {
     "",
     "## Key Objective Timings",
     ...objectiveLines,
+    "",
+    "## Parsed Feed Coverage",
+    ...coverageLines,
+    "",
+    "## Side Snapshot",
+    ...sideLines,
+    ...deltaLines,
+    "",
+    "## Enrichment Status",
+    `- ${markdownText(briefingEnrichmentLabel(data?.enrichment))}.`,
     "",
     "## Coach's Note",
     "Use these event cues to guide film review, not as proof of cause. GRID event absence is not evidence that an event did not happen.",
@@ -601,10 +677,15 @@ function downloadMarkdownFile(markdown, platform) {
 function downloadTacticalBriefing() {
   if (!activeReplayPayload) return;
   const analysis = activeReplayPayload.analysis?.mistakeAnalysis;
+  const telemetry = telemetryGames.find((entry) => String(entry.gameId) === String(activeReplayPayload.game?.gameId)) ?? null;
+  const cachedCount = [...enrichmentCache.values()].filter((entry) => entry?.payload && entry.expiresAt > Date.now()).length;
   const markdown = generateTacticalBriefing({
     game: activeReplayPayload.game,
     mistakes: analysis?.mistakes ?? [],
     objectiveTimings: buildMajorObjectiveTimings(activeReplayPayload.timeline),
+    timeline: activeReplayPayload.timeline,
+    telemetry,
+    enrichment: { ...mcpState, cachedCount },
   });
   downloadMarkdownFile(markdown, { document, Blob, URL });
 }
@@ -1149,10 +1230,10 @@ function updateMcpStatusBar() {
     pillText = `Cooldown (${remaining}s)`;
     pillClass += " is-cooldown";
   } else if (mcpState.mode === "not_configured") {
-    pillText = "Not configured · GRID only";
+    pillText = "GRID parsed · Optional MCP unavailable (not configured)";
     pillClass += " is-disabled";
   } else if (!mcpState.hasRiotIds) {
-    pillText = "No Riot IDs · GRID only";
+    pillText = "GRID parsed · No Riot ID (optional MCP lookup unavailable)";
     pillClass += " is-disabled";
   } else if (cachedCount > 0 || mcpState.mode === "configured") {
     pillText = `Configured · Cached (${cachedCount})`;
@@ -1171,7 +1252,7 @@ function gameCatalogLabel(entry, index) {
     const player = entry.frames.at(-1)?.players.find((candidate) => candidate.side === side && candidate.name);
     return player?.name ?? side.toUpperCase();
   });
-  return `Game ${index + 1} · ${entry.gameId} · ${sides.join(" vs ")} · ${entry.frames.length} frames · ${entry.coverage.coordinateCoveragePct}% coords`;
+  return `Game ${index + 1} · ${sides.join(" vs ")} · ${entry.frames.length} frames`;
 }
 
 function parseMcpToolError(payload, response) {
@@ -1213,7 +1294,7 @@ async function enrichPlayer(player, button, status) {
   }
   const match = String(player.name ?? "").match(/^\s*(.+?)\s*#\s*([A-Za-z0-9]{3,5})\s*$/);
   if (!match) {
-    status.textContent = "GRID only · No Riot ID";
+    status.textContent = "GRID parsed · No Riot ID (optional MCP lookup unavailable)";
     updateMcpStatusBar();
     return;
   }
@@ -1266,6 +1347,10 @@ function renderTelemetryGame(game, games) {
     const players = lastFrame?.players.filter((player) => player.side === side) ?? [];
     const card = document.createElement("article");
     card.className = "grid-team-review-card";
+    card.dataset.teamSide = side;
+    card.dataset.replayGame = String(game.gameId ?? "");
+    card.dataset.replayMode = replayMode;
+    card.dataset.replayViewMode = replayViewState.mode;
     const value = (key) => players.some((player) => typeof player[key] === "number")
       ? players.reduce((sum, player) => sum + (player[key] ?? 0), 0)
       : "N/A in feed";
@@ -1279,7 +1364,7 @@ function renderTelemetryGame(game, games) {
       row.append(championIcon(player.champion), textNode("span", name, "telemetry-player-name"));
       const actions = document.createElement("span");
       actions.className = "telemetry-player-actions";
-      const status = textNode("small", "GRID only", "telemetry-player-status");
+      const status = textNode("small", "GRID parsed", "telemetry-player-status");
       const hasRiotId = /^\s*.+?\s*#\s*[A-Za-z0-9]{3,5}\s*$/.test(String(player.name ?? ""));
       const cacheKey = `${player.id}:${player.name ?? ""}`;
       const cached = enrichmentCache.get(cacheKey);
@@ -1301,7 +1386,7 @@ function renderTelemetryGame(game, games) {
         enrich.addEventListener("click", () => enrichPlayer(player, enrich, status));
         actions.append(enrich);
       } else {
-        status.textContent = "GRID only · No Riot ID";
+        status.textContent = "GRID parsed · No Riot ID (optional MCP lookup unavailable)";
       }
       actions.append(status);
       row.append(actions);
@@ -1315,6 +1400,20 @@ function renderTelemetryGame(game, games) {
   updateMcpStatusBar();
   renderTelemetryBriefing(game.briefing);
   renderTelemetryWrong(game.wrong);
+}
+
+function renderTelemetryUnavailable(message) {
+  elements.telemetryGameSelect.value = "";
+  elements.telemetryTeams.replaceChildren();
+  elements.telemetryGameStats.textContent = message;
+  elements.telemetryCoverage.textContent = "Coverage: Unverified / absent in feed for the active replay.";
+  elements.telemetryIntegrity.replaceChildren();
+  elements.telemetryIntegrity.append(textNode("strong", "FEED INTEGRITY"), textNode("span", "No matching parsed GRID telemetry was found."));
+  elements.telemetryBriefing.replaceChildren();
+  elements.telemetryWrong.replaceChildren();
+  mcpState.hasRiotIds = false;
+  if (mcpState.mode !== "not_configured") mcpState.mode = "no_ids";
+  updateMcpStatusBar();
 }
 
 function renderTelemetryAnalysis(records) {
@@ -1364,6 +1463,14 @@ async function renderGridReplay(payload) {
   replayViewState.activeGame = game?.gameId ?? null;
   replayViewState.sequenceCursor = timeline[0]?.sequenceNumber ?? null;
   if (Array.isArray(payload.telemetryRecords)) renderTelemetryAnalysis(payload.telemetryRecords);
+  const activeTelemetryGame = telemetryGames.find((entry) => String(entry.gameId) === String(game?.gameId));
+  if (activeTelemetryGame) {
+    const telemetryIndex = telemetryGames.indexOf(activeTelemetryGame);
+    elements.telemetryGameSelect.value = String(telemetryIndex);
+    renderTelemetryGame(activeTelemetryGame, telemetryGames);
+  } else if (telemetryGames.length) {
+    renderTelemetryUnavailable("No parsed GRID telemetry matches the active replay game.");
+  }
   elements.briefingDownload.disabled = false;
   const mistakeAnalysis = analysis.mistakeAnalysis ?? null;
   elements.result.hidden = false;

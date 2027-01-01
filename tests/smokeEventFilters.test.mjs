@@ -213,7 +213,8 @@ test("replay page offers a Filter Events dropdown with the seven checkboxes next
   }
 
   assert.match(styles, /\.timeline-filter\s*\{[^}]*position:\s*relative/);
-  assert.match(styles, /\.timeline-filter-menu\s*\{[^}]*position:\s*absolute/);
+  assert.match(styles, /\.timeline-filter-menu\s*\{[^}]*position:\s*relative/);
+  assert.match(styles, /\.timeline-filter\[open\]\s*\{[^}]*flex-basis:\s*100%/);
   for (const line of styles.split("\n").filter((candidate) => /^\s*\.timeline-filter/.test(candidate))) {
     for (const match of line.matchAll(/font-size:\s*(\d+)px|font:\s*[^;]*?\s(\d+)px/g)) {
       assert.ok(Number(match[1] ?? match[2]) >= 13, `filter type must be >=13px: ${line}`);

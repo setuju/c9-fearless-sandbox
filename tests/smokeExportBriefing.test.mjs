@@ -15,7 +15,7 @@ function functionSource(source, name) {
 }
 
 function loadBriefingGenerator() {
-  const definitions = ["gameSeconds", "formatTime", "formatMistakeEvidence", "generateTacticalBriefing"]
+  const definitions = ["gameSeconds", "formatTime", "formatMistakeEvidence", "formatBriefingMetric", "briefingEnrichmentLabel", "generateTacticalBriefing"]
     .map((name) => functionSource(replaySource, name))
     .join("\n");
   return new Function(`${definitions}\nreturn generateTacticalBriefing;`)();
@@ -83,6 +83,37 @@ test("briefing Markdown includes verified match info, humanized top mistakes and
     game: { teams: [{ id: "blue", name: "Cloud9 Kia" }, { id: "red", name: "Karmine Corp" }], outcomeVerified: true },
   });
   assert.match(missingWinner, /Winner: Winner unavailable/);
+
+  const enriched = generateTacticalBriefing({
+    game: { teams: [{ name: "Blue side" }, { name: "Red side" }], outcomeVerified: false },
+    mistakes: [],
+    objectiveTimings: [],
+    timeline: [{ sequenceNumber: 11, kind: "combat" }],
+    telemetry: {
+      frames: [
+        { sequenceNumber: 10, players: [{ side: "blue", money: 900, netWorth: 4000, loadoutValue: 300, positionObserved: true, events: [] }, { side: "red", money: 700, netWorth: 3500, loadoutValue: 250, positionObserved: true, events: [] }], events: [] },
+        { sequenceNumber: 11, players: [{ side: "blue", money: 1200, netWorth: 5000, loadoutValue: 400, positionObserved: true }, { side: "red", money: 800, netWorth: 4200, loadoutValue: 300, positionObserved: true }], events: [{ kind: "structure" }] },
+      ],
+      coverage: { coordinateCoveragePct: 100, observedSamples: 4, playerSamples: 4, sequenceGaps: [] },
+      briefing: { structuresLost: { blue: 1, red: 0 } },
+      wrong: { visibleIssues: [{ side: "blue", label: "Blue held unspent gold." }] },
+    },
+    enrichment: { hasRiotIds: false },
+  });
+  assert.match(enriched, /Parsed GRID frames: 2/);
+  assert.match(enriched, /BLUE: gold 1,200 · net worth 5,000 · loadout 400/);
+  assert.match(enriched, /gold 400 · net worth 800 · loadout 100/);
+  assert.match(enriched, /Rule-based GRID cue \(blue\): Blue held unspent gold/);
+  assert.match(enriched, /GRID parsed · No Riot ID \\\(optional MCP lookup unavailable\\\)/);
+  assert.doesNotMatch(enriched, /Unverified \/ absent in feed/);
+
+  const missingCoverage = generateTacticalBriefing({
+    game: { outcomeVerified: false },
+    timeline: [{ sequenceNumber: 3 }],
+    telemetry: { frames: [{ sequenceNumber: 3, players: [{ side: "blue", money: 100 }] }], coverage: {} },
+  });
+  assert.match(missingCoverage, /Player coordinate coverage: Unverified \/ absent in feed/);
+  assert.doesNotMatch(missingCoverage, /absent in feed%/);
 });
 
 test("briefing download creates a Markdown Blob and clicks tactical-briefing.md", () => {
