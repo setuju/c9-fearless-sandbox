@@ -247,8 +247,7 @@ test("replay timeline is a card container with no raw JSON renderer or tiny type
   assert.doesNotMatch(styles, /#c4f45b/i);
   assert.match(styles, /\.grid-event-timeline\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*row;[^}]*overflow-x:\s*auto;[^}]*scroll-snap-type:\s*x mandatory/s);
   assert.match(styles, /\.grid-replay-result\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
-  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*0;[^}]*min-height:\s*clamp\(/s);
-  assert.doesNotMatch(styles, /\.event-card\s*\{[^}]*aspect-ratio:/s);
+  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*0;[^}]*min-height:\s*0;[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
   assert.doesNotMatch(styles, /contain-intrinsic-size:\s*0\s+640px/);
   assert.match(styles, /\.timeline-filter\[open\]\s*\{[^}]*flex-basis:\s*100%/s);
   assert.match(styles, /\.timeline-filter-menu\s*\{[^}]*position:\s*relative/);
@@ -372,8 +371,7 @@ test("replay panel uses navy and gold styling with a splash fallback for event c
   assert.match(styles, /#grid-replay \.grid-replay-summary::-webkit-details-marker\s*\{\s*display:\s*none;/);
   assert.match(styles, /#grid-replay \.grid-replay-summary h2\s*\{[^}]*color:\s*(?:var\(--gold\)|#c8aa6e)/is);
   assert.match(styles, /\.grid-replay-summary-copy\s*\{/);
-  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*0;[^}]*min-height:\s*clamp\(/s);
-  assert.doesNotMatch(styles, /\.event-card\s*\{[^}]*aspect-ratio:/s);
+  assert.match(styles, /\.event-card\s*\{[^}]*min-width:\s*0;[^}]*min-height:\s*0;[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
   assert.match(styles, /\.event-card\.is-splash-missing\s*\{/);
   assert.match(styles, /\.event-card\.is-splash-missing\s*>\s*\.event-card-splash\s*\{\s*display:\s*none;/);
   assert.match(styles, /\.event-card\.is-splash-missing::before\s*\{[^}]*#0b1522/s);
