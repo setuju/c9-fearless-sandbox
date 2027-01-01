@@ -1,6 +1,6 @@
 # AI Agent Handoff — C9 Coach Lab
 
-This handoff is for Junie, AGY, and other coding assistants taking over the repository. The replay/card baseline being reconciled is `ee85e3e` (`fix(replay): restore step27 event card aspect ratio`); always run `git log -1 --oneline` and `git status --short` before assuming the checkout is unchanged.
+This handoff is for Junie, AGY, and other coding assistants taking over the repository. The reconciliation started from `de49bbe6b4dcd277e1fd0a4c428d892344c0bc8b` (`docs: reconcile repository and route documentation`), on top of the replay/card baseline `ee85e3e`; always run `git log -1 --oneline` and `git status --short` before assuming the checkout is unchanged.
 
 ## Repository state and ownership
 
@@ -9,6 +9,8 @@ This handoff is for Junie, AGY, and other coding assistants taking over the repo
 - Current test contract: `npm test` has 360 tests and `npm run test:vercel` has 12 tests. Counts are maintained in `.junie/AGENTS.md` and mirrored byte-for-byte in `public/story-guidelines.txt`.
 - The open untracked scratch plan `.junie/plans/upgrade-node-runtime-26.md` is intentionally preserved. Do not stage, delete, reset, or clean it unless its owner explicitly asks.
 - A safety branch `backup/pre-doc-reconciliation-20270101-1044` was created before this documentation pass. Do not delete it as cleanup.
+
+The documentation index is [`README.md`](./README.md) for the maintained route and data contract, [`CHANGELOG.md`](./CHANGELOG.md) for shipped milestones, [`ROADMAP.md`](./ROADMAP.md) for demo and deployment follow-ups, [`SCAFFOLD-README.md`](./SCAFFOLD-README.md) for the original entry point, and [`docs/10-NODE-RUNTIME-UPGRADE.md`](./docs/10-NODE-RUNTIME-UPGRADE.md) for the runtime runbook.
 
 ## Protected boundaries
 
@@ -51,6 +53,8 @@ git status --short
 The Step 27 verifier uses raw CDP and native `WebSocket`; do not add `puppeteer-core`, Playwright, or `chrome-remote-interface`. WSL 1 can fail during Chromium/CDP startup with an external timeout. Retry the browser command at most once, preserve the first log, and report both results. A retry is evidence only if the oracle has no unexpected partial/fail result and prints `STEP 27 PASSED`.
 
 The full audit is intentionally visible: `npm audit --omit=dev --audit-level=high` is clean, while `npm audit --audit-level=high` currently finds 3 critical and 3 moderate dev-only Vitest/Vite findings. Do not silently force-upgrade dependencies; make that a separately reviewed change or record an explicit waiver.
+
+For a Vercel release, verify the app root and framework settings, then use the provider's **Redeploy without Build Cache** action (or an approved equivalent) after reviewing the commit. Confirm the function runtime separately; `vercel.json` does not pin the exact Node patch, and no provider deployment is implied by a local test pass.
 
 ## Do / do not
 

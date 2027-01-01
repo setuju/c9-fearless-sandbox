@@ -84,8 +84,6 @@ The **Pool-Burn Efficiency** score reuses the `computePlayerPoolBurn` function f
 
 > Fearless Draft Room and C9 DraftForge are **command centers** — they show the coach the state of the draft. The Stress-Test Sandbox is a **flight simulator** — it puts the coach in a decision loop with incomplete information and scores their judgment. No other Category 2 submission trains the coach, rather than informing them.
 
-## 6. JetBrains Usage Log (for Bonus Story)
+## 6. Historical proposal notes (not shipped evidence)
 
-- **Junie Lite** generated the `SandboxDraftSlot` index builder from a natural-language spec. The agent's first draft missed the `priorBurnSet` field; we caught it in review and asked for a revision.
-- **JetBrains Air** ran two agents in parallel: one on the index builder, one on the Vitest suite for `scoreDecisionConsistency`. The Vitest agent found an edge case where `historicalAction.role` was undefined for ban events; we added a fallback.
-- **Artifacts**: `.junie/sessions/sandbox-index-builder.json`, `.junie/sessions/sandbox-scorer-tests.json`, committed to the repo.
+This section records the original proposal's intended workflow, not an execution record. The shipped checkout does not contain `scripts/build-sandbox-index.ts`, the `SandboxDraftSlot` implementation, or `.junie/sessions/sandbox-index-builder.json` / `.junie/sessions/sandbox-scorer-tests.json`; no Air session or generated artifact is claimed for this unbuilt direction. See [`docs/08-AI-WORKFLOW-STORY.md`](08-AI-WORKFLOW-STORY.md) for evidence-bounded implementation history.

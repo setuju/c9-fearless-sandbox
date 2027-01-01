@@ -14,6 +14,8 @@ npm run dev
 
 Open <http://127.0.0.1:4173>. The app runtime has no third-party dependencies; the package manager dependencies are development/test tooling. Run `npm test` (currently 360 tests) and `npm run test:vercel` (12 tests). The optional TypeScript fixture test is `npm run test:fixture` or, from the parent workspace when applicable, `npx vitest run tests/multi-series-fixture.test.ts`.
 
+For the retained scaffold notes, see [`SCAFFOLD-README.md`](./SCAFFOLD-README.md). [`CHANGELOG.md`](./CHANGELOG.md) records shipped milestones, [`ROADMAP.md`](./ROADMAP.md) records demo and operations follow-ups, and [`HANDOFF.md`](./HANDOFF.md) is the takeover guide for coding agents.
+
 For the browser gate, select the pinned Node version first in WSL 1 and keep the raw-CDP verifier's output:
 
 ```bash
@@ -33,14 +35,22 @@ npm run verify:step27 > /tmp/verify-step27.log 2>&1
 |---|---|---|
 | `/` | Coaching hub and route map | Navigation only; it does not add a prediction model. |
 | `/simulator` | Twenty-action freeform Fearless draft with GameMaster or Manual Draftpick | Draft, item, counter, gank, and intent projections are explicitly **Heuristic**. They do not observe a live wave, vision, gold, cooldown, or outcome. |
-| `/teams` | Team-level draft, objective, player, and winner-logic cards | Counts and intervals are sample-bounded observations; role and comfort modeling remains heuristic. |
+| `/teams` | Team-level draft, objective, player, and winner-logic cards | Use the cards' counts, denominators, and intervals as sample-bounded observations; role, comfort, and winner logic remain heuristic where labeled. |
 | `/intel` | Team, Player, and Overview &amp; Lineage scouting tabs | `MEASURED`, `DERIVED`, `ADVISORY`, and `HEURISTIC` labels stay attached to each figure; small samples are not promoted to rates. |
 | `/replay` | Local GRID reconstruction, browser-local upload, and synthetic sample replay | Coach mode is default. Highlights shows verdicts, domino cues, and jump markers; Full ZST exposes the complete loaded sequence with side/lane filters. Analyst-only drawers contain identifiers, thresholds, and JSON. |
 | `/history` | Eight-series Karmine Corp profile and held-out Team Vitality forecast/debrief | Forecast agreement is a training proxy, not match-outcome correctness; the held-out series never contributes to profile counts. |
-| `/scenario` | Recorded-game lobby that starts a hidden-action forecast | The recorded pick/ban agreement score is not a win prediction. |
+| `/scenario` | Recorded-game lobby that starts a hidden-action forecast | Commit to each recorded pick/ban before reveal; agreement is a training proxy, not a win prediction. |
 | `/story` and `/methodology` | Evidence-bounded workflow and data-method pages | Historical snapshots are labeled as historical; synthetic chart values are not GRID measurements. |
 
 The six project information pages (`/how-to-use`, `/license`, `/privacy`, `/terms`, `/credits`, `/contact`) describe the same route set and data boundaries. They do not require a separate client script.
+
+### Replay reading guide
+
+- **Choose the evidence source:** the synthetic sample is clearly labeled; a browser upload is decoded locally and remains unverified; a server-side local game is available only when the licensed `STL_DATA_DIR` dataset is configured.
+- **Start with Coach:** the default Coach presentation puts the verdict, domino chain, and next actions before identifiers. Highlights jump markers, the scrubber, playback controls, and synchronized Blue/Red team cards share one cursor.
+- **Open Full ZST or Analyst deliberately:** Full ZST keeps the complete loaded sequence and side/lane filters; Analyst reveals technical metadata, thresholds, telemetry, and closed JSON drawers. `Filter Events` remains a separate disclosure from the progress bar, and the desktop event card is the verified `16:9` capture surface.
+- **Export with the same boundary:** the replay can download a tactical briefing as Markdown or JSON. Exports retain observed, derived, advisory, and heuristic provenance; missing wave state, TP, lane data, or objective timing remains unavailable rather than inferred.
+- **Read MCP status honestly:** optional Riot enrichment is click-triggered, read-only, cached, rate-limited, and server-side. A missing Riot ID or unconfigured key is an unavailable enrichment state; it does not block local GRID parsing and never exposes `RIOT_API_KEY`.
 
 ## Freeform draft simulator
 

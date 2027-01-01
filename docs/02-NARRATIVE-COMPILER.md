@@ -65,7 +65,6 @@ interface CausalRule {
 
 > Fearless Draft Room's AI Brief Generator rephrases aggregates. The Narrative Compiler **discovers causal chains from raw timelines** and validates them with frequent-pattern mining before any LLM touches the text. The AI is constrained to phrasing, not invention.
 
-## 6. JetBrains Usage Log
+## 6. Historical proposal notes (not executed)
 
-- **Junie** generated the Wilson interval implementation and the edge-case tests for series with fewer than 5 games. The first implementation used a normal approximation; we rejected the diff and asked for the exact Wilson formula.
-- **Air** ran a second agent on the LLM phrasing layer, with a strict prompt template. We reviewed every rewritten narrative against the structured rule to ensure no hallucinated numbers.
+This section records the proposed agent workflow, not a shipped implementation. The repository has no `narrativeMiner.ts`, LLM phrasing layer, or session artifact proving that this fallback was executed; the current `/replay`, `/history`, and `/intel` surfaces remain deterministic, bounded views as stated above. For actual implementation evidence, see [`docs/08-AI-WORKFLOW-STORY.md`](08-AI-WORKFLOW-STORY.md).

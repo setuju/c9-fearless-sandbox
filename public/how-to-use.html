@@ -56,8 +56,8 @@
             <li><strong>Load Sample Replay</strong> for a synthetic, clearly labeled example.</li>
             <li><strong>Choose a local GRID game</strong>. This option only appears when you run the app yourself with a GRID dataset configured through <code>STL_DATA_DIR</code>.</li>
           </ul>
-          <p>Coach mode is the default: read the verdict, domino chain, and next actions before technical metadata. Use Highlights markers to jump to observed moments, or switch to Full ZST for the complete loaded sequence with side/lane filters. Play, Pause, Step Back, Step Forward, the speed control, the scrubber, and the event filters all share one playback position.</p>
-          <p>Open Analyst when you need identifiers, thresholds, team telemetry, closed JSON drawers, or the Markdown/JSON tactical briefing exports. The Filter Events disclosure is kept out of the scrubber flow, and desktop event cards use the verified 16:9 capture frame.</p>
+          <p>Coach mode is the default: read the verdict, domino chain, and next actions before technical metadata. Use Highlights markers to jump to observed moments, or switch to Full ZST for the complete loaded sequence with side/lane filters. Play, Pause, Step Back, Step Forward, the speed control, the scrubber, the event filters, and the synchronized Blue/Red review cards all share one playback position.</p>
+          <p>Open Analyst when you need identifiers, thresholds, team telemetry, closed JSON drawers, the MCP/GRID enrichment status, or the Markdown/JSON tactical briefing exports. The Filter Events disclosure is kept out of the scrubber flow, and desktop event cards use the verified 16:9 capture frame.</p>
           <p>Select an item or champion on an event card for details. The Match Summary shows the full-game Gold Delta, timed Drake and Baron markers when available, and the Objective Trade Matrix.</p>
           <p>Uploaded files are shown as unverified: no winner, win or loss attribution, or measured rate is inferred from an upload.</p>
         </section>
@@ -72,14 +72,16 @@
         <section class="legal-section">
           <h2>How to read the labels</h2>
           <ul>
-            <li><strong>Empirical</strong> means the value was counted from recorded games in the available sample.</li>
-            <li><strong>Heuristic</strong> means the value comes from hand-written rules. It is a coaching prompt, not a measured rate.</li>
+            <li><strong>MEASURED</strong> means the value was counted directly from GRID metadata or event feeds.</li>
+            <li><strong>DERIVED</strong> means deterministic arithmetic over measured counts, such as a rate, interval, or matrix.</li>
+            <li><strong>ADVISORY</strong> means a coaching note built from measured or derived inputs with a sample size and caveat.</li>
+            <li><strong>HEURISTIC</strong> means the value comes from hand-written rules or an explicit proxy. It is a coaching prompt, not a measured rate.</li>
             <li>Replay review cues are rule-based readings of observed events. They are leads for review, not proof of what caused a result.</li>
           </ul>
         </section>
         <section class="legal-section">
           <h2>Run it locally</h2>
-          <p>With Node.js 26.15.1 or a later 26.x release installed, run <code>npm install</code> and then <code>npm run dev</code> in the project folder, and open <code>http://127.0.0.1:4173</code>. Reconstructing local GRID games also needs the <code>zstd</code> command-line tool and a GRID dataset you are licensed to use.</p>
+          <p>With Node.js 26.15.1 or a later 26.x release installed, run <code>npm ci</code> and then <code>npm run dev</code> in the project folder, and open <code>http://127.0.0.1:4173</code>. Reconstructing local GRID games also needs the <code>zstd</code> command-line tool and a GRID dataset you are licensed to use.</p>
         </section>
         <p class="legal-updated">Last updated: January 1, 2027</p>
       </main>

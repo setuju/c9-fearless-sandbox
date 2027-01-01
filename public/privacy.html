@@ -44,13 +44,13 @@
           <h2>What this app does not use</h2>
           <ul>
             <li>No accounts, sign-in, or profile.</li>
-            <li>No cookies and no browser storage set by this app.</li>
+            <li>No cookies. The Simulator may store completed local draft-series history in browser <code>localStorage</code>; Replay uploads remain in memory and are cleared when the tab is closed or reloaded.</li>
             <li>No analytics, advertising, or tracking scripts.</li>
           </ul>
         </section>
         <section class="legal-section">
           <h2>What your browser sends to this site</h2>
-          <p>The Simulator, Scenario, and Teams pages call this site's own <code>/api</code> endpoints to load catalogs, profiles, and scores. Simulator and Scenario requests also contain the draft choices you make (side, mode, picks, bans, role assignments, and coaching-intent selections) so the server can score them. Draft progress is carried in a token held by your open tab; the server does not keep it.</p>
+          <p>The Simulator, Scenario, and Teams pages call this site's own <code>/api</code> endpoints to load catalogs, profiles, and scores. Simulator and Scenario requests also contain the draft choices you make (side, mode, picks, bans, role assignments, and coaching-intent selections) so the server can score them. Draft progress is carried in a token held by your open tab; the server does not keep it. Completed Simulator series may also be retained locally in <code>localStorage</code> until you clear it or the browser makes it unavailable.</p>
           <p>Intel Info loads the checked-in derived dataset. Replay requests only the selected local-game metadata/timeline when server-side <code>STL_DATA_DIR</code> is configured; browser-uploaded GRID files are decoded in memory and are not sent to the server.</p>
           <p>If you use the copy button in the Simulator, the draft summary is written to your clipboard at your request.</p>
         </section>

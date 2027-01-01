@@ -124,7 +124,7 @@
           <article class="story-architecture-card" style="margin-bottom: 20px;">
             <span class="story-card-kicker">INTERVAL ESTIMATION · EMPIRICAL</span>
             <h3>Wilson Score Interval</h3>
-            <p>For a binomial proportion $\hat{p} = w / n$ from $n$ trials with $w$ successes, the normal approximation interval fails badly when $n$ is small or $\hat{p}$ is near 0 or 1. We compute the asymmetric Wilson score interval with continuity correction at 95% confidence level ($z = 1.96$):</p>
+            <p>For a binomial proportion $\hat{p} = w / n$ from $n$ trials with $w$ successes, the normal approximation interval fails badly when $n$ is small or $\hat{p}$ is near 0 or 1. We compute the standard asymmetric Wilson score interval at the 95% confidence level ($z = 1.96$):</p>
             <div class="story-code-window" style="margin: 16px 0;">
               <div class="story-code-window-bar"><span>Mathematical Formulation</span><span>Wilson Score Interval</span></div>
               <pre><code>                  p̂ + z²/(2n)  ±  z · √( (p̂(1 - p̂) + z²/(4n)) / n )
@@ -138,13 +138,13 @@ where:
   • z  = 1.96 (standard normal quantile for two-sided 95% CI, α = 0.05)
   • Lower Bound: W_lower = (p̂ + z²/(2n) - z·√(...)) / (1 + z²/n)</code></pre>
             </div>
-            <p><strong>Small Sample Guardrail:</strong> When $n < 5$, the interface automatically appends a visible <span class="badge" style="background:#282b30; color:#cbd5e1; border:1px solid #475569; padding:2px 6px; border-radius:4px; font-size:12px;">Small Sample</span> badge and displays the full confidence interval (e.g., <code>50% (95% CI: 19% - 81%)</code>) to prevent coaches from mistaking low-n variance for tactical superiority.</p>
+            <p><strong>Small Sample Guardrail:</strong> Pair-rate surfaces mark samples below five with a visible <span class="badge" style="background:#282b30; color:#cbd5e1; border:1px solid #475569; padding:2px 6px; border-radius:4px; font-size:12px;">Small Sample</span> badge, while Intel suppresses rates below three games. Where a rate is shown, the full confidence interval (e.g., <code>50% (95% CI: 19% - 81%)</code>) remains visible so coaches do not mistake low-n variance for tactical superiority.</p>
           </article>
 
           <article class="story-architecture-card">
             <span class="story-card-kicker">WIN PROBABILITY MODEL · HEURISTIC</span>
             <h3>Logistic Regression Sigmoid Curve</h3>
-            <p>During match timeline replay, the relationship between team gold advantage and match outcome is modeled via a calibrated logistic function rather than a step-function or unverified neural forecast:</p>
+            <p>During match timeline replay, the relationship between team gold advantage and match outcome is represented by a fixed heuristic logistic function rather than a step-function or unverified neural forecast:</p>
             <div class="story-code-window" style="margin: 16px 0;">
               <div class="story-code-window-bar"><span>Logistic Formulation</span><span>Sigmoid Win Curve</span></div>
               <pre><code>                             1
@@ -153,7 +153,7 @@ P(Win_Blue) = ——————————————————————
 
 where:
   • ΔGold = TotalGold_Blue - TotalGold_Red
-  • Scale parameter k = 4000 gold (calibrated empirical transition width)
+  • Scale parameter k = 4000 gold (fixed heuristic transition width)
   • P(Win_Blue) = 0.50 (50.0%) when ΔGold = 0
   • P(Win_Blue) ≈ 0.73 (73.1%) when ΔGold = +4,000
   • P(Win_Blue) ≈ 0.88 (88.1%) when ΔGold = +8,000</code></pre>
@@ -198,14 +198,14 @@ where:
               <p class="eyebrow">05 / VERIFIABLE EXPLANATIONS</p>
               <h2 id="forensic-title">Forensic Trace &amp; GameMaster Grounding.</h2>
             </div>
-            <p class="story-section-aside">Every insight and review cue is cryptographically anchored to immutable event telemetry.</p>
+            <p class="story-section-aside">Every insight and review cue is deterministically anchored to observed event telemetry.</p>
           </div>
           <p class="story-section-intro">Generative AI models often produce convincing hallucinations when analyzing match outcomes. To guarantee trustworthiness, C9 Coach Lab implements a strict deterministic provenance architecture:</p>
           <div class="story-architecture-grid">
             <article class="story-architecture-card">
               <span class="story-card-kicker">PROVENANCE COORDINATES</span>
               <h3>Deterministic Event IDs</h3>
-              <p>Every timeline event card and post-game review cue carries a unique provenance identifier: <code>data-provenance-id="EV-{timestamp}-{eventType}"</code> (or snapshot coordinate <code>SNAP-{timestamp}-inventory</code>). Clicking a review cue immediately navigates the timeline to the exact source event.</p>
+              <p>Every timeline event card and post-game review cue carries a stable provenance object containing the event index, sequence number, event type, and time; inventory cues carry a separate snapshot coordinate. Clicking a review cue immediately navigates the timeline to the corresponding source event when that event is present.</p>
             </article>
             <article class="story-architecture-card">
               <span class="story-card-kicker">CAUSAL BOUNDARIES</span>

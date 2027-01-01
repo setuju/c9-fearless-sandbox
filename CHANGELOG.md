@@ -1,6 +1,18 @@
 # Changelog
 
-This changelog records the shipped repository history through the replay card fix on `ee85e3e`. Dates use the commit dates in the local Git history.
+This changelog records shipped milestones and the current documentation reconciliation. Dates use the commit dates in the local Git history; the current reconciliation entry intentionally names the work rather than guessing its eventual commit hash.
+
+## 2027-01-01 — documentation reconciliation
+
+- Reconciled the route, evidence, deployment, and security documentation with the shipped `/simulator`, `/teams`, `/intel`, `/replay`, `/history`, and `/scenario` contract.
+- Added a scannable Replay reading guide covering Coach/Highlights, Full ZST, the shared cursor, Blue/Red synchronization, Filter Events separation, MCP status, and Markdown/JSON exports.
+- Corrected static-page privacy and methodology wording so simulator browser storage, deterministic provenance, fixed heuristic gold modeling, and measured/derived/advisory/heuristic labels are described accurately.
+- Preserved the untracked upgrade plan, backup branch, local-only GRID boundary, and existing `/mcp` behavior.
+
+## 2027-01-01 — `de49bbe`
+
+- Added the repository-wide `CHANGELOG.md`, `ROADMAP.md`, and `HANDOFF.md` documentation set.
+- Reconciled README, scaffold, process notes, route guides, static information pages, and the current 360/12 verification contract with the shipped replay and Node 26 baseline.
 
 ## 2027-01-01 — `ee85e3e`
 

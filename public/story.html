@@ -115,7 +115,7 @@
             <p class="story-section-aside">A coaching framework for moving from observations to a human decision—not a claim that a chart proves causation.</p>
           </div>
           <div class="story-dikw-pipeline" aria-label="Data to Information to Knowledge to Wisdom">
-            <article><span>01 · DATA</span><h3><a href="/replay">/replay</a></h3><p>Raw or uploaded match events are organized into a timeline. Browser uploads are labeled unverified; the sample below is synthetic. Coach mode starts with Highlights before Full ZST or Analyst details.</p></article>
+            <article><span>01 · DATA</span><h3><a href="/replay">/replay</a></h3><p>Raw or uploaded match events are organized into a timeline. Browser uploads are labeled unverified; the sample below is synthetic. Coach mode starts with Highlights before Full ZST or Analyst details, while Blue/Red cards and the scrubber share one playback cursor.</p></article>
             <article><span>02 · INFORMATION</span><h3><a href="/teams">/teams</a></h3><p>Team profiles present aggregate picks, bans, and objective timing with sample sizes and source boundaries.</p></article>
             <article><span>03 · KNOWLEDGE</span><h3><a href="/simulator">/simulator</a></h3><p>Draft practice turns team and champion context into a heuristic coaching cue, not an empirical win-rate claim.</p></article>
             <article><span>04 · WISDOM</span><h3>Coach judgment</h3><p>The coach combines the evidence with the match context and chooses what to do; the platform does not claim that one indicator explains a win.</p></article>
@@ -195,7 +195,7 @@
             </div>
             <p class="story-section-aside">Time labels and event filters make long replays easier to navigate while keeping controls tied to the visible timeline.</p>
           </div>
-          <p class="story-section-intro">The <code>mm:ss</code> labels show the current and total game time. Dragging the range input seeks to the nearest event; playback updates the thumb, and filtering changes which events playback and seeking navigate.</p>
+          <p class="story-section-intro">The <code>mm:ss</code> labels show the current and total game time. Dragging the range input seeks to the nearest event; playback updates the thumb, and filtering changes which events playback and seeking navigate. The Filter Events disclosure remains separate from the scrubber so it does not cover the progress control.</p>
           <div class="story-code-window">
             <div class="story-code-window-bar"><span>public / replay.html · scrubber and filters</span><span>UI excerpt</span></div>
             <pre><code>&lt;details id="timeline-filter"&gt;
@@ -207,7 +207,7 @@
 &lt;input type="range" id="timeline-scrubber" min="0" max="100" value="0"&gt;
 &lt;span id="current-time"&gt;00:00&lt;/span&gt; / &lt;span id="total-time"&gt;00:00&lt;/span&gt;</code></pre>
           </div>
-          <p class="story-section-intro">Draft picks, hero kills, objectives, and level-ups are checked by default. Item purchases, sells, and losses are optional filters, so coaches can reduce timeline noise without losing the ability to review those events.</p>
+          <p class="story-section-intro">Draft picks, hero kills, objectives, and level-ups are checked by default. Item purchases, sells, and losses are optional filters, so coaches can reduce timeline noise without losing the ability to review those events. Analyst mode keeps technical drawers closed until requested and exposes the Markdown/JSON briefing exports plus the click-only MCP/GRID status.</p>
         </section>
 
         <section class="story-section" id="data-integrity" aria-labelledby="data-integrity-title">

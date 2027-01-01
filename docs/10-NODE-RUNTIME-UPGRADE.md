@@ -524,6 +524,12 @@ curl --fail --silent --show-error --location <deployment-url>/
 curl --fail --silent --show-error --location <deployment-url>/api/profile
 ```
 
+When a reviewed runtime, static-page, or derived-asset change must replace an
+earlier deployment, use the provider's **Redeploy without Build Cache** action (or
+the approved equivalent) before comparing results. This avoids treating stale
+build output as evidence for the reviewed commit; it does not replace function
+runtime, route, or `/mcp` smoke checks.
+
 Verify the **function runtime** (not only the build runtime) through provider-
 supported function logs or an authenticated provider diagnostic, and require
 `process.version` to be `v26.15.1` or a later `26.x` patch. This is a mandatory
@@ -716,7 +722,9 @@ already been upgraded:
   Vitest/Vite findings; `npm audit --omit=dev --audit-level=high` found 0. No forced
   remediation was applied, so the full audit remains a release blocker.
 - The replay baseline `ee85e3e` restores the desktop event-card ratio to 16:9;
-  verification must retain the exact capture dimensions and oracle output.
-- Existing dirty frontend/test changes and `.junie/plans/upgrade-node-runtime-26.md`
-  are preserved. No protected file, `.env.local`, secret, `/mcp` behavior, or
-  `RIOT_API_KEY` handling is changed by this runbook.
+  verification must retain the exact capture dimensions and oracle output. The
+  subsequent `de49bbe` pass reconciled the repository and route documentation.
+- The intentionally untracked `.junie/plans/upgrade-node-runtime-26.md` and the
+  `backup/pre-doc-reconciliation-20270101-1044` safety branch are preserved. No
+  protected file, `.env.local`, secret, `/mcp` behavior, or `RIOT_API_KEY` handling
+  is changed by this runbook.

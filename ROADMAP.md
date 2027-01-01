@@ -1,6 +1,8 @@
 # Roadmap
 
-Status is anchored to the shipped replay/card baseline `ee85e3e` and the Node `26.15.1` repository contract. This is a product and operations checklist, not a promise that unimplemented ideas are already available.
+Status is anchored to the shipped replay/card baseline `ee85e3e`, the documentation baseline `de49bbe`, and the Node `26.15.1` repository contract. This is a product and operations checklist, not a promise that unimplemented ideas are already available.
+
+Maintained references: [`README.md`](./README.md) for the route/data contract, [`CHANGELOG.md`](./CHANGELOG.md) for shipped milestones, and [`HANDOFF.md`](./HANDOFF.md) for agent takeover and protected-boundary rules.
 
 ## Near-term jury demo checklist
 
@@ -13,6 +15,13 @@ Status is anchored to the shipped replay/card baseline `ee85e3e` and the Node `2
 - [ ] Open Analyst only when needed to demonstrate closed technical drawers, Blue/Red synchronization, tactical Markdown/JSON export, and the honest MCP status.
 - [ ] Finish with `/scenario`, `/history`, `/story`, and the legal pages; state that historical forecast agreement is a training proxy, not match-outcome correctness.
 - [ ] Confirm no `RIOT_API_KEY`, raw `.zst`, credentials, or private GRID excerpts appear in the screen capture, logs, commit, or issue.
+
+## Vercel redeploy checklist
+
+- [ ] Confirm the Vercel Root Directory is `c9-fearless-sandbox`, the framework preset is **Other**, and no parent-repository build override is active.
+- [ ] After a reviewed runtime, static-page, or derived-asset change, use the provider's **Redeploy without Build Cache** action (or its approved equivalent) so an old build is not mistaken for the reviewed commit.
+- [ ] Verify the resulting deployment's page, `/api/profile`, function runtime, and relevant `/mcp` behavior from redacted observations; a successful build alone is not proof that the function uses Node `26.15.1+`.
+- [ ] Record the deployment URL, revision, runtime evidence, smoke results, and any unexecuted provider checks without exposing secrets or licensed GRID data.
 
 ## Post-release engineering
 

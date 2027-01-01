@@ -1,6 +1,6 @@
 # C9 × JetBrains Hackathon 2026 — Scaffold Notes
 
-This file preserves the original scaffold entry point for the **Category 2** submission. The current operational overview, route guide, verification contract, and security boundaries live in [`README.md`](./README.md); the detailed runtime runbook is [`docs/10-NODE-RUNTIME-UPGRADE.md`](./docs/10-NODE-RUNTIME-UPGRADE.md).
+This file preserves the original scaffold entry point for the **Category 2** submission. The current operational overview, route guide, verification contract, and security boundaries live in [`README.md`](./README.md); the detailed runtime runbook is [`docs/10-NODE-RUNTIME-UPGRADE.md`](./docs/10-NODE-RUNTIME-UPGRADE.md). See [`CHANGELOG.md`](./CHANGELOG.md), [`ROADMAP.md`](./ROADMAP.md), and [`HANDOFF.md`](./HANDOFF.md) for the maintained project record, follow-ups, and agent handoff.
 
 ## Quick start
 
@@ -24,7 +24,7 @@ Open <http://127.0.0.1:4173>. The report-only build validates the selected feeds
 - `/` and `/simulator` — **Freeform draft simulator**. Data Dragon visuals, a 20-action tournament draft, GameMaster or Manual Draftpick, lane-specific counter-pick guidance, and item recommendations for both teams.
 - `/teams` — **Team Intelligence**. Sample-bounded team, player, objective, and winner-logic cards with explicit empirical/heuristic boundaries.
 - `/intel` — **Intel Info**. A local derived scouting dataset with 44 teams, 282 players, 158 champions, and 1,697 finished session-valid games, split into Team, Player, and Overview & Lineage tabs.
-- `/replay` — **GRID Replay**. Browser-local upload, local server reconstruction, synthetic sample, Coach-first Highlights, Full ZST timeline mode, Analyst drawers, filters, scrubber, and exports.
+- `/replay` — **GRID Replay**. Browser-local upload, local server reconstruction, synthetic sample, Coach-first Highlights, Full ZST timeline mode, one shared playback cursor, synchronized Blue/Red review cards, Analyst drawers, separated filters/scrubber, and Markdown/JSON exports.
 - `/history` and `/scenario` — **Historical practice**. The eight-series Karmine Corp profile and held-out Team Vitality forecast loop use recorded draft actions as a training proxy.
 
 The simulator is not tied to the GRID fixture. The history/scenario flow demonstrates the coaching engine on a held-out recorded draft. The Intel Info dataset is a generated, measured-and-derived artifact; it is not a live feed.
@@ -41,7 +41,7 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 
 ## Tests and deployment
 
-- From this directory: `npm test` (360 pass, 0 fail) and `npm run test:vercel` (12 pass, 0 fail).
+- From this directory, select Node `26.15.1` with nvm when needed, then run `npm test` (360 pass, 0 fail) and `npm run test:vercel` (12 pass, 0 fail).
 - Browser check: `CHROME_BIN=/usr/bin/chromium STEP27_REPLAY_TIMEOUT_MS=180000 STEP27_PROTOCOL_TIMEOUT_MS=120000 npm run verify:step27`. The run must print `STEP 27 PASSED`; on WSL 1, keep a first external Chromium/CDP timeout and retry at most once.
 - From the repository root: `npx vitest run tests/multi-series-fixture.test.ts`.
 - For Vercel, use `c9-fearless-sandbox` as the **Root Directory**, framework preset **Other** (`framework: null` in `vercel.json`), and clear any inherited build-command override such as `npm run build` or the parent Vite command. The app uses `public/index.html` and its `api/` functions; do not add a root-level Vite `index.html` workaround.
@@ -61,6 +61,9 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 | `docs/07-DEVPOST-SUBMISSION.md` | Submission description and methodology |
 | `docs/08-AI-WORKFLOW-STORY.md` | Evidence-bounded Junie workflow story |
 | `docs/09-ITEM-RECOMMENDATIONS.md` | Item recommendation sources and curated threat-tag mapping |
+| `CHANGELOG.md` | Shipped repository milestones |
+| `ROADMAP.md` | Jury demo, deployment, and technical-debt checklist |
+| `HANDOFF.md` | AI-agent takeover and protected-boundary guide |
 
 ## JetBrains and AI evidence
 
