@@ -16,6 +16,12 @@ Maintained references: [`README.md`](./README.md) for the route/data contract, [
 - [ ] Finish with `/scenario`, `/history`, `/story`, and the legal pages; state that historical forecast agreement is a training proxy, not match-outcome correctness.
 - [ ] Confirm no `RIOT_API_KEY`, raw `.zst`, credentials, or private GRID excerpts appear in the screen capture, logs, commit, or issue.
 
+## GitHub Actions CI
+
+- [x] Use `.github/workflows/ci.yml` for pull requests, pushes to `main`, and manual dispatch from this repository root.
+- [x] Pin the hosted test job to Node `26.15.1`, run `npm ci`, `git diff --check`, the 360-test and 12-test suites, and the production-only high-severity audit.
+- [x] Keep the full audit continue-on-error with its known 3 critical / 3 moderate development-only Vitest/Vite note; keep raw-CDP Step 27 local or on a Chromium-capable runner.
+
 ## Vercel redeploy checklist
 
 - [ ] Confirm the Vercel Root Directory is `c9-fearless-sandbox`, the framework preset is **Other**, and no parent-repository build override is active.

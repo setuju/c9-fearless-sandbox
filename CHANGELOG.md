@@ -2,6 +2,12 @@
 
 This changelog records shipped milestones and the current documentation reconciliation. Dates use the commit dates in the local Git history; the current reconciliation entry intentionally names the work rather than guessing its eventual commit hash.
 
+## 2027-01-02 — replace token-gated Qodana CI
+
+- Removed the obsolete Qodana workflow and root `qodana.yaml`, which depended on an unavailable `QODANA_TOKEN`.
+- Added a self-contained root GitHub Actions workflow for pull requests, pushes to `main`, and manual dispatch with Node `26.15.1`, deterministic test suites, whitespace validation, and a blocking production-only dependency audit.
+- Kept the known full dev-audit findings visible as a continue-on-error summary and documented raw-CDP Step 27 as a local/WSL 1 or Chromium-capable check.
+
 ## 2027-01-01 — documentation reconciliation
 
 - Reconciled the route, evidence, deployment, and security documentation with the shipped `/simulator`, `/teams`, `/intel`, `/replay`, `/history`, and `/scenario` contract.

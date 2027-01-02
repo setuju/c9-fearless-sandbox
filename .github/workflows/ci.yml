@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 26.15.1
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.15.1'
+          cache: 'npm'
+
+      - name: Verify runtime
+        run: |
+          node -v
+          node -p 'process.version'
+          npm -v
+
+      - name: Check whitespace
+        run: git diff --check
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Node test suite (360 tests)
+        run: npm test
+
+      - name: Run Vercel route suite (12 tests)
+        run: npm run test:vercel
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit all dependencies (known dev-only findings)
+        id: full_audit
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Summarize full audit
+        if: always()
+        env:
+          AUDIT_OUTCOME: ${{ steps.full_audit.outcome }}
+        run: |
+          {
+            echo '### Full dependency audit'
+            echo
+            echo "- Step outcome: ${AUDIT_OUTCOME}."
+            echo '- Known baseline: 3 critical and 3 moderate findings remain in the development-only Vitest/Vite tree.'
+            echo '- The production-only audit is the blocking dependency gate; remediate or explicitly waive the full dev audit separately.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Document local browser verification boundary
+        if: always()
+        run: |
+          {
+            echo '### Browser verification'
+            echo
+            echo '- `verify:step27` is intentionally not run on this hosted job.'
+            echo '- Run the raw-CDP Step 27 oracle locally, in WSL 1, or on a runner with Chromium and native WebSocket support.'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -42,6 +42,7 @@ GRID starter data is licensed for hackathon use only. Do not commit the starter 
 ## Tests and deployment
 
 - From this directory, select Node `26.15.1` with nvm when needed, then run `npm test` (360 pass, 0 fail) and `npm run test:vercel` (12 pass, 0 fail).
+- GitHub Actions uses [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) from this repository root for pull requests, pushes to `main`, and manual dispatch. It pins Node `26.15.1`, installs with `npm ci`, runs the two suites and production-only audit, and records the known full dev-audit findings without failing the job.
 - Browser check: `CHROME_BIN=/usr/bin/chromium STEP27_REPLAY_TIMEOUT_MS=180000 STEP27_PROTOCOL_TIMEOUT_MS=120000 npm run verify:step27`. The run must print `STEP 27 PASSED`; on WSL 1, keep a first external Chromium/CDP timeout and retry at most once.
 - From the repository root: `npx vitest run tests/multi-series-fixture.test.ts`.
 - For Vercel, use `c9-fearless-sandbox` as the **Root Directory**, framework preset **Other** (`framework: null` in `vercel.json`), and clear any inherited build-command override such as `npm run build` or the parent Vite command. The app uses `public/index.html` and its `api/` functions; do not add a root-level Vite `index.html` workaround.

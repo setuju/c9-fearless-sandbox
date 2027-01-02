@@ -12,6 +12,8 @@ This handoff is for Junie, AGY, and other coding assistants taking over the repo
 
 The documentation index is [`README.md`](./README.md) for the maintained route and data contract, [`CHANGELOG.md`](./CHANGELOG.md) for shipped milestones, [`ROADMAP.md`](./ROADMAP.md) for demo and deployment follow-ups, [`SCAFFOLD-README.md`](./SCAFFOLD-README.md) for the original entry point, and [`docs/10-NODE-RUNTIME-UPGRADE.md`](./docs/10-NODE-RUNTIME-UPGRADE.md) for the runtime runbook.
 
+The self-contained GitHub Actions workflow is [`.github/workflows/ci.yml`](./.github/workflows/ci.yml). It uses Node `26.15.1` and runs the deterministic tests plus the production-only audit on pull requests, pushes to `main`, and manual dispatch; the full dev audit is explicitly non-blocking and summarized in the job output.
+
 ## Protected boundaries
 
 Do not modify `.junie/plans/replay-collapse-*.md`, `pack_repo.py`, or `.env.local`. Do not commit raw GRID archives, `.zst`, `.jsonl`, `.parquet`, `.sqlite`, `.duckdb`, generated replay artifacts, credentials, access tokens, or `RIOT_API_KEY`. Do not commit or push unrelated dirty work; stage exact intended paths and inspect the staged names.

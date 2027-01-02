@@ -1,15 +1,16 @@
 # Node.js 26 runtime upgrade runbook
 
 **Repository:** `c9-fearless-sandbox`<br>
-**As of:** 2027-01-01<br>
+**As of:** 2027-01-02<br>
 **Target:** Node.js `26.15.1` or a later patched `26.x` release<br>
 **Repository contract:** `.nvmrc` is `26.15.1`; `package.json` requires `>=26.15.1 <27`.
 
-This is an operational runbook, not a deployment manifest. It deliberately does not
-add Docker, Kubernetes, CI, or provider configuration to this checkout. Perform the
-audit for the actual host, image, process, and provider before treating an upgrade as
-complete. Keep a backup and a tested rollback path, and do not put credentials,
-`RIOT_API_KEY`, deployment tokens, or secret values in command output or logs.
+This is an operational runbook, not a deployment manifest. The repository includes a
+small self-contained GitHub Actions test workflow, but it deliberately does not add
+Docker, Kubernetes, or provider deployment configuration. Perform the audit for the
+actual host, image, process, and provider before treating an upgrade as complete.
+Keep a backup and a tested rollback path, and do not put credentials, `RIOT_API_KEY`,
+deployment tokens, or secret values in command output or logs.
 
 ## 1. Audit every environment before changing it
 
@@ -45,12 +46,12 @@ find . -maxdepth 3 -type f \( -name '.nvmrc' -o -name '.node-version' \
 ```
 
 The current repository audit found `.nvmrc`, `package.json` engines metadata, the
-synchronized `.junie/AGENTS.md` and `public/story-guidelines.txt` guidance, one
-Qodana workflow (`.github/workflows/qodana_code_quality.yml`), and `vercel.json`.
-The active guides now state Node `26.15.1` and the measured `360`/`12` test
-contracts. It found no Dockerfile, Compose file, Kubernetes manifest, GitLab
-pipeline, or Node setup workflow. `vercel.json` contains rewrites and headers but
-no Node runtime pin. The scaffold guide is also reconciled to Node 26.
+synchronized `.junie/AGENTS.md` and `public/story-guidelines.txt` guidance, the
+self-contained GitHub Actions workflow (`.github/workflows/ci.yml`), and
+`vercel.json`. The active guides now state Node `26.15.1` and the measured
+`360`/`12` test contracts. It found no Dockerfile, Compose file, Kubernetes
+manifest, or GitLab pipeline. `vercel.json` contains rewrites and headers but no
+Node runtime pin. The scaffold guide is also reconciled to Node 26.
 
 The remaining old-major matches are historical or non-runtime context:
 
@@ -95,9 +96,10 @@ replacement process has a new PID/start time and reports the target version.
 ### CI/CD audit
 
 Search every pipeline definition and inspect the runner image, setup action, tool
-cache, and install command. A CI job that runs Qodana is not automatically an
-application build job. For GitHub Actions, a future runtime job should use an
-explicit setup step and verify the actual binary, for example:
+cache, and install command. The repository's `.github/workflows/ci.yml` is the
+application test workflow: it uses an explicit Node setup, runs the deterministic
+test suites, and gates production dependencies without requiring external tokens.
+For GitHub Actions, verify the actual binary in the job:
 
 ```yaml
 - uses: actions/setup-node@v4
@@ -108,10 +110,12 @@ explicit setup step and verify the actual binary, for example:
 - run: npm ci
 ```
 
-Do not add this job merely to document the example. For GitLab or another runner,
-audit the image and use the equivalent explicit installation, then run the same
-three checks in the job. Inspect the *deployment* job separately from tests; its
-image, buildpack, or provider runtime is the binary that must be upgraded.
+The workflow deliberately leaves raw-CDP `verify:step27` to a local/WSL 1 or
+Chromium-capable runner because this repository does not add a hosted-browser
+workaround. For GitLab or another runner, audit the image and use the equivalent
+explicit installation, then run the same three checks in the job. Inspect the
+*deployment* job separately from tests; its image, buildpack, or provider runtime
+is the binary that must be upgraded.
 
 ### Staging and production audit
 
@@ -705,8 +709,12 @@ already been upgraded:
   that resolves a system Node must not be used to claim a Node 26 rollout.
 - `.nvmrc` is `26.15.1`; `package.json` and the root lock metadata require
   `>=26.15.1 <27`.
-- The only CI workflow is Qodana; it does not pin the application Node runtime.
-- No Docker, Kubernetes, GitLab, or Node setup manifest exists in this checkout.
+- `.github/workflows/ci.yml` is the self-contained CI workflow; it pins Node
+  `26.15.1`, runs the 360/12 test suites, and blocks on the production-only
+  high-severity audit. Its full dev audit is continue-on-error with the known
+  3-critical/3-moderate Vitest/Vite note.
+- No Docker, Kubernetes, GitLab, or provider-specific Node setup manifest exists
+  in this checkout; the GitHub Actions setup is intentionally repository-local.
 - `vercel.json` has no Node runtime pin; provider availability and dashboard
   settings remain to be verified for the connected project. Its valid engines
   range selects Vercel's Node 26.x major, but the function patch is provider-

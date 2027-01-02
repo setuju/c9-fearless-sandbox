@@ -14,6 +14,8 @@ npm run dev
 
 Open <http://127.0.0.1:4173>. The app runtime has no third-party dependencies; the package manager dependencies are development/test tooling. Run `npm test` (currently 360 tests) and `npm run test:vercel` (12 tests). The optional TypeScript fixture test is `npm run test:fixture` or, from the parent workspace when applicable, `npx vitest run tests/multi-series-fixture.test.ts`.
 
+The repository CI workflow is [`.github/workflows/ci.yml`](./.github/workflows/ci.yml). It runs on pull requests, pushes to `main`, and manual dispatch with Node `26.15.1`, `npm ci`, the 360-test and 12-test suites, whitespace validation, and a production-only high-severity audit. The full audit is retained as a continue-on-error diagnostic because the known baseline contains 3 critical and 3 moderate development-only Vitest/Vite findings; Step 27 remains a local/WSL 1 or Chromium-capable raw-CDP check rather than a hosted-browser workaround.
+
 For the retained scaffold notes, see [`SCAFFOLD-README.md`](./SCAFFOLD-README.md). [`CHANGELOG.md`](./CHANGELOG.md) records shipped milestones, [`ROADMAP.md`](./ROADMAP.md) records demo and operations follow-ups, and [`HANDOFF.md`](./HANDOFF.md) is the takeover guide for coding agents.
 
 For the browser gate, select the pinned Node version first in WSL 1 and keep the raw-CDP verifier's output:
