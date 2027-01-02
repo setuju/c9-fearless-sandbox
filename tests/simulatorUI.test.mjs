@@ -142,6 +142,18 @@ test("user-facing draft partner strings use GameMaster instead of AI", async () 
 });
 
 test("simulator preview cache evicts failed requests so they can be retried", async () => {
-  const simulatorClient = await readFile(new URL("../public/simulator.js", import.meta.url), "utf8");
+  const [simulator, simulatorClient, styles] = await Promise.all([
+    readFile(new URL("../public/simulator.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/simulator.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/styles.css", import.meta.url), "utf8"),
+  ]);
   assert.match(simulatorClient, /previewCache\.set\(cacheKey, result\);\s*result\.catch\(\(\) => previewCache\.delete\(cacheKey\)\);/);
+  assert.match(simulator, /id="matchup-blue-picks"[^>]*data-slider[^>]*data-slider-no-dots[^>]*>[\s\S]*data-slider-track/);
+  assert.match(simulator, /id="matchup-red-picks"[^>]*data-slider[^>]*data-slider-no-dots[^>]*>[\s\S]*data-slider-track/);
+  assert.match(simulatorClient, /querySelector\("\[data-slider-track\]"\)/);
+  assert.match(simulatorClient, /className = "matchup-pick"/);
+  assert.match(simulatorClient, /data-slider-item/);
+  assert.match(styles, /\.matchup-bar\s*\{[^}]*overflow-x:\s*clip/);
+  assert.match(styles, /\.matchup-picks\s+\[data-slider-item\]\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1/);
+  assert.match(styles, /\.matchup-pick\s+img\s*\{[^}]*object-fit:\s*cover/);
 });

@@ -138,12 +138,15 @@ test("enhanceSliders creates accessible navigation and moves between cards", () 
 
 test("enhanceSliders is idempotent and supports keyboard navigation", () => {
   const { root } = sliderWith(2);
+  root.setAttribute("data-slider-no-dots", "");
   const [first] = enhanceSliders(root);
   const [second] = enhanceSliders(root);
   const next = root.querySelector("[data-slider-next]");
 
   assert.equal(first, second);
   assert.equal(root.querySelectorAll("[data-slider-next]").length, 1);
+  assert.ok(root.querySelector("[data-slider-prev]"));
+  assert.equal(root.querySelector("[data-slider-dots]"), null);
   first.items[0].dispatchEvent({ type: "keydown", key: "ArrowRight", preventDefault() {} });
   assert.equal(root.dataset.sliderIndex, "1");
   next.dispatchEvent({ type: "click" });

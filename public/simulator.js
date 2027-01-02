@@ -743,15 +743,23 @@ function renderMatchupBar() {
   const red = document.querySelector("#matchup-red-picks");
   if (!blue || !red) return;
   const fill = (container, side) => {
-    container.replaceChildren();
+    const track = container.querySelector("[data-slider-track]") ?? container;
+    track.replaceChildren();
     const picks = session?.[`${side}Picks`] ?? [];
     for (const pick of picks) {
+      const card = document.createElement("div");
+      card.className = "matchup-pick";
+      card.setAttribute("data-slider-item", "");
+      card.setAttribute("role", "group");
+      card.setAttribute("aria-label", `${pick.champion} · ${pick.role}`);
+      card.title = `${pick.champion} · ${pick.role}`;
       const img = document.createElement("img");
+      img.className = "matchup-pick-image";
       img.src = championCatalog[pick.champion]?.squareIconUrl ?? "";
       img.alt = pick.champion;
       img.title = `${pick.champion} · ${pick.role}`;
-      img.setAttribute("data-slider-item", "");
-      container.append(img);
+      card.append(img);
+      track.append(card);
     }
   };
   fill(blue, "blue");

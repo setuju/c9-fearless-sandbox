@@ -36,9 +36,16 @@ function createButton(doc, className, attribute, label) {
   return button;
 }
 
+function suppressDots(root) {
+  const noDots = root.getAttribute?.("data-slider-no-dots");
+  return (noDots !== null && noDots !== undefined)
+    || root.getAttribute?.("data-slider-dots") === "none";
+}
+
 function ensureControls(state) {
   const { root, doc, items } = state;
   const controlHost = root.matches?.("[data-slider-track]") ? (root.parentNode ?? root) : root;
+  const hideDots = suppressDots(root);
   let controls = state.controls ?? root.querySelector?.("[data-slider-controls]");
   if (!controls && items.length > 1 && doc?.createElement) {
     controls = doc.createElement("div");
@@ -65,7 +72,7 @@ function ensureControls(state) {
     next.textContent = "›";
     controls.append(next);
   }
-  if (!dots) {
+  if (!dots && !hideDots) {
     dots = doc.createElement("div");
     dots.className = "slider-dots";
     dots.setAttribute("data-slider-dots", "");
@@ -73,10 +80,11 @@ function ensureControls(state) {
     dots.setAttribute("aria-label", "Choose card");
     controls.append(dots);
   }
+  if (hideDots && dots?.dataset?.sliderGenerated === "true") dots.remove();
 
   state.previous = previous;
   state.next = next;
-  state.dots = dots;
+  state.dots = hideDots ? null : dots;
 }
 
 function bindOnce(element, type, key, handler) {
